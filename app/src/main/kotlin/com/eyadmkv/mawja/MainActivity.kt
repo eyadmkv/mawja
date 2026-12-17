@@ -139,7 +139,7 @@ private fun MawjaApp(graph: AppGraph) {
         nowPlaying = station
         playerState = PlayerBarState(station = station, playing = true, buffering = true)
         controller?.let { active ->
-            active.setMediaItem(station.toMediaItem())
+            active.setMediaItem(station.toMediaItem(context))
             active.prepare()
             active.play()
         }

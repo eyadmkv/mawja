@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -129,21 +130,19 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.Start,
+                        .padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .clickable { countrySheet = true },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_top_in, state.countryLabel),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.home_top_heading),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                    CountryPill(
+                        label = state.countryLabel,
+                        onClick = { countrySheet = true },
+                    )
                 }
             }
 
@@ -373,6 +372,42 @@ private val APP_BAR_HEIGHT = 56.dp
  * The market switcher. The section header is the control, so there is no extra chrome: tapping
  * "الأكثر استماعًا في مصر" opens this list, and the current market is marked.
  */
+/**
+ * The market control. It looks like a control on purpose: the heading alone was tappable before
+ * and nothing said so, which is how a switcher goes unfound. The pill is the only target, 48dp
+ * tall, and the chevron is a down chevron, which has no left or right to mirror in RTL.
+ */
+@Composable
+private fun CountryPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(start = 14.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        MawjaIcon(
+            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_down,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = 6.dp)
+                .size(18.dp),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CountrySheet(

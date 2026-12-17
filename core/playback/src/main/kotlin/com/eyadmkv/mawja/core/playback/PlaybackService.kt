@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -64,7 +65,11 @@ class PlaybackService : MediaLibraryService() {
             this,
             LiveRadioPlayer(player),
             LibraryCallback(),
-        ).build()
+        )
+            // The notification and the lock screen draw the station's artwork from the metadata;
+            // without a loader that can fetch a remote URL, they fall back to the app icon.
+            .setBitmapLoader(DataSourceBitmapLoader(this))
+            .build()
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
