@@ -24,7 +24,8 @@ import com.eyadmkv.mawja.core.ui.R
 fun LiveChip(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+            // A container role, not the screen's own surface: on a tonal row the surface reads as a hole.
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small)
             .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
