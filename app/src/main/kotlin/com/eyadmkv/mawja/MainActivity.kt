@@ -341,6 +341,14 @@ private fun MawjaApp(
         }
     }
 
+    // An episode plays from the phone when it has been downloaded and from the network when it has
+    // not. The player is built around a URL, so the local file is handed to it as the URL rather
+    // than teaching the player a second way to open media.
+    suspend fun playEpisode(episode: PodcastEpisode, show: PodcastShow) {
+        val local = graph.episodeDownloads.fileFor(episode.id)
+        play(episode.asStation(show, localPath = local?.absolutePath))
+    }
+
     // A link opens the station it names, from the cache when it can and from the directory when it
     // cannot. Nothing is shown until the station is in hand, so a dead link does not open a screen.
     val linkId by incomingLink
@@ -484,7 +492,7 @@ private fun MawjaApp(
                                 playingEpisode = episode
                                 playingShow = show
                                 playingEpisodes = showState.episodes
-                                play(episode.asStation(show))
+                                scope.launch { playEpisode(episode, show) }
                             },
                             onRetry = showViewModel::retry,
                             bottomBarHeight = bottomBarHeight,
@@ -539,13 +547,13 @@ private fun MawjaApp(
                             onPrevious = {
                                 playingEpisodes.getOrNull(index - 1)?.let { previous ->
                                     playingEpisode = previous
-                                    play(previous.asStation(show))
+                                    scope.launch { playEpisode(previous, show) }
                                 }
                             },
                             onNext = {
                                 playingEpisodes.getOrNull(index + 1)?.let { following ->
                                     playingEpisode = following
-                                    play(following.asStation(show))
+                                    scope.launch { playEpisode(following, show) }
                                 }
                             },
                             bottomBarHeight = bottomBarHeight,
@@ -847,10 +855,11 @@ private fun RequestNotificationPermission(shouldAsk: Boolean) {
  * the media session and the player bar stay one implementation. The show's artwork stands in when
  * the episode has none.
  */
-private fun PodcastEpisode.asStation(show: PodcastShow) = Station(
+private fun PodcastEpisode.asStation(show: PodcastShow, localPath: String? = null) = Station(
     id = id,
     name = title,
-    streamUrl = audioUrl,
+    // A downloaded episode plays from its file; the network is only used when there is no file.
+    streamUrl = localPath ?: audioUrl,
     logoUrl = imageUrl ?: show.imageUrl,
 )
 

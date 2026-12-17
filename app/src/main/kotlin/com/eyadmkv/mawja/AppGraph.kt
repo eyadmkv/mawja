@@ -2,10 +2,12 @@ package com.eyadmkv.mawja
 
 import android.content.Context
 import androidx.room.Room
+import com.eyadmkv.mawja.core.data.EpisodeDownloads
 import com.eyadmkv.mawja.core.data.PodcastRepository
 import com.eyadmkv.mawja.core.data.StationRepository
 import com.eyadmkv.mawja.core.database.MawjaDatabase
 import com.eyadmkv.mawja.core.datastore.CountryStore
+import com.eyadmkv.mawja.core.datastore.DownloadIndexStore
 import com.eyadmkv.mawja.core.datastore.DownloadsStore
 import com.eyadmkv.mawja.core.datastore.LayoutStore
 import com.eyadmkv.mawja.core.datastore.ThemeStore
@@ -45,6 +47,13 @@ class AppGraph(context: Context) {
         directory = podcastDirectory,
         subscriptions = SubscriptionsStore(context.applicationContext),
         http = podcastSource,
+    )
+
+    /** Downloads live in the app's own files directory, one file per episode. */
+    val episodeDownloads = EpisodeDownloads(
+        source = podcastSource,
+        index = DownloadIndexStore(context.applicationContext),
+        directory = java.io.File(context.filesDir, "episodes"),
     )
 
     val stationRepository: StationRepository = StationRepository(
