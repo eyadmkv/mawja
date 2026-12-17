@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "com.eyadmkv.mawja.feature.settings"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
