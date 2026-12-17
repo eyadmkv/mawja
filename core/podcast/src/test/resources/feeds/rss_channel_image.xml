@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>صورة القناة</title>
+    <image>
+      <url>https://example.test/channel.png</url>
+      <title>صورة القناة</title>
+    </image>
+    <item>
+      <title>حلقة</title>
+      <enclosure url="https://example.test/x.mp3"/>
+    </item>
+  </channel>
+</rss>

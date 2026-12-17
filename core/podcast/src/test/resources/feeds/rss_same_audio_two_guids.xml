@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>نفس الصوت</title>
+    <item>
+      <title>الأولى</title>
+      <guid>a</guid>
+      <enclosure url="https://example.test/same.mp3"/>
+    </item>
+    <item>
+      <title>الثانية</title>
+      <guid>b</guid>
+      <enclosure url="https://example.test/same.mp3"/>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>مرقمة</title>
+    <item>
+      <title>الحلقة ٢٧٢</title>
+      <itunes:episode>272</itunes:episode>
+      <itunes:season>4</itunes:season>
+      <enclosure url="https://example.test/272.mp3"/>
+    </item>
+  </channel>
+</rss>
