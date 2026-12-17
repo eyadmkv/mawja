@@ -31,6 +31,12 @@ interface StationDao {
     @Upsert
     suspend fun putCacheMeta(meta: CacheMetaEntity)
 
+    @Query("SELECT * FROM favorites ORDER BY position ASC, savedAt ASC")
+    suspend fun favorites(): List<FavoriteEntity>
+
+    @Query("UPDATE favorites SET position = :position WHERE stationId = :stationId")
+    suspend fun setFavoritePosition(stationId: String, position: Int)
+
     @Query("SELECT stationId FROM favorites")
     suspend fun favoriteIds(): List<String>
 
