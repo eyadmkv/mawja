@@ -172,3 +172,49 @@ body {
 .sleep { height: 40px; min-width: 64px; padding: 0 14px; border-radius: 8px; background: var(--surface-high); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
 .sleep.on { background: var(--surface-high); color: var(--signal); }
 .round { width: 48px; height: 48px; display: grid; place-items: center; color: var(--on-surface-variant); }
+
+/* ---- Explore ---- */
+
+/* A filter chip that opens a picker: the dimension, then the value it is set to. */
+.chip.picker { gap: 4px; padding: 0 8px 0 12px; color: var(--on-surface-variant); }
+.chip.picker.on { background: var(--primary-container); color: var(--on-primary-container); }
+.chip .chev { display: flex; align-items: center; }
+
+/* The sort control in the section row: the same pill, one size down. */
+.pill.sm { height: 36px; padding: 0 8px 0 12px; font-size: 13px; line-height: 18px; gap: 4px; }
+
+/* The app's third artwork tier: the wave mark on a tonal tile, never a letter. */
+.tile-fallback {
+  width: 56px; height: 56px; border-radius: 12px; background: var(--surface-variant);
+  display: grid; place-items: center; flex: none; color: var(--on-surface-variant);
+}
+.tile-fallback svg { width: 37px; height: 37px; opacity: .65; }
+
+/* Artwork wider than 1.25 is a wordmark: letterboxed on the lowest surface, as StationArtwork does. */
+.row .art.wordmark { object-fit: contain; background: #FFFFFF; padding: 4px; }
+
+/* The station sheet: ModalBottomSheet, 28dp top corners, a drag handle, one action per row. */
+.scrim { position: absolute; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0.32); }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface-low);
+  border-radius: 28px 28px 0 0; /* 24dp of navigation inset under the last row, as a sheet owes it */
+  padding-bottom: 44px;
+}
+.sheet .handle {
+  width: 32px; height: 4px; border-radius: 2px; background: var(--outline-variant);
+  margin: 14px auto 0;
+}
+.sheet-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px 8px; }
+.sheet-head .art { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
+.sheet-head .name { font-size: 20px; line-height: 28px; font-weight: 600; }
+.sheet-head .meta { font-size: 14px; line-height: 22px; color: var(--on-surface-variant); }
+.action {
+  display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 20px;
+  font-size: 16px; line-height: 24px; font-weight: 500;
+}
+.action .ic {
+  width: 24px; height: 24px; display: grid; place-items: center;
+  color: var(--on-surface-variant); flex: none;
+}
+.action.quiet { color: var(--on-surface-variant); }
+.divider { height: 1px; background: var(--outline-variant); margin: 6px 20px; opacity: .7; }

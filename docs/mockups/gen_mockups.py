@@ -1,4 +1,5 @@
 import math
+import os
 
 # The app's own icon geometry, copied path for path from core/ui/src/main/res/drawable.
 STAR_PATH = 'm 12 2 3 6.5 7 1 -5 5 1.5 7.5 -6.5 -3.5 -6.5 3.5 1.5 -7.5 L 2 9.5 l 7 -1 z'
@@ -8,6 +9,13 @@ TIMER_PATHS = (
     'M11.1,8h1.8v4.6l3.2,1.9 -0.9,1.5 -4.1,-2.4z',
     'M9,1.5h6v1.8h-6z',
 )
+
+
+# core/ui/src/main/res/drawable/ic_pause.xml
+PAUSE = ('<path d="M6,3 h2 a1.5,1.5 0 0 1 1.5,1.5 v15 a1.5,1.5 0 0 1 -1.5,1.5 h-2 '
+         'a1.5,1.5 0 0 1 -1.5,-1.5 v-15 a1.5,1.5 0 0 1 1.5,-1.5 Z"/>'
+         '<path d="M16,3 h2 a1.5,1.5 0 0 1 1.5,1.5 v15 a1.5,1.5 0 0 1 -1.5,1.5 h-2 '
+         'a1.5,1.5 0 0 1 -1.5,-1.5 v-15 a1.5,1.5 0 0 1 1.5,-1.5 Z"/>')
 
 
 def star(filled, colour):
@@ -55,17 +63,19 @@ ICONS = {
     'chevron': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9 L12 16 L19 9"/></svg>',
     'more': '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4.5" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="12" cy="19.5" r="1.75"/></svg>',
     'play': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M 6.5 3 q -2 -1 -2 2 v 14 q 0 3 2.5 1.5 l 13.5 -8 q 2 -1 0 -2.5 z"/></svg>',
-    'pause': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
-    'pause_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
+    'pause': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">%s</svg>' % PAUSE,
+    'pause_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">%s</svg>' % PAUSE,
     'share': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="18.5" cy="4.5" r="2.5"/><circle cx="18.5" cy="19.5" r="2.5"/><path d="m 7.5 10.5 8.5 -4.5"/><path d="m 7.5 13.5 8.5 4.5"/></svg>',
-    'check': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
+    'check': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5,12.5 L10,17.5 L19,7"/></svg>',
     'timer': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">%s</svg>' % ''.join(
         '<path d="%s"/>' % p for p in TIMER_PATHS
     ),
-    'home': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M9.5 20.5v-6h5v6"/></svg>',
-    'explore': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m 15.5 15.5 5.5 5.5"/></svg>',
+    # ic_home, ic_search_radio and ic_wave, path for path
+    'home': '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M 2.5 10.5 12 2.5 l 9.5 8 v 10.5 H 14.5 V 14 H 9.5 v 7 H 2.5 z"/></svg>',
+    'explore': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5,9.5 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 Z"/><path d="m 14 14 6 6 M 9.5 6 v 7 M 6 9.5 h 7"/></svg>',
+    'wave': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M 2 12.5 c 3 0 3 -7 6 -7 s 3 13 6 13 3 -10 6 -10 2.5 4 3 4"/></svg>',
     'heart': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M 12 21 3.5 12.5 C -1 6 6.5 1 12 7 17.5 1 25 6 20.5 12.5 z"/></svg>',
-    'mic': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M 5 11 v 1.5 a 7 7 0 0 0 14 0 v -1.5"/><path d="M 12 19.5 v 3"/><path d="M 8.5 22.5 h 7"/></svg>',
+    'mic': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12,2 h0 a3.5,3.5 0 0 1 3.5,3.5 v6 a3.5,3.5 0 0 1 -3.5,3.5 h-0 a3.5,3.5 0 0 1 -3.5,-3.5 v-6 a3.5,3.5 0 0 1 3.5,-3.5 Z"/><path d="M 5 11 v 1.5 a 7 7 0 0 0 14 0 v -1.5 M 12 19.5 v 3 M 8.5 22.5 h 7"/></svg>',
     'replay15': skip(15, clockwise=False),
     'forward30': skip(30, clockwise=True),
     'status': '''<div class="icons">
@@ -78,13 +88,12 @@ ICONS = {
 SAVED = '#5E5791'
 UNSAVED = '#47464F'
 
-# The bottom bar: Home, Explore, Favourites, Podcasts. All four glyphs already exist in the app's
-# icon set, so the bar needs no new artwork.
+# The bottom bar as the podcast screens see it: Home, Favourites, Podcasts. Explore joins as a
+# fourth item with its own screen, in gen_explore.py. Every glyph is one the app already draws.
 TABS = [
-    ('الرئيسية', 'home', False),
-    ('استكشف', 'explore', False),
-    ('المفضلة', 'heart', False),
-    ('بودكاست', 'mic', True),
+    ('الرئيسية', 'home'),
+    ('المفضلة', 'heart'),
+    ('بودكاست', 'mic'),
 ]
 
 
@@ -92,14 +101,15 @@ def statusbar():
     return '<div class="statusbar">%s<div>9:41</div></div>' % ICONS['status']
 
 
-def navbar():
+def navbar(tabs=TABS, selected='mic'):
     items = []
-    for label, icon, selected in TABS:
+    for label, icon in tabs:
+        on = icon == selected
         items.append('''
       <div class="navitem">
         <div class="navpill%s">%s</div>
         <div class="navlabel%s">%s</div>
-      </div>''' % (' on' if selected else '', ICONS[icon], ' on' if selected else '', label))
+      </div>''' % (' on' if on else '', ICONS[icon], ' on' if on else '', label))
     return '\n  <div class="nav">%s\n  </div>' % ''.join(items)
 
 
@@ -293,7 +303,15 @@ screen3 = '''<!DOCTYPE html>
                             ELAPSED, REMAINING, ICONS['replay15'], ICONS['pause_big'],
                             ICONS['forward30'], SLEEP_LEFT, star(True, SAVED), ICONS['share'])
 
-open('./screen1.html', 'w').write(screen1)
-open('./screen2.html', 'w').write(screen2)
-open('./screen3.html', 'w').write(screen3)
-print('written')
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def main():
+    for name, html in (('screen1.html', screen1), ('screen2.html', screen2), ('screen3.html', screen3)):
+        with open(os.path.join(HERE, name), 'w', encoding='utf-8') as out:
+            out.write(html)
+    print('written: screen1.html screen2.html screen3.html')
+
+
+if __name__ == '__main__':
+    main()
