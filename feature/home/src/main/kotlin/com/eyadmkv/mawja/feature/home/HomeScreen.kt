@@ -50,8 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.Country
-import com.eyadmkv.mawja.core.model.flagEmoji
 import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.ui.component.CountryFlag
 import com.eyadmkv.mawja.core.ui.component.LiveChip
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
@@ -374,12 +374,6 @@ private val APP_BAR_HEIGHT = 56.dp
  * A flag is only drawn when the device's emoji font actually has the glyph, so a phone with a
  * cut-down emoji set shows the country name alone rather than an empty box.
  */
-@Composable
-private fun deviceFlag(countryCode: String): String = remember(countryCode) {
-    val flag = flagEmoji(countryCode)
-    if (flag.isNotEmpty() && android.graphics.Paint().hasGlyph(flag)) flag else ""
-}
-
 /**
  * The market switcher. The section header is the control, so there is no extra chrome: tapping
  * "الأكثر استماعًا في مصر" opens this list, and the current market is marked.
@@ -449,14 +443,10 @@ private fun CountrySheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // The flag leads on the right in RTL; the name runs away from it.
-                    val flag = deviceFlag(country.code)
-                    if (flag.isNotEmpty()) {
-                        Text(
-                            text = flag,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(end = 12.dp),
-                        )
-                    }
+                    CountryFlag(
+                        countryCode = country.code,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
                     Text(
                         text = country.arabicName,
                         style = MaterialTheme.typography.bodyLarge,
