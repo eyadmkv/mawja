@@ -10,4 +10,8 @@
     <string name="notification_rationale_allow">السماح</string>
     <string name="notification_rationale_not_now">ليس الآن</string>
     <string name="tab_podcasts">بودكاست</string>
+    <string name="update_title">تحديث متاح</string>
+    <string name="update_body">الإصدار %1$s متاح. أنت على %2$s.</string>
+    <string name="update_now">تحديث</string>
+    <string name="update_later">لاحقًا</string>
 </resources>

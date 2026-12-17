@@ -11,6 +11,7 @@ import com.eyadmkv.mawja.core.datastore.DownloadIndexStore
 import com.eyadmkv.mawja.core.datastore.DownloadsStore
 import com.eyadmkv.mawja.core.datastore.LayoutStore
 import com.eyadmkv.mawja.core.datastore.ThemeStore
+import com.eyadmkv.mawja.core.datastore.UpdatePromptStore
 import com.eyadmkv.mawja.core.datastore.SubscriptionsStore
 import com.eyadmkv.mawja.core.network.OkHttpPodcastSource
 import com.eyadmkv.mawja.core.network.RadioBrowserClient
@@ -37,6 +38,10 @@ class AppGraph(context: Context) {
     val layoutStore = LayoutStore(context.applicationContext)
 
     val themeStore = ThemeStore(context.applicationContext)
+
+    val updatePromptStore = UpdatePromptStore(context.applicationContext)
+
+    val updateChecker = com.eyadmkv.mawja.update.UpdateChecker(context.applicationContext)
     val downloadsStore = DownloadsStore(context.applicationContext)
 
     /** Apple's directory and the feeds, over the same kind of client the radio side uses. */

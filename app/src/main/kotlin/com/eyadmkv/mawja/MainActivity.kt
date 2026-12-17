@@ -93,6 +93,7 @@ import com.eyadmkv.mawja.feature.player.PlayerBarState
 import com.eyadmkv.mawja.feature.player.SleepTimerSheet
 import com.eyadmkv.mawja.feature.search.SearchScreen
 import com.eyadmkv.mawja.feature.search.SearchViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -316,6 +317,25 @@ private fun MawjaApp(
         }
         active.addListener(listener)
         onDispose { active.removeListener(listener) }
+    }
+
+    // The update prompt: dismissible, at most once a day, and it never blocks the app. Every
+    // failure inside the checker ends in no prompt rather than an error.
+    var update by remember { mutableStateOf<com.eyadmkv.mawja.update.UpdateResult.Available?>(null) }
+    LaunchedEffect(Unit) {
+        val today = com.eyadmkv.mawja.update.UpdateChecker.today()
+        val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
+        val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
+        if (result is com.eyadmkv.mawja.update.UpdateResult.Available &&
+            com.eyadmkv.mawja.core.model.Update.shouldPrompt(
+                installed = BuildConfig.VERSION_NAME,
+                latest = result.version,
+                lastPromptedOn = lastPrompted,
+                today = today,
+            )
+        ) {
+            update = result
+        }
     }
 
     // Asked the first time something is playing, not at launch: the notification is only worth
@@ -793,6 +813,55 @@ private fun MawjaApp(
             }
         }
     }
+    update?.let { available ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                update = null
+                scope.launch {
+                    graph.updatePromptStore.setLastPromptedOn(
+                        com.eyadmkv.mawja.update.UpdateChecker.today(),
+                    )
+                }
+            },
+            title = { androidx.compose.material3.Text(stringResource(R.string.update_title)) },
+            text = {
+                androidx.compose.material3.Text(
+                    stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        val url = available.apkUrl
+                        update = null
+                        scope.launch {
+                            graph.updatePromptStore.setLastPromptedOn(
+                                com.eyadmkv.mawja.update.UpdateChecker.today(),
+                            )
+                            graph.updateChecker.downloadAndInstall(url)
+                        }
+                    },
+                ) {
+                    androidx.compose.material3.Text(stringResource(R.string.update_now))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        update = null
+                        scope.launch {
+                            graph.updatePromptStore.setLastPromptedOn(
+                                com.eyadmkv.mawja.update.UpdateChecker.today(),
+                            )
+                        }
+                    },
+                ) {
+                    androidx.compose.material3.Text(stringResource(R.string.update_later))
+                }
+            },
+        )
+    }
+
     if (showSleepSheet) {
         SleepTimerSheet(
             minutes = sleepMinutes,
