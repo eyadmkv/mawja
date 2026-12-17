@@ -9,4 +9,8 @@
     <string name="station_share">شارك المحطة</string>
     <string name="favorites_entry">المفضلة</string>
     <string name="settings_entry">الإعدادات</string>
+    <string name="sleep_dial">مؤقت النوم</string>
+    <string name="sleep_dial_unit">دقيقة</string>
+    <string name="sleep_dial_more">زد خمس دقائق</string>
+    <string name="sleep_dial_less">أنقص خمس دقائق</string>
 </resources>
