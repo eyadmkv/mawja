@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher background layer. Dark ink, sampled from the approved mark. -->
+    <color name="ic_launcher_background">#09080E</color>
+    <color name="mawja_window_background">#FCF8FF</color>
+</resources>

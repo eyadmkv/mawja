@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mawja icon: ic_volume_up. Single colour so it can be tinted from the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M 2.5 9 h 4.5 L 14 3.5 v 17 L 7 15 H 2.5 z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M 17 8.5 q 4 3.5 0 7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

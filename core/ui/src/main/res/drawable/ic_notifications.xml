@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mawja icon: ic_notifications. Single colour so it can be tinted from the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M 4.5 17 h 15 l -2 -3 V 9.5 a 5.5 5.5 0 0 0 -11 0 v 4.5 z M 9.5 20 a 2.5 2.5 0 0 0 5 0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
