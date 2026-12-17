@@ -78,8 +78,6 @@ jobs:
           # produces v2+v3 and refuses to publish anything apksigner does not accept.
           APK="app/build/outputs/apk/release/app-release.apk"
           SIGNED="app/build/outputs/apk/release/mawja-signed.apk"
-          # build-tools 37 signs v3 only; 35 still emits v2 as well, which is the scheme every
-          # Android from 7 up verifies.
           APKSIGNER="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
@@ -87,14 +85,16 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD \
             --key-pass env:KEY_PASSWORD \
             --min-sdk-version 21 \
-            --v1-signing-enabled true \
+            --v1-signing-enabled false \
             --v2-signing-enabled true \
-            --v3-signing-enabled true \
+            --v3-signing-enabled false \
             --out "$SIGNED" \
             "$APK"
           VERIFY=$("$APKSIGNER" verify --verbose --print-certs "$SIGNED")
           echo "$VERIFY"
-          for SCHEME in v1 v2 v3; do
+          # v1 cannot be used at targetSdk 37, and apksigner emits v3 instead of v2 when both are
+          # asked for, so the APK carries v2: the scheme every Android from 7 up verifies.
+          for SCHEME in v2; do
             if ! echo "$VERIFY" | grep -q "Verified using $SCHEME scheme.*: true"; then
               echo "APK does not verify with $SCHEME"
               exit 1
