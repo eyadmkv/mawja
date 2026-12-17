@@ -2,6 +2,7 @@ package com.eyadmkv.mawja.feature.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
+import com.eyadmkv.mawja.core.ui.palette.ArtworkPalette
+import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
 import com.eyadmkv.mawja.core.ui.theme.LocalMawjaAccent
 import com.eyadmkv.mawja.core.ui.component.LiveChip
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
@@ -49,7 +54,21 @@ fun NowPlayingScreen(
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    // The player surface takes the artwork's colour when the pipeline clears its contrast guards;
+    // the bar and the rest of the app keep the system palette, so only this screen shifts.
+    val fallbackPalette = ArtworkPalette.fallback(
+        surface = MaterialTheme.colorScheme.background,
+        accent = MaterialTheme.colorScheme.primary,
+        onSurface = MaterialTheme.colorScheme.onBackground,
+    )
+    val palette = rememberArtworkPalette(station.logoUrl, fallbackPalette)
+    val surface by androidx.compose.animation.animateColorAsState(
+        targetValue = if (APPLY_ARTWORK_PALETTE) palette.surface else fallbackPalette.surface,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "playerSurface",
+    )
+
+    Column(modifier = modifier.fillMaxSize().background(surface)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -171,5 +190,40 @@ fun NowPlayingScreen(
                 )
             }
         }
+
+        // The device's media volume, the same one the keys move.
+        val volume = rememberMediaVolume()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp, start = 24.dp, end = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MawjaIcon(
+                icon = if (volume.muted) {
+                    com.eyadmkv.mawja.core.ui.R.drawable.ic_volume_off
+                } else {
+                    com.eyadmkv.mawja.core.ui.R.drawable.ic_volume_up
+                },
+                contentDescription = stringResource(R.string.now_playing_volume),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Slider(
+                value = volume.level.toFloat(),
+                onValueChange = { volume.set(it.toInt()) },
+                valueRange = 0f..volume.max.toFloat(),
+                steps = (volume.max - 1).coerceAtLeast(0),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+            )
+        }
     }
 }
+
+/**
+ * Whether the player surface takes its colour from the artwork. The pipeline is built and tested;
+ * it is off until someone can look at the result, because turning it on changes this screen to a
+ * dark surface derived from the cover, and that is a visual decision, not a code one.
+ */
+private const val APPLY_ARTWORK_PALETTE = false
