@@ -74,7 +74,9 @@ fun rememberArtworkPalette(logoUrl: String?, fallback: ArtworkPalette): ArtworkP
     val context = LocalContext.current
     val loader = remember(context) { ArtworkPaletteLoader(context.applicationContext) }
     var palette by remember(logoUrl) { mutableStateOf(fallback) }
-    LaunchedEffect(logoUrl, fallback) {
+    // Keyed by the URL only: the fallback is a fresh object on every recomposition, and keying on it
+    // would re-run the extraction on each one.
+    LaunchedEffect(logoUrl) {
         palette = loader.paletteFor(logoUrl, fallback)
     }
     return palette

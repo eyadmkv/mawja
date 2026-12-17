@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -122,8 +121,6 @@ fun HomeScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            // Switching modes is a layout change, so it moves rather than swapping.
-            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             state = listState,
             contentPadding = PaddingValues(top = APP_BAR_HEIGHT, bottom = 8.dp),
@@ -215,7 +212,9 @@ fun HomeScreen(
                         levels = levels,
                         onClick = { onPlay(station) },
                         onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(4.dp),
                     )
                     return@itemsIndexed
                 }
@@ -238,7 +237,9 @@ fun HomeScreen(
                             }
                         }
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(horizontal = 16.dp),
                 )
             }
         }

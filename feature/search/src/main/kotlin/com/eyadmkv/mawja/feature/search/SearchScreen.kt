@@ -2,7 +2,6 @@ package com.eyadmkv.mawja.feature.search
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,8 +111,6 @@ fun SearchScreen(
         }
 
         LazyVerticalGrid(
-            // Switching modes is a layout change, so it moves rather than swapping.
-            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
         ) {
@@ -130,7 +127,9 @@ fun SearchScreen(
                         levels = levels,
                         onClick = { onPlay(station) },
                         onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(4.dp),
                     )
                     return@itemsIndexed
                 }
@@ -141,7 +140,9 @@ fun SearchScreen(
                     subtitle = if (showCity) station.city else null,
                     onClick = { onPlay(station) },
                     onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(horizontal = 16.dp),
                 )
             }
         }
