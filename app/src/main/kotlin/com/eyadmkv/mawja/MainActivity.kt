@@ -346,6 +346,8 @@ private fun MawjaApp(graph: AppGraph) {
                             onTogglePlay = togglePlay,
                             onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
                             onShare = { share(station) },
+                            sleepRemaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
+                            onSleepTimer = { showSleepSheet = true },
                             artworkModifier = sharedArt,
                             modifier = Modifier
                                 .fillMaxSize()
