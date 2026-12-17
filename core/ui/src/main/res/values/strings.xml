@@ -7,4 +7,5 @@
     <string name="station_live">مباشر</string>
     <string name="station_more">خيارات أخرى</string>
     <string name="station_share">شارك المحطة</string>
+    <string name="favorites_entry">المفضلة</string>
 </resources>

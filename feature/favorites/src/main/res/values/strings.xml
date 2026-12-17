@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_title">المفضلة</string>
+    <string name="favorites_back">رجوع</string>
+    <string name="favorites_empty">لا محطات محفوظة بعد. اضغط النجمة على أي محطة لتحفظها هنا.</string>
+    <string name="favorites_reorder_handle">مقبض الترتيب</string>
+    <string name="favorites_move_up">انقل لأعلى</string>
+    <string name="favorites_move_down">انقل لأسفل</string>
+</resources>
