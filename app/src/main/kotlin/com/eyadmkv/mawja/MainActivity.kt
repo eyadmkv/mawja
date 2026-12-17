@@ -15,6 +15,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,6 +56,7 @@ import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
+import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
@@ -108,6 +110,8 @@ private fun MawjaApp(graph: AppGraph) {
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     var heroCollapse by remember { mutableFloatStateOf(0f) }
+    // Movement becomes an instant change when the phone has animations off.
+    val motionReduced = rememberMotionReduced()
 
     val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
@@ -177,8 +181,12 @@ private fun MawjaApp(graph: AppGraph) {
             AnimatedContent(
                 targetState = screen,
                 transitionSpec = {
-                    (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { it / 24 })
-                        .togetherWith(fadeOut(tween(TRANSITION_MS / 2)))
+                    if (motionReduced) {
+                        fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
+                    } else {
+                        (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { it / 24 })
+                            .togetherWith(fadeOut(tween(TRANSITION_MS / 2)))
+                    }
                 },
                 label = "screen",
             ) { target ->
@@ -186,7 +194,8 @@ private fun MawjaApp(graph: AppGraph) {
                     sharedContentState = rememberSharedContentState(key = PLAYING_ART_KEY),
                     animatedVisibilityScope = this,
                     boundsTransform = { _, _ ->
-                        spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                        if (motionReduced) snap()
+                        else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
                     },
                 )
                 // The card owns the artwork until it has scrolled away; then the bar does.
@@ -294,7 +303,21 @@ private fun MawjaApp(graph: AppGraph) {
                 }
             }
 
-            if (target != Screen.NowPlaying) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = target != Screen.NowPlaying && playerState.station != null,
+                enter = if (motionReduced) {
+                    androidx.compose.animation.EnterTransition.None
+                } else {
+                    slideInVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)) { it / 2 } +
+                        fadeIn(tween(180))
+                },
+                exit = if (motionReduced) {
+                    androidx.compose.animation.ExitTransition.None
+                } else {
+                    androidx.compose.animation.slideOutVertically(tween(160)) { it / 2 } + fadeOut(tween(160))
+                },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+            ) {
                 MawjaPlayerBar(
                     state = playerState,
                     levels = levels,
@@ -302,7 +325,6 @@ private fun MawjaApp(graph: AppGraph) {
                     onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     artworkModifier = barArt,
                     modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding(),
                 )
