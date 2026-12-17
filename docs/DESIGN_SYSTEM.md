@@ -138,6 +138,7 @@ The one orange. It marks the single control that makes sound, and nothing else.
 | onSignal | `#1C1B20` | `#1C1B20` |
 
 - Ink on signal measures 5.78:1 in the light scheme, so the glyph on the play button is ink, never white (white on the light signal is 2.96:1 and fails).
-- The signal belongs to the play/pause control in the player bar. It is the only element on a screen that may use it.
+- The signal means live and running: it covers the play/pause control and an active sleep timer, and nothing else. Where those two sit on one screen, play/pause takes the signal and the running timer shows its remaining time in the accent as text rather than a second orange object.
+- The remaining time in the player bar is ordinary text, never the accent, so it does not compete with the play button.
 - Never use it for: favourite stars, live or status chips, equalizers, navigation icons, badges, links, section headers, borders, or any icon accent inside the navigation set. Those read from `primary`, `primaryContainer`, or `onSurfaceVariant`.
 - One signal object per screen. If a second one appears, the second one is wrong.

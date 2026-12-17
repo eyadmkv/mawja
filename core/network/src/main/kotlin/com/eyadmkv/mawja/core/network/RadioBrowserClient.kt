@@ -33,6 +33,9 @@ class RadioBrowserClient(
         }
 
     /** Best effort: the directory being unreachable must never stop playback. */
+    override suspend fun stationByUuid(uuid: String): List<StationDto> =
+        withRotation { api.stationByUuid(uuid) }
+
     override suspend fun reportPlay(stationUuid: String) {
         runCatching { api.reportPlay(stationUuid) }
     }
