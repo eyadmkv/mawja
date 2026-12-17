@@ -56,6 +56,7 @@ import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
 import com.eyadmkv.mawja.feature.home.HomeScreen
+import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Search, NowPlaying }
+private enum class Screen { Home, Search, Favorites, NowPlaying }
 
 /**
  * The app's transitions (M3): the artwork is one shared element across the playing card, the
@@ -102,6 +103,7 @@ private fun MawjaApp(graph: AppGraph) {
 
     var screen by remember { mutableStateOf(Screen.Home) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var favoriteStations by remember { mutableStateOf<List<Station>>(emptyList()) }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     var heroCollapse by remember { mutableFloatStateOf(0f) }
@@ -111,6 +113,7 @@ private fun MawjaApp(graph: AppGraph) {
 
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
+        favoriteStations = repository.favorites()
     }
 
     DisposableEffect(controller) {
@@ -154,7 +157,10 @@ private fun MawjaApp(graph: AppGraph) {
 
     val toggleFavorite: (Station, Boolean) -> Unit = { station, saved ->
         favorites = if (saved) favorites + station.id else favorites - station.id
-        scope.launch { repository.setFavorite(station.id, saved) }
+        scope.launch {
+            repository.setFavorite(station.id, saved)
+            favoriteStations = repository.favorites()
+        }
     }
 
     val share: (Station) -> Unit = { station ->
@@ -200,6 +206,7 @@ private fun MawjaApp(graph: AppGraph) {
                     onTogglePlay = togglePlay,
                     onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     onSearch = { screen = Screen.Search },
+                    onFavorites = { screen = Screen.Favorites },
                     onCountrySelected = homeViewModel::selectCountry,
                     onCollapseChange = { heroCollapse = it },
                     artworkModifier = cardArt,
@@ -220,6 +227,27 @@ private fun MawjaApp(graph: AppGraph) {
                         onQueryChange = searchViewModel::onQueryChange,
                         onPlay = play,
                         onToggleFavorite = toggleFavorite,
+                        onBack = { screen = Screen.Home },
+                    )
+                }
+
+                Screen.Favorites -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    FavoritesScreen(
+                        stations = favoriteStations,
+                        playingId = nowPlaying?.id,
+                        onPlay = play,
+                        onMove = { id, index ->
+                            favoriteStations = moved(favoriteStations, id, index)
+                            scope.launch {
+                                repository.moveFavorite(id, index)
+                                favoriteStations = repository.favorites()
+                            }
+                        },
+                        onRemove = { station -> toggleFavorite(station, false) },
                         onBack = { screen = Screen.Home },
                     )
                 }
@@ -265,6 +293,15 @@ private fun MawjaApp(graph: AppGraph) {
             }
         }
     }
+}
+
+/** The same move the repository makes, applied to the list on screen so the row does not jump back. */
+private fun moved(stations: List<Station>, id: String, toIndex: Int): List<Station> {
+    val from = stations.indexOfFirst { it.id == id }
+    if (from < 0) return stations
+    val list = stations.toMutableList()
+    list.add(toIndex.coerceIn(0, list.lastIndex), list.removeAt(from))
+    return list
 }
 
 private const val TRANSITION_MS = 260

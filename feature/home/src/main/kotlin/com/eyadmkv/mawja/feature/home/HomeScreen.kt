@@ -85,6 +85,7 @@ fun HomeScreen(
     onTogglePlay: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onSearch: () -> Unit,
+    onFavorites: () -> Unit,
     onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
     artworkModifier: Modifier = Modifier,
@@ -141,6 +142,13 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = onFavorites) {
+                        MawjaIcon(
+                            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite,
+                            contentDescription = stringResource(com.eyadmkv.mawja.core.ui.R.string.favorites_entry),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     CountryPill(
                         label = state.countryLabel,
                         onClick = { countrySheet = true },
