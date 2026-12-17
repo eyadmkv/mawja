@@ -1,0 +1,91 @@
+# Podcast screens: the mockups and what they are built from
+
+Three screens for M5, drawn at 412 x 915 dp (the app's own size class) from the repo's design
+system, not from a fresh palette. Every colour, radius, type style and spacing value below is a
+token that already exists in `docs/DESIGN_SYSTEM.md` and `core/ui/theme`; every icon is the app's
+own hand-drawn set, copied path for path.
+
+Sources in `mockups/podcasts/`: `screen1.html`, `screen2.html`, `screen3.html`, `style.css`, the
+two bundled fonts, and real artwork and episode data pulled from the Egyptian storefront and the
+فنجان feed. `gen_mockups.py` rebuilds the three HTML files.
+
+## 1. بودكاست — browse and search
+
+The entry screen for podcasts, reached from Home the way Search is.
+
+| Element | Built from |
+|---|---|
+| Header | Back `IconButton` 48dp + `titleLarge` title, the Favorites and Settings header exactly |
+| Search field | The station search field: 56dp tall, `extraLarge` 28dp radius, `surfaceContainerHigh`, 16sp placeholder |
+| Genre chips | 32dp tall, `small` 8dp radius, selected = `primaryContainer` / `onPrimaryContainer` |
+| Section header | `titleMediumEmphasized` label + the country pill from Home (48dp, 28dp radius, `surfaceContainerHigh`) |
+| Show row | `StationListItem`'s anatomy: 70dp tall, 56dp artwork at `medium` 12dp, `surfaceContainerLow`, name in `titleMediumEmphasized`, publisher in `bodyMedium` on `onSurfaceVariant` |
+| Subscribe | The star, the app's one save control, `primary` when saved and `onSurfaceVariant` when not |
+| Overflow | `ic_more_vert`, as on a station row |
+| Player bar | `MawjaPlayerBar` unchanged |
+
+Why rows and not a grid: the show row is the same object as a station row, so the app teaches the
+pattern once. A grid would be a second way to read a list in the same app, and Home's grid already
+means "stations".
+
+The country pill is not decoration: Apple's search and charts answer per storefront, and the same
+term returns different shows in `eg` and `sa`. It reuses the Home control so there is one place to
+change the market.
+
+## 2. Show page — the episodes
+
+| Element | Built from |
+|---|---|
+| Header | Back + share `IconButton`s, 48dp |
+| Hero | 120dp artwork at `large` 16dp, show name `headlineSmallEmphasized`, publisher and episode count `bodyMedium` on `onSurfaceVariant` |
+| Subscribe | `FilledTonalButton` shape (40dp, 20dp radius) in `primaryContainer`, showing a check and متابَع once subscribed |
+| Section header | `titleMediumEmphasized` + a sort control in `labelSmall` |
+| Episode row | `surfaceContainerLow`, `large` 16dp radius, 4dp apart (the Favorites list rhythm), title `titleMedium` two lines, date and duration `bodyMedium` |
+| Playing row | The three-bar equalizer in `primary`, the app's existing marker for what is playing |
+| Player bar | Shows the episode title, with the same wave |
+
+## 3. Episode player — the timeline
+
+| Element | Built from |
+|---|---|
+| Top row | Chevron-down close + `يُشغَّل الآن` in `labelMediumEmphasized`, the radio Now Playing header |
+| Artwork | 248dp at `extraLarge` 28dp, the same as radio |
+| Titles | Show name `bodyMedium` on `onSurfaceVariant`, episode title `headlineMediumEmphasized` |
+| Seek bar | M3 slider, 4dp track, 4dp bar thumb; elapsed and remaining in `labelSmall` |
+| Controls | −15 / play 76dp / +30, `spacedBy` 32dp |
+| Play button | `PlayPauseButton` at 76dp: `signal` fill, `MawjaSignalInk` glyph, rounded square while playing |
+| Secondary | Speed chip (8dp radius, `surfaceContainerHigh`), subscribe star, share |
+
+## Decisions in these screens
+
+1. **The wave becomes a timeline.** The design system calls the wave the hero of Now Playing
+   because radio is live and has no timeline. A podcast is a recording with a fixed length, so the
+   hero of that screen is the seek bar. The wave stays where it means something: live radio, the
+   player bar, and the row that is playing.
+2. **The signal orange still belongs to one control.** On the player it is the 76dp play button. On
+   the show page the episode rows carry plain `onSurfaceVariant` play glyphs on
+   `surfaceContainerHighest`, never the signal, because the bar's button is already the one signal
+   object on that screen.
+3. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
+   to right even in an RTL app"). Times are `12:40` and `-2:00:25`, not `١٢:٤٠`.
+4. **The player bar shows the episode title, not the show name.** It answers "what is playing".
+5. **No bottom navigation.** The app does not have one; screens are reached from Home's top bar and
+   leave with a back chevron.
+6. **The podcast surfaces keep the system palette.** The artwork palette from M4 will tint the
+   player surface when it lands; these screens assume the neutral surface and do not depend on it.
+
+## What has to change outside the new code
+
+These are the places where M5 touches something M4 is holding. None of them are in the mockups as
+new pixels; they are the wiring behind them.
+
+1. **An entry point on Home.** Podcasts needs a door: a `mic` icon button in Home's top bar beside
+   search, or a row under the favourites strip. Home's top bar is M4's while it wires the sleep
+   timer, so this is a coordinated edit, not a parallel one.
+2. **The player and media session.** Episodes need the same service with `seekTo`, resume position
+   and a speed parameter. M4 owns those files right now.
+3. **Two new icons** in the app's line style: replay-15 and forward-30. Everything else in the
+   three screens already exists in `core/ui/res/drawable`.
+4. **Module wiring**: `settings.gradle.kts`, `libs.versions.toml` if the parser needs a new
+   dependency (it should not: `XmlPullParser` is in the platform), and the new
+   `:core:podcast` / `:feature:podcasts` modules.
