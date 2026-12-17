@@ -43,6 +43,7 @@ fun NowPlayingScreen(
     onTogglePlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
+    artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -79,6 +80,7 @@ fun NowPlayingScreen(
                 size = 248.dp,
                 shape = MaterialTheme.shapes.extraLarge,
                 contentDescription = null,
+                modifier = artworkModifier,
             )
         }
 

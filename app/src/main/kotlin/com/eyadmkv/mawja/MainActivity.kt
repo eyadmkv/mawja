@@ -11,6 +11,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +82,13 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen { Home, Search, NowPlaying }
 
+/**
+ * The app's transitions (M3): the artwork is one shared element across the playing card, the
+ * persistent bar and Now Playing, so the same picture travels instead of two pictures fading.
+ * Exactly one of the card and the bar holds the key at a time, decided by the scroll position, so
+ * there is never a second candidate for the same element.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MawjaApp(graph: AppGraph) {
     val context = LocalContext.current
@@ -86,6 +104,7 @@ private fun MawjaApp(graph: AppGraph) {
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
+    var heroCollapse by remember { mutableFloatStateOf(0f) }
 
     val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
@@ -147,8 +166,28 @@ private fun MawjaApp(graph: AppGraph) {
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (screen) {
+        SharedTransitionLayout {
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { it / 24 })
+                        .togetherWith(fadeOut(tween(TRANSITION_MS / 2)))
+                },
+                label = "screen",
+            ) { target ->
+                val sharedArt = Modifier.sharedElement(
+                    sharedContentState = rememberSharedContentState(key = PLAYING_ART_KEY),
+                    animatedVisibilityScope = this,
+                    boundsTransform = { _, _ ->
+                        spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                    },
+                )
+                // The card owns the artwork until it has scrolled away; then the bar does.
+                val cardArt = if (heroCollapse < 0.5f) sharedArt else Modifier
+                val barArt = if (heroCollapse >= 0.5f) sharedArt else Modifier
+
+            Box(modifier = Modifier.fillMaxSize()) {
+            when (target) {
                 Screen.Home -> HomeScreen(
                     state = homeState,
                     favorites = favorites,
@@ -162,7 +201,8 @@ private fun MawjaApp(graph: AppGraph) {
                     onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     onSearch = { screen = Screen.Search },
                     onCountrySelected = homeViewModel::selectCountry,
-                    onCollapseChange = { },
+                    onCollapseChange = { heroCollapse = it },
+                    artworkModifier = cardArt,
                 )
 
                 Screen.Search -> Column(
@@ -199,6 +239,7 @@ private fun MawjaApp(graph: AppGraph) {
                             onTogglePlay = togglePlay,
                             onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
                             onShare = { share(station) },
+                            artworkModifier = sharedArt,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .statusBarsPadding(),
@@ -207,22 +248,27 @@ private fun MawjaApp(graph: AppGraph) {
                 }
             }
 
-            if (screen != Screen.NowPlaying) {
+            if (target != Screen.NowPlaying) {
                 MawjaPlayerBar(
                     state = playerState,
                     levels = levels,
                     onToggle = togglePlay,
                     onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
+                    artworkModifier = barArt,
                     modifier = Modifier
                         .align(androidx.compose.ui.Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 0.dp),
+                        .navigationBarsPadding(),
                 )
+            }
+            }
             }
         }
     }
 }
+
+private const val TRANSITION_MS = 260
+private const val PLAYING_ART_KEY = "playingArt"
 
 @Composable
 private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateWithLifecycleCompat() =
