@@ -72,10 +72,35 @@ jobs:
           } > keystore.properties
           ./gradlew --no-daemon --stacktrace assembleRelease
 
+          # Sign again with apksigner so the APK carries v2 as well as v3, then verify the exact
+          # file that will be uploaded. A v3-only APK verified here but failed to install on a
+          # device (INSTALL_PARSE_FAILED_NO_CERTIFICATES, v3 content digest), so the pipeline now
+          # produces v2+v3 and refuses to publish anything apksigner does not accept.
+          APK="app/build/outputs/apk/release/app-release.apk"
+          SIGNED="app/build/outputs/apk/release/mawja-signed.apk"
+          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/37.0.0/apksigner"
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$SIGNED" \
+            "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$SIGNED"
+          FINGERPRINT=$("$APKSIGNER" verify --print-certs "$SIGNED" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+          echo "signer SHA-256: $FINGERPRINT"
+          if [ "$FINGERPRINT" != "0ebede73ea69a81acb040bdb457a5ce7c519b3ca44073ca93b5355a3e591e093" ]; then
+            echo "Unexpected signing certificate: $FINGERPRINT"
+            exit 1
+          fi
+
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: mawja-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/mawja-signed.apk
           if-no-files-found: warn
           retention-days: 14
