@@ -34,22 +34,73 @@ object ArtworkPaletteRule {
     const val MIN_SATURATION = 0.25f
 
     /**
-     * Picks a palette from [candidates], or returns [fallback] whole when no candidate clears the
-     * contrast floor against its own text colour.
-     *
-     * @param candidates colours sampled from the artwork, in no particular order.
-     * @param textOn coloured surface text will be drawn in, in the app's theme.
+     * How much of the artwork a colour has to cover before it can drive the palette. Without this a
+     * small logo mark on a white cover colours the whole player, which is what happened on the
+     * first render: a white cover came out olive-brown.
      */
-    fun pick(candidates: List<Color>, fallback: ArtworkPalette): ArtworkPalette {
-        for (candidate in candidates) {
-            if (saturation(candidate) < MIN_SATURATION) continue
-            val surface = darken(candidate, 0.62f)
-            if (contrast(surface, Color.White) < MIN_CONTRAST) continue
-            val accent = lighten(candidate, 0.35f)
-            if (contrast(accent, surface) < MIN_CONTRAST) continue
-            return ArtworkPalette(surface = surface, accent = accent, onSurface = Color.White)
+    const val MIN_SHARE = 0.10f
+
+    /** The signal accent, which the derived surface must not crowd. */
+    val SIGNAL = Color(0xFFF46E13)
+
+    /** Closer than this to the signal, in degrees, and the derived palette gives way. */
+    const val MIN_HUE_DISTANCE = 20f
+
+    /**
+     * Picks a palette from [candidates], or returns [fallback] whole when nothing qualifies.
+     *
+     * A candidate has to earn its place three times over: it must cover a real share of the artwork,
+     * it must have enough colour to survive being darkened, and its accent must clear the contrast
+     * floor against its own surface. The accent comes from a *different* colour than the surface
+     * where one is available, so the wave and the controls separate from the background instead of
+     * being a lighter version of it.
+     *
+     * @param candidates colours sampled from the artwork with their share of the sampled pixels,
+     * biggest first.
+     */
+    fun pick(candidates: List<SampledColour>, fallback: ArtworkPalette): ArtworkPalette {
+        val dominant = candidates.firstOrNull { it.share >= MIN_SHARE && saturation(it.colour) >= MIN_SATURATION }
+            ?: return fallback
+        val surface = darken(dominant.colour, 0.62f)
+        if (contrast(surface, Color.White) < MIN_CONTRAST) return fallback
+        // The signal is the one colour in the app that has to stay itself, so a cover that lands on
+        // it gives way rather than washing the play button out.
+        if (hueDistance(surface, SIGNAL) < MIN_HUE_DISTANCE) return fallback
+
+        // A second colour carries the accent, but only if it is a colour: a white logo on a red
+        // cover must not turn the wave white.
+        val accent = candidates
+            .asSequence()
+            .filter { it !== dominant && saturation(it.colour) >= MIN_SATURATION }
+            .map { lighten(it.colour, 0.35f) }
+            .firstOrNull { contrast(it, surface) >= MIN_CONTRAST }
+            ?: lighten(dominant.colour, 0.35f)
+        if (contrast(accent, surface) < MIN_CONTRAST) return fallback
+        return ArtworkPalette(surface = surface, accent = accent, onSurface = Color.White)
+    }
+
+    /** A colour as the loader found it, with the share of sampled pixels it covered. */
+    data class SampledColour(val colour: Color, val share: Float)
+
+    /** How far apart two colours sit on the colour wheel, in degrees, 0 to 180. */
+    fun hueDistance(a: Color, b: Color): Float {
+        val ha = hue(a)
+        val hb = hue(b)
+        val raw = kotlin.math.abs(ha - hb)
+        return if (raw > 180f) 360f - raw else raw
+    }
+
+    private fun hue(color: Color): Float {
+        val max = maxOf(color.red, color.green, color.blue)
+        val min = minOf(color.red, color.green, color.blue)
+        val delta = max - min
+        if (delta == 0f) return 0f
+        val hue = when (max) {
+            color.red -> 60f * (((color.green - color.blue) / delta) % 6f)
+            color.green -> 60f * (((color.blue - color.red) / delta) + 2f)
+            else -> 60f * (((color.red - color.green) / delta) + 4f)
         }
-        return fallback
+        return (hue + 360f) % 360f
     }
 
     /** WCAG relative luminance. */

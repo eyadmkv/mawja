@@ -32,7 +32,7 @@ class ArtworkPaletteLoader(private val context: Context) {
     }
 
     /** The most common colours in the picture, biggest first, at thumbnail size. */
-    private suspend fun sample(logoUrl: String): List<Color> {
+    private suspend fun sample(logoUrl: String): List<ArtworkPaletteRule.SampledColour> {
         val request = ImageRequest.Builder(context)
             .data(logoUrl)
             .size(SAMPLE_SIZE)
@@ -53,10 +53,16 @@ class ArtworkPaletteLoader(private val context: Context) {
                 counts[key] = (counts[key] ?: 0) + 1
             }
         }
+        val total = counts.values.sum().coerceAtLeast(1)
         return counts.entries
             .sortedByDescending { it.value }
             .take(TOP_COLOURS)
-            .map { Color(it.key or (0xFF shl 24)) }
+            .map {
+                ArtworkPaletteRule.SampledColour(
+                    colour = Color(it.key or (0xFF shl 24)),
+                    share = it.value.toFloat() / total,
+                )
+            }
     }
 
     private companion object {
