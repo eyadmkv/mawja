@@ -16,6 +16,7 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
   - Landed: the feed parser, the directory client, the subscription store, and the bottom bar with Home and Favourites as tab roots.
   - Next: the podcast screens to the approved mockups, the Podcasts tab in the same commit as its screen, the network source and the on-device store.
   - The parser is built to survive real feeds: a 10 MB cap, the newest 500 items, a field ladder per value, and a failure taxonomy that keeps what it could read. Tested against live feeds, not only fixtures.
+  - Downloads: a control on the episode row and in the player with real progress and a working cancel, a downloads list that says what is on the phone and how much space it takes with a way to delete, offline playback through the same player and media session rather than a second one, and resume for an interrupted download. Downloads stay on wifi by default because he pays for his data; تحميل الحلقات عبر بيانات الهاتف in settings turns that off deliberately, and when it is off the app says why instead of doing nothing, offering to download this one anyway or to open the setting.
 
 ## Next
 
