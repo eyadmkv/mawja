@@ -15,7 +15,6 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
 - [ ] **M5 Podcasts:** shows search and browse, the show page with its episode list, episode playback with a seek bar, resume and speed, subscriptions on the device, and the shared player, notification and artwork theming.
   - Landed: the feed parser, the directory client, the subscription store, the bottom bar with Home and Favourites as tab roots, and the directory query Explore needs.
   - Episode downloads: a control on the episode row and on the player with real progress and a working cancel; a downloads list showing what is on the phone, how much space it takes and a way to delete; offline playback through the same player and media session rather than a second one; resume for an interrupted download.
-  - Transcripts, publisher-provided only: the `podcast:transcript` tag in an item, read forgivingly whether the file is VTT, SRT, plain text, HTML or JSON, and shown in a Transcript tab on the player with the spoken line highlighted, what is past dimmed, tapping a line to seek, and a search over the lines. Nothing in this path needs a key, an account or a paid API: the file is the publisher's own and the app only downloads and renders it. No speech recognition of any kind, on device or in the cloud, and no transcription service even on a free tier, because a free tier can start charging. An episode with no transcript says so in the tab rather than showing an empty panel.
   - Downloads run on wifi by default because he pays for his data. تحميل الحلقات عبر بيانات الهاتف in settings is the deliberate override, and when it is off the app explains why rather than doing nothing, offering to download this one anyway or to open the setting.
   - Next: the Explore screen and its tab, then the podcast screens to the approved mockups with the Podcasts tab in the same commit, then the network source and the on-device store.
   - The parser is built to survive real feeds: a 10 MB cap, the newest 500 items, a field ladder per value, and a failure taxonomy that keeps what it could read. Tested against live feeds, not only fixtures.
@@ -33,6 +32,7 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
 - [ ] Accessibility audit: TalkBack read through every screen, 200% text, contrast checked rather than assumed.
 - [ ] Performance pass: cold start, list scrolling, and the player's memory while a station plays.
 - [ ] A signed build to keep, with the signing key backed up somewhere he can recover it.
+- [ ] Store screenshot set, made with ceorkm/aso-shots: headlines written first, one style chosen from its eighteen, three directions for the first screen, then the full set built in HTML and exported at Google Play sizes with no alpha. It needs real screenshots of the finished app from his phone, because its own rule is that the app's UI is never redrawn by AI, and it needs Playwright and Chromium installed at that point to do the export.
 
 ## Known limits
 
