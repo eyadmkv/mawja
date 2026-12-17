@@ -38,6 +38,7 @@ fun MawjaPlayerBar(
     levels: FloatArray,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
+    artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     val station = state.station ?: return
@@ -56,6 +57,7 @@ fun MawjaPlayerBar(
             logoUrl = station.logoUrl,
             size = 40.dp,
             shape = MaterialTheme.shapes.medium,
+            modifier = artworkModifier,
         )
         Column(
             modifier = Modifier

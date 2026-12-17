@@ -84,6 +84,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
+    artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     var countrySheet by remember { mutableStateOf(false) }
@@ -118,6 +119,7 @@ fun HomeScreen(
                         levels = levels,
                         onTogglePlay = onTogglePlay,
                         onOpen = onOpenNowPlaying,
+                        artworkModifier = artworkModifier,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -286,6 +288,7 @@ private fun PlayingCard(
     levels: FloatArray,
     onTogglePlay: () -> Unit,
     onOpen: () -> Unit,
+    artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -302,6 +305,7 @@ private fun PlayingCard(
                 size = 92.dp,
                 shape = MaterialTheme.shapes.large,
                 contentDescription = null,
+                modifier = artworkModifier,
             )
             Column(modifier = Modifier.padding(start = 14.dp)) {
                 LiveChip()
