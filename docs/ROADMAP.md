@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] **M0 Setup:** modules, version catalog, theme, CI build
+- [x] **M0 Setup:** modules, version catalog, theme, CI build
 - [ ] **M1 Sound:** Media3 service, notification, one hardcoded station
 - [ ] **M2 Directory:** Radio Browser, Room cache, Home, Search
 - [ ] **M3 Player:** mini player, Now Playing, transitions
