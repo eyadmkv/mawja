@@ -142,3 +142,35 @@ This work calls podcasts M5 because that is the order he gave it in. `docs/ROADM
 M5 = Release 1.0 and M7 = alarm and podcasts, which was the order before he moved podcasts ahead of
 cast and alarm. The roadmap document is out of step with him and should be updated rather than
 followed; nothing in this work changes the roadmap's own milestones.
+
+## 4. The episode player, with its transcript
+
+`screen6.html` and `screen7.html`, from `gen_player.py`, sharing the same stylesheet. The player
+takes its structure from the reference player he sent: artwork, the episode title with the show
+under it, the scrubber with elapsed on one side and what is left on the other, the skip controls
+either side of play, and one action pill at the bottom.
+
+Three things on it come from his notes rather than the reference:
+
+- **A segmented row: الاستماع، التفاصيل، النص.** The transcript lives there rather than on a screen
+  of its own, and التفاصيل is where the show notes go, which is what most Arabic feeds actually
+  publish.
+- **Which episode of how many, 3 من 11, with the arrows that walk the show.** Podcasts have an
+  order even though live radio does not.
+- **Speed in the action pill**, beside the sleep timer, the star and share, rather than behind a
+  menu. The pill is the app's own `ButtonGroup`.
+
+Two divergences from the reference, both deliberate: play stays the signal orange rather than
+white, because a white play button would break the one-colour rule, and the skips stay 15 back and
+30 forward as in the mockup he already approved, not the reference's numbers.
+
+**The transcript text is real.** It is the publisher's own file for Mr Cairo عراب الجن, an Egyptian
+show whose feed carries `podcast:transcript` pointing at a Spotify-hosted SRT: 620 Arabic cues with
+timings, and the frame draws the sixth of them as the line being spoken, with the five before it
+dimmed. The episode title and artwork are that episode's own. Nothing in either frame is invented
+text, and nothing in that path needs a key, an account or a paid service.
+
+Measured on the way here: of 179 feeds reachable from the Egyptian chart, ten publish a transcript,
+and the formats in the wild are SRT, VTT, plain text, HTML and JSON. Buzzsprout and Spotify publish
+cues with timings; Spreaker publishes both an SRT and a plain text file; some publishers ship only
+an HTML page. So the reader has to take all five and never break the episode when one fails.
