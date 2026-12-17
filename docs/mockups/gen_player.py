@@ -66,14 +66,16 @@ def position():
   </div>''' % (ICONS['chevron_left'], ICONS['chevron_right'])
 
 
-def group(speed='1.25×', sleep=None, saved=False):
+def group(speed='1.25×', sleep=None, saved=False, accent=None):
     """The app's ButtonGroup: one tonal pill holding the controls that are not transport."""
     items = ['<div class="item"><span dir="ltr">%s</span></div>' % speed]
     if sleep:
         items.append('<div class="item accent">%s<span dir="ltr">%s</span></div>' % (ICONS['timer'], sleep))
     else:
         items.append('<div class="item">%s</div>' % ICONS['timer'])
-    items.append('<div class="item" style="color:%s">%s</div>' % (SAVED if saved else UNSAVED, star(saved, SAVED if saved else UNSAVED)))
+    saved_colour = accent or SAVED
+    items.append('<div class="item" style="color:%s">%s</div>'
+                 % (saved_colour if saved else UNSAVED, star(saved, saved_colour if saved else UNSAVED)))
     items.append('<div class="item">%s</div>' % ICONS['share'])
     return '<div class="group">%s</div>' % ''.join(items)
 
@@ -167,8 +169,19 @@ screen7 = '''<!DOCTYPE html>
 )
 
 
+def dark(html):
+    """The same frame on the dark palette, with the surface derived from the episode's artwork."""
+    # The star is drawn with the palette's own accent in dark, not the light scheme's primary.
+    html = html.replace('style="color:#5E5791"', 'style="color:#C7BFFF"')
+    return (html
+            .replace('<link rel="stylesheet" href="style.css">',
+                     '<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="style-dark.css">')
+            .replace('<body><div class="screen">', '<body class="dark"><div class="screen">'))
+
+
 def main():
-    for name, html in (('screen6.html', screen6), ('screen7.html', screen7)):
+    for name, html in (('screen6.html', screen6), ('screen7.html', screen7),
+                       ('screen8.html', dark(screen6)), ('screen9.html', dark(screen7))):
         with open(os.path.join(HERE, name), 'w', encoding='utf-8') as out:
             out.write(html)
     print('written: screen6.html screen7.html')

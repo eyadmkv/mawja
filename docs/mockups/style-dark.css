@@ -1,0 +1,56 @@
+/*
+ * Dark, with the surface derived from the episode's own artwork.
+ *
+ * The tokens are docs/DESIGN_SYSTEM.md's dark scheme; the surface, container and high surfaces are
+ * derived from the Mr Cairo artwork the frame shows, the way the radio side derives its surface from
+ * a station's logo: keep the hue, drop the lightness to a surface level, keep a little saturation.
+ * The accent stays the app's own primary rather than a second derived colour.
+ *
+ * Loaded after style.css, so the variables it sets are the ones every rule already reads.
+ */
+body.dark {
+  --surface: #1D100E;
+  --on-surface: #E5E1E9;
+  --on-surface-variant: #C9C5D0;
+  --primary: #C7BFFF;
+  --primary-container: #463F77;
+  --on-primary-container: #E4DFFF;
+  --surface-low: #221310;
+  --surface-container: #271613;
+  --surface-high: #2E1B17;
+  --surface-highest: #321E1A;
+  --outline-variant: #5A4038;
+  --signal: #FF8A3D;
+  --ink: #1C1B20;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+/* The dimming rule in dark. Grey at low alpha on a near-black surface disappears; these keep the
+   line legible and clearly behind the one being spoken. */
+body.dark .transcript .line { color: var(--on-surface); }
+body.dark .transcript .line.past { color: var(--on-surface-variant); opacity: .58; }
+
+/* The active line: a tint of the accent rather than a filled block, so it is the line you are on
+   without being the brightest thing on the screen. */
+body.dark .transcript .line.now {
+  color: var(--on-primary-container);
+  background: rgba(199, 191, 255, 0.10);
+  font-weight: 700;
+}
+
+body.dark .segmented { background: var(--surface-high); }
+body.dark .segmented .seg.on { background: var(--primary-container); color: var(--on-primary-container); }
+body.dark .group { background: var(--surface-highest); }
+body.dark .group .item { color: var(--on-surface-variant); }
+body.dark .group .item.accent { color: var(--signal); }
+body.dark .slider .track { background: var(--outline-variant); }
+body.dark .search { background: var(--surface-high); color: var(--on-surface-variant); }
+body.dark .chip { background: var(--surface-high); color: var(--on-surface-variant); }
+body.dark .chip.on, body.dark .chip.picker.on { background: var(--primary-container); color: var(--on-primary-container); }
+body.dark .row, body.dark .ep { background: var(--surface-low); }
+body.dark .sheet { background: var(--surface-container); }
+body.dark .bar { background: var(--surface-highest); }
+body.dark .nav { background: var(--surface-container); }
+body.dark .pill, body.dark .speed, body.dark .sleep { background: var(--surface-high); }
+body.dark .ep .control { background: var(--surface-highest); }

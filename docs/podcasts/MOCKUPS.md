@@ -174,3 +174,26 @@ Measured on the way here: of 179 feeds reachable from the Egyptian chart, ten pu
 and the formats in the wild are SRT, VTT, plain text, HTML and JSON. Buzzsprout and Spotify publish
 cues with timings; Spreaker publishes both an SRT and a plain text file; some publishers ship only
 an HTML page. So the reader has to take all five and never break the episode when one fails.
+
+## 5. Dark, with the surface taken from the artwork
+
+`screen8.html` and `screen9.html` are the same two frames on the dark palette, from `style-dark.css`.
+The tokens are the dark scheme in `docs/DESIGN_SYSTEM.md`; the surface, the container and the high
+surface are derived from the Mr Cairo artwork the frame shows, the way the radio side derives its
+surface from a station's logo: keep the hue, drop the lightness to a surface level, keep a little
+saturation. The artwork's own hue here is a warm red, so the surface lands at `#1D100E` rather than a
+flat grey, and the artwork sits on it instead of fighting it. The accent stays the app's primary.
+
+Two things that break in dark, checked rather than assumed:
+
+- **The dimmed past lines.** Grey at low alpha on a near-black surface disappears. They are drawn in
+  `onSurfaceVariant` at 0.58 alpha: clearly behind the spoken line, still readable.
+- **The highlighted current line.** The light frame's filled `primaryContainer` block would be the
+  brightest thing on a near-black screen. In dark it is a 10% tint of the accent with the text in
+  `onPrimaryContainer` and bold, so it reads as the line you are on without shouting.
+
+The derived palette is already general in the app: `ArtworkPaletteLoader.paletteFor` takes an artwork
+URL and a fallback, not a station, so an episode's artwork drives it through the same path as a
+station's logo. There is no second palette path for podcasts, and the three fixes landing on the
+radio side (the area floor, the accent from a different candidate, the fallback when the derived
+surface lands near the signal orange) apply to the podcast player for free.
