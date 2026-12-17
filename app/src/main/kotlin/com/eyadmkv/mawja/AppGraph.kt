@@ -6,6 +6,7 @@ import com.eyadmkv.mawja.core.data.PodcastRepository
 import com.eyadmkv.mawja.core.data.StationRepository
 import com.eyadmkv.mawja.core.database.MawjaDatabase
 import com.eyadmkv.mawja.core.datastore.CountryStore
+import com.eyadmkv.mawja.core.datastore.DownloadsStore
 import com.eyadmkv.mawja.core.datastore.LayoutStore
 import com.eyadmkv.mawja.core.datastore.ThemeStore
 import com.eyadmkv.mawja.core.datastore.SubscriptionsStore
@@ -34,6 +35,8 @@ class AppGraph(context: Context) {
     val layoutStore = LayoutStore(context.applicationContext)
 
     val themeStore = ThemeStore(context.applicationContext)
+    val downloadsStore = DownloadsStore(context.applicationContext)
+
     /** Apple's directory and the feeds, over the same kind of client the radio side uses. */
     private val podcastSource = OkHttpPodcastSource(userAgent = "Mawja/${BuildConfig.VERSION_NAME}")
 
