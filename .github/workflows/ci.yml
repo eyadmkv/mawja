@@ -40,9 +40,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build and run unit tests
-        # The release variant is shrunk by R8, so its tests run too: the only automated proof
-        # available that shrinking did not break a code path.
-        run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest testReleaseUnitTest
+        # The release variant has no unit-test task of its own (AGP only creates the debug one
+        # here), so the shrunk build is proven by the release assemble below plus the warnings R8
+        # prints, not by a second test run.
+        run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
