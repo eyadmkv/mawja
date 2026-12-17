@@ -209,6 +209,7 @@ fun HomeScreen(
                         station = station,
                         saved = station.id in favorites,
                         playing = playing?.id == station.id && isPlaying,
+                        buffering = buffering,
                         levels = levels,
                         onClick = { onPlay(station) },
                         onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },

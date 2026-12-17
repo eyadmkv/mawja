@@ -40,8 +40,12 @@ fun rememberMediaVolume(): MediaVolumeState {
 
     DisposableEffect(audio) {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                level = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
+                // Only the media stream's own row matters; everything else in the settings table is
+                // somebody else's business.
+                if (uri == null || uri.lastPathSegment?.contains("volume_music") == true) {
+                    level = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                }
             }
         }
         context.contentResolver.registerContentObserver(
