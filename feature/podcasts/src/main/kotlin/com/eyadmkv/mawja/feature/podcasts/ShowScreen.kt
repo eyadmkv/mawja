@@ -1,0 +1,301 @@
+package com.eyadmkv.mawja.feature.podcasts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.podcast.PodcastEpisode
+import com.eyadmkv.mawja.core.ui.component.StationArtwork
+import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/**
+ * A show: its artwork and publisher, one subscribe control, and its episodes newest first.
+ *
+ * The subscribe button is a shape and a word, not only a colour: متابَع carries a check, and the
+ * outline state says متابعة. Episode rows carry the date and the duration the feed published, and a
+ * missing duration is simply absent rather than shown as 0:00.
+ */
+@Composable
+fun ShowScreen(
+    state: ShowUiState,
+    playingEpisodeId: String?,
+    onBack: () -> Unit,
+    onToggleSubscription: () -> Unit,
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    bottomBarHeight: Dp = 0.dp,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 4.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                MawjaIcon(
+                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
+                    contentDescription = stringResource(R.string.podcasts_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            StationArtwork(
+                logoUrl = state.show.imageUrl,
+                size = 120.dp,
+                shape = MaterialTheme.shapes.large,
+                contentDescription = null,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = state.show.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                state.show.author?.takeIf { it.isNotBlank() }?.let { author ->
+                    Text(
+                        text = author,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                val count = state.episodes.size
+                if (count > 0) {
+                    Text(
+                        text = stringResource(R.string.podcasts_episode_count, count),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (state.subscribed) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    )
+                    .clickable(onClick = onToggleSubscription)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (state.subscribed) {
+                    MawjaIcon(
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        if (state.subscribed) R.string.podcasts_subscribed else R.string.podcasts_subscribe,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (state.subscribed) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.podcasts_episodes),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.podcasts_newest_first),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                state.episodes.isNotEmpty() -> LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp + bottomBarHeight),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (state.truncated) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.podcasts_truncated),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
+                    }
+                    items(state.episodes, key = { it.id }) { episode ->
+                        EpisodeRow(
+                            episode = episode,
+                            playing = episode.id == playingEpisodeId,
+                            onClick = { onPlayEpisode(episode) },
+                        )
+                    }
+                }
+
+                state.loading -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomBarHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 3.dp,
+                    )
+                }
+
+                state.failure != null -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp)
+                        .padding(bottom = bottomBarHeight),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(
+                            when (state.failure) {
+                                ShowFailure.NoFeed -> R.string.podcasts_no_feed
+                                ShowFailure.TooLarge -> R.string.podcasts_feed_too_large
+                                ShowFailure.Empty -> R.string.podcasts_feed_empty
+                                else -> R.string.podcasts_feed_failed
+                            },
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    TextButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(text = stringResource(R.string.podcasts_retry))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRow(episode: PodcastEpisode, playing: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(
+                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.colorScheme.surfaceContainerLow,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = episode.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val meta = episodeMeta(episode)
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        MawjaIcon(
+            icon = if (playing) {
+                com.eyadmkv.mawja.core.ui.R.drawable.ic_pause
+            } else {
+                com.eyadmkv.mawja.core.ui.R.drawable.ic_play
+            },
+            contentDescription = stringResource(R.string.podcasts_play_episode),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** The published date and the duration, when the feed gave one. Latin digits, as the app writes numbers. */
+private fun episodeMeta(episode: PodcastEpisode): String = buildList {
+    episode.publishedAt?.let { add(formatDate(it)) }
+    episode.duration?.let { add(formatDuration(it)) }
+}.joinToString(" \u00B7 ")
+
+private val MONTHS = listOf(
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+)
+
+private fun formatDate(instant: Instant): String {
+    val date = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+    return "%d %s".format(date.dayOfMonth, MONTHS[date.monthValue - 1])
+}
+
+private fun formatDuration(duration: Duration): String {
+    val total = duration.seconds.coerceAtLeast(0)
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
+}

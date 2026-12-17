@@ -1,12 +1,17 @@
 package com.eyadmkv.mawja.core.data
 
 import com.eyadmkv.mawja.core.podcast.DirectoryResult
+import com.eyadmkv.mawja.core.podcast.FeedResult
+import com.eyadmkv.mawja.core.podcast.FeedSource
+import com.eyadmkv.mawja.core.podcast.HttpSource
+import com.eyadmkv.mawja.core.podcast.PodcastFeedParser
 import com.eyadmkv.mawja.core.podcast.PodcastDirectory
 import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.podcast.SubscribedShow
 import com.eyadmkv.mawja.core.podcast.SubscriptionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import java.io.IOException
 import kotlinx.coroutines.withContext
 
 /**
@@ -20,6 +25,8 @@ import kotlinx.coroutines.withContext
 class PodcastRepository(
     private val directory: PodcastDirectory,
     private val subscriptions: SubscriptionStore,
+    private val http: HttpSource,
+    private val parser: PodcastFeedParser = PodcastFeedParser(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
 
@@ -40,6 +47,30 @@ class PodcastRepository(
         limit: Int = SEARCH_LIMIT,
     ): DirectoryResult<List<PodcastShow>> = withContext(io) {
         directory.browseGenre(genre, countryCode, limit)
+    }
+
+    /**
+     * A show's feed, parsed. The failure stays a [FeedResult] because the ways a feed can fail are
+     * different things to say: too large, not a feed, empty, or a body that broke part way and still
+     * carries the episodes it held.
+     */
+    suspend fun feed(show: PodcastShow): FeedResult = withContext(io) {
+        val url = show.feedUrl
+        if (url.isNullOrBlank()) return@withContext FeedResult.NotAFeed("no feed url")
+        val bytes = try {
+            http.get(url)
+        } catch (error: IOException) {
+            return@withContext FeedResult.NotAFeed(error.message ?: "unreachable")
+        }
+        parser.parse(
+            bytes = bytes,
+            source = FeedSource(
+                feedUrl = url,
+                showId = show.id,
+                fallbackTitle = show.title,
+                fallbackImageUrl = show.imageUrl,
+            ),
+        )
     }
 
     suspend fun subscriptions(): List<SubscribedShow> = withContext(io) { subscriptions.load() }

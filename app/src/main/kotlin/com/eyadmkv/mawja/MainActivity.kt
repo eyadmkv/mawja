@@ -70,11 +70,18 @@ import com.eyadmkv.mawja.core.ui.component.MawjaNavigationBar
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.home.HomeScreen
+import com.eyadmkv.mawja.core.model.Countries
+import com.eyadmkv.mawja.core.podcast.PodcastEpisode
+import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.feature.explore.ExploreScreen
 import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
+import com.eyadmkv.mawja.feature.podcasts.PodcastsScreen
+import com.eyadmkv.mawja.feature.podcasts.PodcastsViewModel
+import com.eyadmkv.mawja.feature.podcasts.ShowScreen
+import com.eyadmkv.mawja.feature.podcasts.ShowViewModel
 import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
@@ -118,13 +125,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Explore, Favorites, Search, Settings, NowPlaying }
+private enum class Screen { Home, Explore, Favorites, Podcasts, PodcastShow, Search, Settings, NowPlaying }
 
 /**
  * The tab roots, in the order the bar shows them. The bar appears on these screens and only these:
  * search, settings and now playing are pushed over a tab rather than living inside the bar.
  */
-private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites)
+private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts)
+
+/**
+ * The screens the bar is drawn on. A show page is pushed over the podcasts tab but keeps the bar,
+ * because the show is still inside the podcasts tab rather than a place of its own.
+ */
+private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow
 
 /** M3's short navigation bar is 64dp tall, before the system navigation inset it adds itself. */
 private val NAV_BAR_HEIGHT = 64.dp
@@ -180,7 +193,7 @@ private fun MawjaApp(
     val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
 
-    val showBar = screen in TAB_SCREENS
+    val showBar = screen in BAR_SCREENS
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Room for the bar where it shows, so the last row of a list is never trapped under it.
     val bottomBarHeight = if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp
@@ -191,6 +204,7 @@ private fun MawjaApp(
             com.eyadmkv.mawja.core.ui.R.drawable.ic_search_radio,
         ),
         MawjaNavItem(stringResource(R.string.tab_favorites), com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite),
+        MawjaNavItem(stringResource(R.string.tab_podcasts), com.eyadmkv.mawja.core.ui.R.drawable.ic_mic),
     )
     val selectTab: (Screen) -> Unit = { next ->
         tab = next
@@ -198,7 +212,11 @@ private fun MawjaApp(
     }
 
     // A pushed screen goes back to its tab. A tab root has no handler, so the system leaves the app.
-    BackHandler(enabled = !showBar) { screen = tab }
+    BackHandler(enabled = screen != tab) { screen = tab }
+
+    // The show whose page is open, if any. It is pushed over the podcasts tab.
+    var openShow by remember { mutableStateOf<PodcastShow?>(null) }
+    val currentCountry by countryCode.collectAsState(initial = Countries.default.code)
 
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
@@ -368,6 +386,60 @@ private fun MawjaApp(
                     artworkModifier = cardArt,
                     bottomBarHeight = bottomBarHeight,
                 )
+
+                Screen.Podcasts -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    val podcastsViewModel: PodcastsViewModel = viewModel(
+                        factory = PodcastsViewModel.factory(graph.podcastRepository, countryCode),
+                    )
+                    val podcastsState by podcastsViewModel.state.collectAsState()
+                    PodcastsScreen(
+                        state = podcastsState,
+                        countryName = Countries.byCode(currentCountry)?.arabicName.orEmpty(),
+                        onQueryChange = podcastsViewModel::onQueryChange,
+                        onGenre = podcastsViewModel::selectGenre,
+                        onToggleSubscription = podcastsViewModel::toggleSubscription,
+                        onOpenShow = { show ->
+                            openShow = show
+                            screen = Screen.PodcastShow
+                        },
+                        onRetry = podcastsViewModel::retry,
+                        bottomBarHeight = bottomBarHeight,
+                    )
+                }
+
+                Screen.PodcastShow -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    val show = openShow
+                    if (show == null) {
+                        LaunchedEffect(Unit) { screen = Screen.Podcasts }
+                    } else {
+                        val showViewModel: ShowViewModel = viewModel(
+                            key = "show-${show.id}",
+                            factory = ShowViewModel.factory(graph.podcastRepository, show),
+                        )
+                        val showState by showViewModel.state.collectAsState()
+                        ShowScreen(
+                            state = showState,
+                            playingEpisodeId = nowPlaying?.id,
+                            onBack = { screen = Screen.Podcasts },
+                            onToggleSubscription = showViewModel::toggleSubscription,
+                            onPlayEpisode = { episode ->
+                                // The episode plays through the app's one player and media session,
+                                // as a station whose stream is the episode's audio.
+                                play(episode.asStation(show))
+                            },
+                            onRetry = showViewModel::retry,
+                            bottomBarHeight = bottomBarHeight,
+                        )
+                    }
+                }
 
                 Screen.Search -> Column(
                     modifier = Modifier
@@ -648,3 +720,15 @@ private fun RequestNotificationPermission(shouldAsk: Boolean) {
         )
     }
 }
+
+/**
+ * An episode as the player sees it: the same Station type the radio side uses, so the notification,
+ * the media session and the player bar stay one implementation. The show's artwork stands in when
+ * the episode has none.
+ */
+private fun PodcastEpisode.asStation(show: PodcastShow) = Station(
+    id = id,
+    name = title,
+    streamUrl = audioUrl,
+    logoUrl = imageUrl ?: show.imageUrl,
+)
