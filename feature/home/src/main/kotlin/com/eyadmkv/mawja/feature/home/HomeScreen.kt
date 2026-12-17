@@ -139,7 +139,9 @@ fun HomeScreen(
                         onTogglePlay = onTogglePlay,
                         onOpen = onOpenNowPlaying,
                         artworkModifier = artworkModifier,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = 16.dp),
                     )
                 }
             }
@@ -148,7 +150,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 8.dp),
+                        .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -301,7 +303,7 @@ private fun TopBar(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .graphicsLayer { alpha = appBarAlpha }
-                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -382,7 +384,7 @@ private fun PlayingCard(
                 contentDescription = null,
                 modifier = artworkModifier,
             )
-            Column(modifier = Modifier.padding(start = 14.dp)) {
+            Column(modifier = Modifier.padding(start = 12.dp)) {
                 LiveChip()
                 Text(
                     text = station.name,
@@ -442,7 +444,9 @@ private fun rowShape(index: Int, count: Int): Shape {
 /** How far the card has to travel before it counts as gone. */
 private val HERO_COLLAPSE_PX = 220f
 
-private val APP_BAR_HEIGHT = 56.dp
+// The bar's real height: the 48dp row plus 8dp above and below it, plus the status bar inset the
+// row adds itself. A smaller number lets the first card slide under the scrim.
+private val APP_BAR_HEIGHT = 88.dp
 
 /**
  * A flag is only drawn when the device's emoji font actually has the glyph, so a phone with a
