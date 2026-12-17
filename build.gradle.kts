@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         // AGP 9.5 ships Kotlin 2.2.10 by default; this raises the built-in Kotlin to 2.5.0.
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
     }
 }
 
