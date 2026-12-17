@@ -85,6 +85,7 @@ fun SleepDial(
     // The resting value the app knows, and the continuous value the number shows while turning.
     var turning by remember { mutableFloatStateOf(minutes.toFloat()) }
     var dragging by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
     val snapped by rememberUpdatedState(minutes)
     LaunchedEffect(minutes, dragging) {
         if (!dragging) turning = minutes.toFloat()
@@ -137,22 +138,30 @@ fun SleepDial(
                 )
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    turnTo(degreesAt(offset, size.width, size.height) ?: return@detectTapGestures)
-                }
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { offset ->
+                        turnTo(degreesAt(offset, size.width, size.height) ?: return@detectTapGestures)
+                    },
+                )
             }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { offset ->
                         dragging = true
+                        pressed = true
                         degreesAt(offset, size.width, size.height)?.let(turnTo)
                     },
                     onDrag = { change, _ ->
                         change.consume()
                         degreesAt(change.position, size.width, size.height)?.let(turnTo)
                     },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
+                    onDragEnd = { dragging = false; pressed = false },
+                    onDragCancel = { dragging = false; pressed = false },
                 )
             },
         contentAlignment = Alignment.Center,
@@ -198,7 +207,9 @@ fun SleepDial(
             }
             // The knob: proud of the track, with the touch target around it, not just the dot.
             val knob = pointAt(360f * SleepDialMath.fraction(turning), radius, center)
-            drawCircle(color = fill, radius = stroke * 0.85f, center = knob)
+            // Pressed: the knob grows under the finger, which is the only feedback a drawn
+            // control gets that a Material one would get from its ripple.
+            drawCircle(color = fill, radius = stroke * (if (pressed) 1.1f else 0.85f), center = knob)
             drawCircle(color = knobDot, radius = stroke * 0.32f, center = knob)
         }
 

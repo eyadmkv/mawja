@@ -226,12 +226,20 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 playerState = playerState.copy(buffering = playbackState == Player.STATE_BUFFERING)
             }
+
+            // A stream that fails must stop looking like it is playing: the bar and the play
+            // control are the only place the user can see what the player actually thinks.
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                playerState = playerState.copy(playing = false, buffering = false)
+            }
         }
         active.addListener(listener)
         onDispose { active.removeListener(listener) }
     }
 
-    RequestNotificationPermission()
+    // Asked the first time something is playing, not at launch: the notification is only worth
+    // anything once there is something to control, and a refusal changes nothing about playback.
+    RequestNotificationPermission(shouldAsk = playerState.station != null)
 
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.factory(repository, countryCode, selectCountry),
@@ -239,6 +247,11 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
     val homeState by homeViewModel.state.collectAsStateWithLifecycleCompat()
 
     val play: (Station) -> Unit = { station ->
+        // Tapping the station that is already playing, or still buffering, opens it rather than
+        // restarting the stream under the user's finger.
+        if (station.id == nowPlaying?.id && playerState.station != null) {
+            screen = Screen.NowPlaying
+        } else {
         nowPlaying = station
         playerState = PlayerBarState(station = station, playing = true, buffering = true)
         controller?.let { active ->
@@ -247,6 +260,7 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
             active.play()
         }
         scope.launch { repository.reportPlay(station) }
+        }
     }
 
     // A link opens the station it names, from the cache when it can and from the directory when it
@@ -569,20 +583,53 @@ private fun rememberPlaybackController(): MediaController? {
     return controller
 }
 
+/**
+ * Asks for the media notification permission in context: the first time something is playing, and
+ * after a one-line explanation of what it is for. A refusal costs the notification and nothing else,
+ * so playback is never gated on the answer.
+ */
 @Composable
-private fun RequestNotificationPermission() {
+private fun RequestNotificationPermission(shouldAsk: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
     val context = LocalContext.current
+    var asked by remember { mutableStateOf(false) }
+    var showRationale by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(shouldAsk) {
+        if (!shouldAsk || asked) return@LaunchedEffect
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (granted) return@LaunchedEffect
+        asked = true
+        showRationale = true
+    }
+
+    if (showRationale) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showRationale = false },
+            title = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_title)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showRationale = false
+                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                ) {
+                    androidx.compose.material3.Text(stringResource(R.string.notification_rationale_allow))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showRationale = false }) {
+                    androidx.compose.material3.Text(stringResource(R.string.notification_rationale_not_now))
+                }
+            },
+        )
     }
 }
