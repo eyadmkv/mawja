@@ -71,8 +71,19 @@ class DownloadIndexStore(context: Context) : DownloadIndex {
         val showTitle: String,
         val path: String,
         val downloadedAtEpochMs: Long = 0,
+        val audioUrl: String = "",
+        val imageUrl: String? = null,
     ) {
-        fun toEntry() = DownloadedEpisode(episodeId, showId, title, showTitle, path, downloadedAtEpochMs)
+        fun toEntry() = DownloadedEpisode(
+            episodeId = episodeId,
+            showId = showId,
+            title = title,
+            showTitle = showTitle,
+            path = path,
+            downloadedAtEpochMs = downloadedAtEpochMs,
+            audioUrl = audioUrl,
+            imageUrl = imageUrl,
+        )
 
         companion object {
             fun of(entry: DownloadedEpisode) = Row(
@@ -82,6 +93,8 @@ class DownloadIndexStore(context: Context) : DownloadIndex {
                 entry.showTitle,
                 entry.path,
                 entry.downloadedAtEpochMs,
+                entry.audioUrl,
+                entry.imageUrl,
             )
         }
     }

@@ -22,6 +22,10 @@ data class DownloadedEpisode(
     val showTitle: String,
     val path: String,
     val downloadedAtEpochMs: Long = 0,
+    /** The feed's own address for the audio, kept so the entry can become an episode again offline. */
+    val audioUrl: String = "",
+    /** The episode's artwork, or the show's when the episode had none. */
+    val imageUrl: String? = null,
 ) {
     /** The file itself, or null when something outside the app removed it. */
     fun file(): File? = File(path).takeIf { it.exists() }
@@ -100,6 +104,8 @@ class EpisodeDownloads(
                         showTitle = show.title,
                         path = finalFile.absolutePath,
                         downloadedAtEpochMs = clock(),
+                        audioUrl = episode.audioUrl,
+                        imageUrl = episode.imageUrl ?: show.imageUrl,
                     ),
                 )
                 DownloadOutcome.Done(finalFile.length())

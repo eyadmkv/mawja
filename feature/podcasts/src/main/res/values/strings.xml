@@ -53,4 +53,17 @@
     <string name="player_transcript_unreadable_body">الملف موجود لكن صيغته غير مدعومة.</string>
     <string name="player_transcript_search">ابحث في النص</string>
     <string name="player_transcript_search_placeholder">ابحث في النص</string>
+    <string name="podcasts_download">تنزيل الحلقة</string>
+    <string name="podcasts_download_retry">أعد التنزيل</string>
+    <string name="podcasts_cancel_download">أوقف التنزيل</string>
+    <string name="podcasts_delete_download">احذف التنزيل</string>
+    <string name="podcasts_mobile_data_blocked">التنزيلات على الواي فاي فقط</string>
+    <string name="podcasts_mobile_data_blocked_body">أنت على بيانات الهاتف. يمكنك تنزيل هذه الحلقة الآن، أو السماح بالتنزيل على البيانات من الإعدادات.</string>
+    <string name="podcasts_download_anyway">نزّلها الآن</string>
+    <string name="podcasts_open_settings">افتح الإعدادات</string>
+    <string name="podcasts_cancel">إلغاء</string>
+    <string name="podcasts_downloads_title">التنزيلات</string>
+    <string name="podcasts_downloads_empty">لا توجد حلقات على الهاتف.</string>
+    <string name="podcasts_downloads_empty_body">نزّل حلقة من صفحة البودكاست لتسمعها بدون إنترنت.</string>
+    <string name="podcasts_downloads_open">التنزيلات</string>
 </resources>

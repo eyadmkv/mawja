@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,6 +59,7 @@ fun PodcastsScreen(
     onToggleSubscription: (PodcastShow) -> Unit,
     onOpenShow: (PodcastShow) -> Unit,
     onRetry: () -> Unit,
+    onDownloads: () -> Unit,
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
@@ -72,7 +74,15 @@ fun PodcastsScreen(
                 text = stringResource(R.string.podcasts_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onDownloads) {
+                MawjaIcon(
+                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_download,
+                    contentDescription = stringResource(R.string.podcasts_downloads_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         TextField(
