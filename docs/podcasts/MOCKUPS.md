@@ -81,7 +81,7 @@ change the market.
 | Seek bar | M3 slider, 4dp track, 4dp bar thumb; elapsed and remaining in `labelSmall`. The state drawn is 42:10 played of a 2:13:05 episode, so 1:30:55 remains and the handle sits at 31.7% from the start edge |
 | Controls | back 15 on the right, play 76dp, forward 30 on the left, `spacedBy` 32dp |
 | Action row | speed chip, sleep chip, subscribe star, share. All 40dp tall except the two 48dp icon buttons |
-| Sleep chip | Opens the shared sleep sheet, the same one radio uses. While a timer runs the chip shows the remaining time in place of the moon and takes the `primaryContainer` fill, so the state is visible without opening anything |
+| Sleep chip | Opens the shared sleep sheet, the same one radio uses, and shows `ic_timer` at rest. While a timer runs the chip shows the remaining time in place of the icon, in the signal accent as text on a neutral container, which is what the design system now asks for |
 
 ## Decisions in these screens
 
@@ -95,10 +95,13 @@ change the market.
    player in either direction, and the number inside would then contradict the curl. This needs two
    new icons in the app's line style, drawn unmirrored, and no screen applies a horizontal flip to
    them.
-3. **The signal orange still belongs to one control.** On the player it is the 76dp play button. On
-   the show page the episode rows carry plain `onSurfaceVariant` play glyphs on
-   `surfaceContainerHighest`, never the signal, because the bar's button is already the one signal
-   object on that screen.
+3. **The signal orange follows the design system's current rule.** It means live and running: the
+   play/pause control and an active sleep timer, and nothing else. Where both appear on one screen,
+   play/pause takes the orange and the running timer shows its remaining time in the accent as text
+   rather than a second orange object. So on the episode player the 76dp play button is the orange
+   object and the sleep chip's `29:14` is accent text on a neutral container. On the show page the
+   episode rows carry plain `onSurfaceVariant` play glyphs on `surfaceContainerHighest`, because the
+   bar's button is already the one signal object there.
 4. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
    to right even in an RTL app"). Times are `42:10` and `-1:30:55`, not `٤٢:١٠`.
 5. **The player bar shows the episode title, not the show name.** It answers "what is playing".
@@ -114,12 +117,20 @@ change the market.
    which covers stations and shows in one change.
 3. **The player and media session.** Episodes need the same service with `seekTo`, resume position
    and a speed parameter.
-4. **Three new icons** in the app's line style: replay-15 and forward-30 (unmirrored), and a moon for
-   the sleep control if the sleep sheet does not already ship one. Everything else in the three
-   screens already exists in `core/ui/res/drawable`.
+4. **Two new icons** in the app's line style: replay-15 and forward-30, drawn unmirrored. Everything
+   else in the three screens already exists in `core/ui/res/drawable`, including `ic_timer` for the
+   sleep control, which landed with the sleep timer itself.
 5. **Module wiring**: `settings.gradle.kts`, the version catalog if the parser needs a dependency (it
    should not: `XmlPullParser` is in the platform), and the new `:core:podcast` / `:feature:podcasts`
    modules.
+
+## What changed after approval
+
+The mockups were approved before M4 landed the sleep timer and the station links, and that work
+changed one rule in `docs/DESIGN_SYSTEM.md`: the signal accent now covers an active sleep timer as
+well as play/pause, with the caveat that a running timer shows its time as accent text rather than a
+second orange object. Screen 3 was re-rendered to follow it, and its sleep control now uses the
+app's own `ic_timer` instead of an invented moon. Nothing else in the three screens moved.
 
 ## A note on the milestone number
 

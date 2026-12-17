@@ -2,7 +2,12 @@ import math
 
 # The app's own icon geometry, copied path for path from core/ui/src/main/res/drawable.
 STAR_PATH = 'm 12 2 3 6.5 7 1 -5 5 1.5 7.5 -6.5 -3.5 -6.5 3.5 1.5 -7.5 L 2 9.5 l 7 -1 z'
-MOON_PATH = 'M13.9 3.2a9.1 9.1 0 1 0 6.6 15.4 7.4 7.4 0 0 1-6.6-15.4z'
+# core/ui/src/main/res/drawable/ic_timer.xml, the icon the app already ships for the sleep timer
+TIMER_PATHS = (
+    'M12,3.5a8.5,8.5 0,1 0,0.001 0zM12,5.5a6.5,6.5 0,1 1,-0.001 0z',
+    'M11.1,8h1.8v4.6l3.2,1.9 -0.9,1.5 -4.1,-2.4z',
+    'M9,1.5h6v1.8h-6z',
+)
 
 
 def star(filled, colour):
@@ -54,7 +59,9 @@ ICONS = {
     'pause_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
     'share': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="18.5" cy="4.5" r="2.5"/><circle cx="18.5" cy="19.5" r="2.5"/><path d="m 7.5 10.5 8.5 -4.5"/><path d="m 7.5 13.5 8.5 4.5"/></svg>',
     'check': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
-    'moon': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="%s"/></svg>' % MOON_PATH,
+    'timer': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">%s</svg>' % ''.join(
+        '<path d="%s"/>' % p for p in TIMER_PATHS
+    ),
     'home': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M9.5 20.5v-6h5v6"/></svg>',
     'explore': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m 15.5 15.5 5.5 5.5"/></svg>',
     'heart': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M 12 21 3.5 12.5 C -1 6 6.5 1 12 7 17.5 1 25 6 20.5 12.5 z"/></svg>',
