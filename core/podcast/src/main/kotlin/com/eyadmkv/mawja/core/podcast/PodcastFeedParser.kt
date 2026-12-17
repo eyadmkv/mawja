@@ -100,6 +100,7 @@ private class ItemFields {
     var mediaUrl: String? = null
     var mediaType: String? = null
     var mediaDuration: String? = null
+    val transcripts = mutableListOf<TranscriptRef>()
 
     /** Parsed once when the item is accepted, so the cap's comparison never re-parses a date. */
     var publishedEpochMs: Long = Long.MIN_VALUE
@@ -137,6 +138,22 @@ private class FeedHandler(
                     item.enclosureUrl = url ?: item.enclosureUrl
                     item.enclosureType = attributes.value("type") ?: item.enclosureType
                     item.enclosureLength = attributes.value("length") ?: item.enclosureLength
+                }
+                return
+            }
+            "podcast:transcript" -> {
+                // An empty element carrying its file in attributes, like enclosure. A transcript
+                // that cannot be read later never costs the episode anything, so a missing url is
+                // skipped here rather than treated as a broken item.
+                val url = attributes.value("url")
+                if (item != null && !url.isNullOrBlank()) {
+                    item.transcripts.add(
+                        TranscriptRef(
+                            url = FeedText.absoluteUrl(url, source.feedUrl) ?: url,
+                            mimeType = attributes.value("type")?.trim()?.takeIf { it.isNotEmpty() },
+                            language = attributes.value("language")?.trim()?.takeIf { it.isNotEmpty() },
+                        ),
+                    )
                 }
                 return
             }
@@ -363,6 +380,7 @@ private class FeedHandler(
             imageUrl = FeedText.absoluteUrl(item.imageHref, source.feedUrl),
             episodeNumber = item.episodeNumber?.trim()?.toIntOrNull()?.takeIf { it > 0 },
             seasonNumber = item.seasonNumber?.trim()?.toIntOrNull()?.takeIf { it > 0 },
+            transcripts = item.transcripts.toList(),
         )
     }
 

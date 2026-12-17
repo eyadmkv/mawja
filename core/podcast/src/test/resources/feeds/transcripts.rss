@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Mr Cairo عراب الجن</title>
+    <link>https://example.invalid/mrcairo</link>
+    <itunes:image href="https://example.invalid/mrcairo.jpg"/>
+    <item>
+      <title>سيفار مدينة الجن بالجزائر</title>
+      <guid>mrcairo-1</guid>
+      <pubDate>Tue, 16 Dec 2025 20:00:00 +0000</pubDate>
+      <enclosure url="https://example.invalid/ep1.mp3" type="audio/mpeg" length="12345678"/>
+      <itunes:duration>01:02:00</itunes:duration>
+      <podcast:transcript url="https://transcript-files.example.invalid/ep1.srt" type="application/x-subrip"/>
+      <podcast:transcript url="https://transcript-files.example.invalid/ep1.txt" type="text/plain" language="ar"/>
+    </item>
+    <item>
+      <title>حلقة بلا نص</title>
+      <guid>mrcairo-2</guid>
+      <pubDate>Mon, 15 Dec 2025 20:00:00 +0000</pubDate>
+      <enclosure url="https://example.invalid/ep2.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>
