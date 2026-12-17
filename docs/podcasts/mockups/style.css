@@ -150,7 +150,7 @@ body {
 
 .controls { display: flex; align-items: center; justify-content: center; gap: 32px; margin-top: 20px; }
 .skip { width: 48px; height: 48px; display: grid; place-items: center; color: var(--on-surface-variant); position: relative; }
-.skip .n { position: absolute; top: 19px; font-size: 8px; font-weight: 700; }
+.skip .n { position: absolute; left: 0; right: 0; top: 20px; text-align: center; font-size: 8.5px; line-height: 9px; font-weight: 700; }
 
 .secondary { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 24px; }
 .speed { height: 40px; padding: 0 18px; border-radius: 8px; background: var(--surface-high); display: flex; align-items: center; font-size: 14px; font-weight: 600; }
