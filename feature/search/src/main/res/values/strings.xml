@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_placeholder">ابحث عن محطات</string>
+    <string name="search_empty">لا توجد محطات بهذا الاسم.</string>
+    <string name="search_back">رجوع</string>
+    <string name="search_results_count">%1$d نتيجة</string>
+</resources>

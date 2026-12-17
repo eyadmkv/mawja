@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_play">تشغيل</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_add_favorite">أضف إلى المفضلة</string>
+    <string name="action_remove_favorite">أزل من المفضلة</string>
+    <string name="station_live">مباشر</string>
+</resources>

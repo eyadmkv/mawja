@@ -19,6 +19,7 @@ data class StationDto(
     @SerialName("clickcount") val clickCount: Int = 0,
     @SerialName("codec") val codec: String = "",
     @SerialName("bitrate") val bitrate: Int = 0,
+    @SerialName("state") val state: String = "",
 )
 
 /**
@@ -33,6 +34,9 @@ fun StationDto.toStationOrNull(): Station? {
         name = name.trim(),
         streamUrl = stream,
         countryCode = countryCode.ifBlank { null },
-        logoUrl = favicon.takeIf { it.startsWith("https://") },
+        logoUrl = favicon.trim().takeIf { it.startsWith("http") },
+        codec = codec.ifBlank { null },
+        bitrateKbps = bitrate.takeIf { it > 0 },
+        city = state.trim().ifBlank { null },
     )
 }

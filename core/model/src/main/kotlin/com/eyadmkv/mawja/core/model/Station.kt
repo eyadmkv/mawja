@@ -12,4 +12,9 @@ data class Station(
     val streamUrl: String,
     val countryCode: String? = null,
     val logoUrl: String? = null,
+    /** "MP3", "AAC"… when the directory knows it. Shown as the second line of a row. */
+    val codec: String? = null,
+    val bitrateKbps: Int? = null,
+    /** The directory's `state` field: the city or governorate, when it publishes one. */
+    val city: String? = null,
 )

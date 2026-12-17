@@ -1,6 +1,7 @@
 package com.eyadmkv.mawja.core.data
 
 import com.eyadmkv.mawja.core.database.CacheMetaEntity
+import com.eyadmkv.mawja.core.database.FavoriteEntity
 import com.eyadmkv.mawja.core.database.StationDao
 import com.eyadmkv.mawja.core.database.StationEntity
 import com.eyadmkv.mawja.core.network.StationDirectory
@@ -40,6 +41,18 @@ private class FakeDao : StationDao {
 
     override suspend fun putCacheMeta(meta: CacheMetaEntity) {
         this.meta[meta.key] = meta.fetchedAt
+    }
+
+    val favorites = mutableSetOf<String>()
+
+    override suspend fun favoriteIds() = favorites.toList()
+
+    override suspend fun saveFavorite(favorite: FavoriteEntity) {
+        favorites.add(favorite.stationId)
+    }
+
+    override suspend fun removeFavorite(stationId: String) {
+        favorites.remove(stationId)
     }
 }
 
