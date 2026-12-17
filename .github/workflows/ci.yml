@@ -86,13 +86,20 @@ jobs:
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD \
             --key-pass env:KEY_PASSWORD \
-            --min-sdk-version 24 \
-            --v1-signing-enabled false \
+            --min-sdk-version 21 \
+            --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
             --out "$SIGNED" \
             "$APK"
-          "$APKSIGNER" verify --verbose --print-certs "$SIGNED"
+          VERIFY=$("$APKSIGNER" verify --verbose --print-certs "$SIGNED")
+          echo "$VERIFY"
+          for SCHEME in v1 v2 v3; do
+            if ! echo "$VERIFY" | grep -q "Verified using $SCHEME scheme.*: true"; then
+              echo "APK does not verify with $SCHEME"
+              exit 1
+            fi
+          done
           FINGERPRINT=$("$APKSIGNER" verify --print-certs "$SIGNED" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           echo "signer SHA-256: $FINGERPRINT"
           if [ "$FINGERPRINT" != "0ebede73ea69a81acb040bdb457a5ce7c519b3ca44073ca93b5355a3e591e093" ]; then
