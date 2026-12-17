@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -51,6 +52,8 @@ fun SettingsScreen(
     onFavorites: () -> Unit,
     onSleepTimer: () -> Unit,
     onThemeSelected: (com.eyadmkv.mawja.core.model.ThemeMode) -> Unit,
+    downloadsOverMobileData: Boolean,
+    onDownloadsOverMobileData: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,6 +111,15 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_favorites),
                     value = stringResource(R.string.settings_favorites_count, favoritesCount),
                     onClick = onFavorites,
+                )
+            }
+
+            Section(stringResource(R.string.settings_section_downloads)) {
+                SettingSwitchRow(
+                    title = stringResource(R.string.settings_downloads_mobile_data),
+                    subtitle = stringResource(R.string.settings_downloads_mobile_data_hint),
+                    checked = downloadsOverMobileData,
+                    onCheckedChange = onDownloadsOverMobileData,
                 )
             }
 
@@ -218,6 +230,41 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         ) {
             content()
         }
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            // The whole row toggles, so the switch is not the only place a thumb can land.
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (!subtitle.isNullOrEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

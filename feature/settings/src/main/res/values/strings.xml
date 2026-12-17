@@ -21,4 +21,7 @@
     <string name="settings_theme_dark_soon">الوضع الداكن قيد التصميم</string>
     <string name="settings_app_name">موجة</string>
     <string name="settings_app_hint">راديو عربي بلا إعلانات ولا حساب</string>
+    <string name="settings_section_downloads">التنزيلات</string>
+    <string name="settings_downloads_mobile_data">تحميل الحلقات عبر بيانات الهاتف</string>
+    <string name="settings_downloads_mobile_data_hint">مغلق حتى لا تُستهلك بياناتك بغير علمك.</string>
 </resources>

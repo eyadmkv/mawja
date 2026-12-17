@@ -168,6 +168,8 @@ private fun MawjaApp(
     // Rows or tiles: a preference, remembered, and shared by Home and Search.
     val layoutMode = remember { graph.layoutStore.layoutMode }
     val layout by layoutMode.collectAsState(initial = LayoutMode.List)
+    // Downloads stay on wifi unless this says otherwise, and it is off by default.
+    val downloadsOverMobileData by graph.downloadsStore.overMobileData.collectAsState(initial = false)
     val toggleLayout: () -> Unit = {
         scope.launch {
             graph.layoutStore.setLayoutMode(
@@ -639,6 +641,10 @@ private fun MawjaApp(
                         onSleepTimer = { showSleepSheet = true },
                         themeMode = themeMode,
                         onThemeSelected = { mode -> scope.launch { graph.themeStore.setThemeMode(mode) } },
+                        downloadsOverMobileData = downloadsOverMobileData,
+                        onDownloadsOverMobileData = { allowed ->
+                            scope.launch { graph.downloadsStore.setOverMobileData(allowed) }
+                        },
                         onBack = { screen = Screen.Home },
                     )
                 }
