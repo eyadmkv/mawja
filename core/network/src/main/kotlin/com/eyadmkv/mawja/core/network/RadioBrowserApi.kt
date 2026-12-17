@@ -22,6 +22,8 @@ interface RadioBrowserApi {
         @Query("tag") tag: String? = null,
         @Query("language") language: String? = null,
         @Query("countrycode") countryCode: String? = null,
+        @Query("order") order: String? = null,
+        @Query("reverse") reverse: Boolean? = null,
         @Query("hidebroken") hideBroken: Boolean = true,
         @Query("limit") limit: Int = 50,
     ): List<StationDto>

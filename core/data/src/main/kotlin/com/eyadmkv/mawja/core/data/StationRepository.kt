@@ -8,6 +8,7 @@ import com.eyadmkv.mawja.core.database.toEntity
 import com.eyadmkv.mawja.core.database.toStation
 import com.eyadmkv.mawja.core.model.ArabicText
 import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.model.StationOrder
 import com.eyadmkv.mawja.core.network.StationDirectory
 import com.eyadmkv.mawja.core.network.toStationOrNull
 import java.io.IOException
@@ -82,6 +83,29 @@ class StationRepository(
         }
     }
 
+    /**
+     * What Explore asks the directory, with no cache in front of it: every filter combination would
+     * be its own cache entry, and the directory already answers with its own ordering.
+     * [DiscoverResult.offline] says the directory could not be reached, which the screen answers
+     * with the offline banner over whatever it last showed; an empty list without it is a real
+     * answer, meaning nothing matches.
+     */
+    suspend fun discover(
+        tag: String? = null,
+        language: String? = null,
+        countryCode: String? = null,
+        order: StationOrder = StationOrder.Popular,
+        limit: Int = DISCOVER_LIMIT,
+    ): DiscoverResult = try {
+        DiscoverResult(
+            stations = client.discover(tag, language, countryCode, order, limit)
+                .mapNotNull { it.toStationOrNull() },
+            offline = false,
+        )
+    } catch (error: IOException) {
+        DiscoverResult(stations = emptyList(), offline = true)
+    }
+
     suspend fun favoriteIds(): Set<String> = stationDao.favoriteIds().toSet()
 
     /** Saved stations in the order the user put them, newest last. */
@@ -128,5 +152,6 @@ class StationRepository(
     companion object {
         const val CACHE_LIFETIME_MS = 24L * 60L * 60L * 1000L
         const val MIN_SEARCH_LENGTH = 2
+        const val DISCOVER_LIMIT = 100
     }
 }
