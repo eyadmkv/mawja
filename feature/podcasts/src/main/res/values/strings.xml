@@ -51,4 +51,6 @@
     <string name="player_no_transcript_body">النص يأتي من الناشر، وكثير من البودكاست العربية لا ينشره بعد.</string>
     <string name="player_transcript_unreadable">تعذّر قراءة نص هذه الحلقة.</string>
     <string name="player_transcript_unreadable_body">الملف موجود لكن صيغته غير مدعومة.</string>
+    <string name="player_transcript_search">ابحث في النص</string>
+    <string name="player_transcript_search_placeholder">ابحث في النص</string>
 </resources>

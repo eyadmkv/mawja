@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -177,7 +178,7 @@ fun ExploreScreen(
             }
             Spacer(modifier = Modifier.weight(1f))
             Box {
-                TextButton(onClick = { sortOpen = true }) {
+                TextButton(onClick = { sortOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
                         text = orderLabel(state.order),
                         style = MaterialTheme.typography.labelMedium,
@@ -341,31 +342,37 @@ private fun stationMetaLine(station: Station): String = buildList {
 
 @Composable
 private fun PickerChip(dimension: String, value: String, active: Boolean, onClick: () -> Unit) {
-    Row(
+    // The chip still draws at its own size; the touch target is the 48dp the platform asks for.
+    Box(
         modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(MaterialTheme.shapes.small)
             .background(
                 if (active) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
-            .combinedClickable(onClick = onClick)
-            .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .combinedClickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = "$dimension: $value",
-            style = MaterialTheme.typography.labelLarge,
-            color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        MawjaIcon(
-            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_down,
-            contentDescription = null,
-            tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "$dimension: $value",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            MawjaIcon(
+                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_down,
+                contentDescription = null,
+                tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
