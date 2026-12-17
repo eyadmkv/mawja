@@ -131,6 +131,7 @@ fun HomeScreen(
             if (playing != null) {
                 item(key = "playing", span = { GridItemSpan(maxLineSpan) }) {
                     PlayingCard(
+                        collapse = collapse,
                         station = playing,
                         playing = isPlaying,
                         buffering = buffering,
@@ -345,6 +346,7 @@ private fun TopBar(
 
 @Composable
 private fun PlayingCard(
+    collapse: Float,
     station: Station,
     playing: Boolean,
     buffering: Boolean,
@@ -354,9 +356,18 @@ private fun PlayingCard(
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
+    // The card hands over to the bar as it scrolls away: it settles down and fades while the
+    // artwork travels, rather than two cards swapping places.
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                alpha = 1f - collapse
+                val shrink = 1f - 0.04f * collapse
+                scaleX = shrink
+                scaleY = shrink
+                translationY = -12.dp.toPx() * collapse
+            }
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onOpen)
