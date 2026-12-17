@@ -15,6 +15,9 @@
     <string name="settings_favorites_count">%1$d محطة</string>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_system">حسب النظام</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_theme_amoled">داكن تمامًا</string>
     <string name="settings_theme_dark_soon">الوضع الداكن قيد التصميم</string>
     <string name="settings_app_name">موجة</string>
     <string name="settings_app_hint">راديو عربي بلا إعلانات ولا حساب</string>

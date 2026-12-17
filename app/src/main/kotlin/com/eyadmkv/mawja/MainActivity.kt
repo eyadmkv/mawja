@@ -60,6 +60,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.mawja.core.model.LayoutMode
+import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
@@ -99,10 +100,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val graph = (application as MawjaApplication).graph
         setContent {
-            MawjaTheme {
+            // The phone's setting decides unless the user chose otherwise in Settings.
+            val themeModeFlow = remember { graph.themeStore.themeMode }
+            val themeMode by themeModeFlow.collectAsState(initial = ThemeMode.System)
+            val dark = when (themeMode) {
+                ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
+                ThemeMode.Light -> false
+                ThemeMode.Dark, ThemeMode.Amoled -> true
+            }
+            MawjaTheme(darkTheme = dark, amoled = themeMode == ThemeMode.Amoled) {
                 // Arabic only: the layout direction is the app's, not the device's.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    MawjaApp(graph, incomingLink)
+                    MawjaApp(graph, incomingLink, themeMode)
                 }
             }
         }
@@ -128,7 +137,11 @@ private val NAV_BAR_HEIGHT = 64.dp
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
+private fun MawjaApp(
+    graph: AppGraph,
+    incomingLink: MutableState<String?>,
+    themeMode: ThemeMode,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = graph.stationRepository
@@ -442,6 +455,8 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                         onCountrySelected = homeViewModel::selectCountry,
                         onFavorites = { selectTab(Screen.Favorites) },
                         onSleepTimer = { showSleepSheet = true },
+                        themeMode = themeMode,
+                        onThemeSelected = { mode -> scope.launch { graph.themeStore.setThemeMode(mode) } },
                         onBack = { screen = Screen.Home },
                     )
                 }
