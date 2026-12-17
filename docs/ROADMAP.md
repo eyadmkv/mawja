@@ -29,10 +29,26 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
 
 ## Then 1.0
 
+- [ ] UX law audit, every screen, with a before and after for each: Jakob (it works like people's other apps), Hick (one clear thing to do), 60-30-10 (surface, secondary, accent in those proportions), Von Restorff (the signal orange is the only accent), aesthetic-usability (aligned, evenly spaced, consistent), peak-end (the main task ends well), Zeigarnik (progress is visible). Each law gets a verdict and either the change or the reason it already passes. Started on Home on 17 Dec.
 - [ ] Accessibility audit: TalkBack read through every screen, 200% text, contrast checked rather than assumed.
 - [ ] Performance pass: cold start, list scrolling, and the player's memory while a station plays.
 - [ ] A signed build to keep, with the signing key backed up somewhere he can recover it.
 - [ ] Store screenshot set, made with ceorkm/aso-shots: headlines written first, one style chosen from its eighteen, three directions for the first screen, then the full set built in HTML and exported at Google Play sizes with no alpha. It needs real screenshots of the finished app from his phone, because its own rule is that the app's UI is never redrawn by AI, and it needs Playwright and Chromium installed at that point to do the export.
+
+## Ten rules, every screen
+
+Standing rules for anything built or changed from 17 Dec onward. On Android the tap floor is 48dp, which is the platform's own minimum and clears the 44pt figure.
+
+1. Every tap target is at least 48dp square, with 8dp between neighbours.
+2. Body text and text fields are at least 16sp.
+3. A label sits close over its own field, fields have more space between them, and groups more again.
+4. Anything that takes longer than 400ms shows progress immediately, on the control that was tapped.
+5. No list or menu over about seven items without grouping it.
+6. Text contrast is at least 4.5:1 against its background.
+7. Related settings sit together in one container.
+8. The most important items go first or last, never buried in the middle.
+9. The app handles the complexity: smart defaults, no busywork for the user.
+10. Flows with steps show how close the user is to done.
 
 ## Known limits
 
