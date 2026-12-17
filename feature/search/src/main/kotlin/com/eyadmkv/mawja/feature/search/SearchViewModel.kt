@@ -9,6 +9,7 @@ import com.eyadmkv.mawja.core.data.StationRepository
 import com.eyadmkv.mawja.core.model.Station
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +26,22 @@ data class SearchUiState(
  * Search by name. Results land 300 ms after typing stops (PRD F3), which is the debounce below
  * rather than a request per keystroke.
  */
-class SearchViewModel(private val repository: StationRepository) : ViewModel() {
+class SearchViewModel(
+    private val repository: StationRepository,
+    private val countryCode: Flow<String>,
+) : ViewModel() {
+
+    private var country: String? = null
+    private var lastQuery: String = ""
+
+    init {
+        viewModelScope.launch {
+            countryCode.collect { code ->
+                country = code
+                if (lastQuery.isNotBlank()) onQueryChange(lastQuery)
+            }
+        }
+    }
 
     private val _state = MutableStateFlow(SearchUiState())
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
@@ -33,6 +49,7 @@ class SearchViewModel(private val repository: StationRepository) : ViewModel() {
     private var searchJob: Job? = null
 
     fun onQueryChange(text: String) {
+        lastQuery = text
         _state.update { it.copy(query = text, isSearching = text.trim().length >= MIN_QUERY) }
         searchJob?.cancel()
         if (text.trim().length < MIN_QUERY) {
@@ -41,7 +58,8 @@ class SearchViewModel(private val repository: StationRepository) : ViewModel() {
         }
         searchJob = viewModelScope.launch {
             delay(DEBOUNCE_MS)
-            val results = repository.search(text)
+            val scoped = country
+            val results = repository.search(text, countryCode = scoped)
             _state.update { it.copy(results = results, isSearching = false) }
         }
     }
@@ -50,7 +68,7 @@ class SearchViewModel(private val repository: StationRepository) : ViewModel() {
         const val DEBOUNCE_MS = 300L
         const val MIN_QUERY = 2
 
-        fun factory(repository: StationRepository): ViewModelProvider.Factory =
-            viewModelFactory { initializer { SearchViewModel(repository) } }
+        fun factory(repository: StationRepository, countryCode: Flow<String>): ViewModelProvider.Factory =
+            viewModelFactory { initializer { SearchViewModel(repository, countryCode) } }
     }
 }

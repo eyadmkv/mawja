@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">موجة</string>
-    <string name="home_top_in_egypt">الأكثر استماعًا في مصر</string>
+    <string name="home_top_in">الأكثر استماعًا في %1$s</string>
+    <string name="home_choose_country">اختر الدولة</string>
     <string name="home_offline">دون اتصال. تُعرض المحطات المحفوظة على هذا الجهاز.</string>
     <string name="home_saved_to_favorites">أُضيفت إلى المفضلة</string>
     <string name="home_removed_from_favorites">أُزيلت من المفضلة</string>

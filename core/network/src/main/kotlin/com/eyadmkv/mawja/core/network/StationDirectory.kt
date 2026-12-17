@@ -6,6 +6,6 @@ package com.eyadmkv.mawja.core.network
  */
 interface StationDirectory {
     suspend fun stationsInCountry(countryCode: String, limit: Int = 100): List<StationDto>
-    suspend fun search(query: String, limit: Int = 50): List<StationDto>
+    suspend fun search(query: String, limit: Int = 50, countryCode: String? = null): List<StationDto>
     suspend fun reportPlay(stationUuid: String)
 }

@@ -2,6 +2,18 @@ package com.eyadmkv.mawja.core.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import androidx.compose.ui.res.stringResource
+import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,5 +85,40 @@ fun StationListItem(
             }
         }
         FavoriteButton(saved = saved, onToggle = onToggleFavorite)
+        MoreButton(station = station)
+    }
+}
+
+/**
+ * The row's overflow. It holds what does not deserve its own control: sharing the station.
+ * The star stays the only favourite control, so the menu is not a second path to the same thing.
+ */
+@Composable
+private fun MoreButton(station: Station) {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    val shareLabel = stringResource(com.eyadmkv.mawja.core.ui.R.string.station_share)
+
+    Box {
+        IconButton(onClick = { open = true }) {
+            MawjaIcon(
+                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_more_vert,
+                contentDescription = stringResource(com.eyadmkv.mawja.core.ui.R.string.station_more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(shareLabel) },
+                onClick = {
+                    open = false
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "${station.name}\n${station.streamUrl}")
+                    }
+                    context.startActivity(Intent.createChooser(send, null))
+                },
+            )
+        }
     }
 }

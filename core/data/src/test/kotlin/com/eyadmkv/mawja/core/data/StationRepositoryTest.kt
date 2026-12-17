@@ -66,7 +66,8 @@ private class FakeClient(
         return response
     }
 
-    override suspend fun search(query: String, limit: Int): List<StationDto> = response
+    override suspend fun search(query: String, limit: Int, countryCode: String?): List<StationDto> =
+        response
 
     override suspend fun reportPlay(stationUuid: String) = Unit
 }
