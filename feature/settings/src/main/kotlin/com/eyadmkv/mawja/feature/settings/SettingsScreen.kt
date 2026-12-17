@@ -45,8 +45,10 @@ fun SettingsScreen(
     countryLabel: String,
     favoritesCount: Int,
     versionName: String,
+    sleepTimerValue: String,
     onCountrySelected: (String) -> Unit,
     onFavorites: () -> Unit,
+    onSleepTimer: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,7 +88,8 @@ fun SettingsScreen(
                 SettingRow(
                     title = stringResource(R.string.settings_sleep_timer),
                     subtitle = stringResource(R.string.settings_sleep_timer_hint),
-                    value = stringResource(R.string.settings_sleep_timer_off),
+                    value = sleepTimerValue,
+                    onClick = onSleepTimer,
                 )
             }
 

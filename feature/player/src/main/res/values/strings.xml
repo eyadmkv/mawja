@@ -3,4 +3,10 @@
     <string name="now_playing_title">يُشغَّل الآن</string>
     <string name="now_playing_close">إغلاق</string>
     <string name="now_playing_share">شارك هذه المحطة</string>
+    <string name="sleep_sheet_title">مؤقت النوم</string>
+    <string name="sleep_start">ابدأ</string>
+    <string name="sleep_cancel">إلغاء</string>
+    <string name="sleep_stop">أوقف المؤقت</string>
+    <string name="sleep_running">يتوقف الصوت بعد</string>
+    <string name="sleep_minutes_chip">%1$d</string>
 </resources>
