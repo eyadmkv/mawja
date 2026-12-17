@@ -153,7 +153,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.home_top_heading),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
@@ -161,13 +161,6 @@ fun HomeScreen(
                         MawjaIcon(
                             icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_settings,
                             contentDescription = stringResource(com.eyadmkv.mawja.core.ui.R.string.settings_entry),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = onFavorites) {
-                        MawjaIcon(
-                            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite,
-                            contentDescription = stringResource(com.eyadmkv.mawja.core.ui.R.string.favorites_entry),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -218,7 +211,7 @@ fun HomeScreen(
                         onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
                         modifier = Modifier
                             .animateItem()
-                            .padding(4.dp),
+                            .padding(horizontal = 8.dp),
                     )
                     return@itemsIndexed
                 }
@@ -226,6 +219,9 @@ fun HomeScreen(
                     station = station,
                     saved = station.id in favorites,
                     shape = rowShape(index, state.stations.size),
+                    subtitle = listOfNotNull(station.codec, station.bitrateKbps?.let { "$it kbps" })
+                        .joinToString(" · ")
+                        .ifEmpty { station.city },
                     onClick = { onPlay(station) },
                     onToggleFavorite = {
                         val nowSaved = station.id !in favorites
