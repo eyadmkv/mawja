@@ -1,0 +1,79 @@
+package com.eyadmkv.mawja.core.data
+
+import com.eyadmkv.mawja.core.database.CacheMetaEntity
+import com.eyadmkv.mawja.core.database.StationDao
+import com.eyadmkv.mawja.core.database.StationEntity
+import com.eyadmkv.mawja.core.database.toEntity
+import com.eyadmkv.mawja.core.database.toStation
+import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.network.StationDirectory
+import com.eyadmkv.mawja.core.network.toStationOrNull
+import java.io.IOException
+
+/**
+ * Stations for the screens (docs/ARCHITECTURE.md: Room is the source of truth, the directory
+ * cache refreshes after 24 hours or on pull).
+ *
+ * A screen always reads the cache first, so Home has something to show offline, and a refresh is
+ * a separate step whose failure is reported rather than thrown at the UI.
+ */
+class StationRepository(
+    private val client: StationDirectory,
+    private val stationDao: StationDao,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+
+    suspend fun cachedTopInCountry(countryCode: String): List<Station> =
+        stationDao.stationsInCountry(countryCode).map(StationEntity::toStation)
+
+    suspend fun cachedStation(id: String): Station? = stationDao.station(id)?.toStation()
+
+    /**
+     * @return true when the directory was reached and the cache replaced, false when it was not
+     * and the caller should show the offline state over whatever the cache already holds.
+     */
+    suspend fun refreshTopInCountry(countryCode: String, force: Boolean = false): Boolean {
+        if (!force && !isStale(countryKey(countryCode))) return true
+        return try {
+            val stations = client.stationsInCountry(countryCode)
+                .mapNotNull { it.toStationOrNull() }
+                .map { it.toEntity(cachedCountry = countryCode) }
+            if (stations.isEmpty()) return false
+            stationDao.clearCountry(countryCode)
+            stationDao.upsertAll(stations)
+            stationDao.putCacheMeta(CacheMetaEntity(countryKey(countryCode), clock()))
+            true
+        } catch (error: IOException) {
+            false
+        }
+    }
+
+    suspend fun search(query: String, limit: Int = 50): List<Station> {
+        val trimmed = query.trim()
+        if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
+        val local = stationDao.searchLocal(trimmed, limit).map(StationEntity::toStation)
+        if (local.isNotEmpty()) return local
+        return try {
+            client.search(trimmed, limit).mapNotNull { it.toStationOrNull() }
+        } catch (error: IOException) {
+            emptyList()
+        }
+    }
+
+    /** Radio Browser asks to be told when a station starts playing. Best effort, never blocks. */
+    suspend fun reportPlay(station: Station) {
+        client.reportPlay(station.id)
+    }
+
+    private suspend fun isStale(key: String): Boolean {
+        val fetchedAt = stationDao.fetchedAt(key) ?: return true
+        return clock() - fetchedAt > CACHE_LIFETIME_MS
+    }
+
+    private fun countryKey(countryCode: String) = "stations:$countryCode"
+
+    companion object {
+        const val CACHE_LIFETIME_MS = 24L * 60L * 60L * 1000L
+        const val MIN_SEARCH_LENGTH = 2
+    }
+}

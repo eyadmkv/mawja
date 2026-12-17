@@ -1,0 +1,38 @@
+package com.eyadmkv.mawja.core.network
+
+import com.eyadmkv.mawja.core.model.Station
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * One station as Radio Browser returns it (docs/DATA_SOURCES.md). Only the fields we use are
+ * mapped; the directory sends dozens more.
+ */
+@Serializable
+data class StationDto(
+    @SerialName("stationuuid") val uuid: String,
+    @SerialName("name") val name: String,
+    @SerialName("url_resolved") val urlResolved: String = "",
+    @SerialName("url") val url: String = "",
+    @SerialName("countrycode") val countryCode: String = "",
+    @SerialName("favicon") val favicon: String = "",
+    @SerialName("clickcount") val clickCount: Int = 0,
+    @SerialName("codec") val codec: String = "",
+    @SerialName("bitrate") val bitrate: Int = 0,
+)
+
+/**
+ * A station we can actually play: the directory sometimes leaves `url_resolved` empty and only
+ * fills `url`, and a station with neither is not worth showing.
+ */
+fun StationDto.toStationOrNull(): Station? {
+    val stream = urlResolved.ifBlank { url }.trim()
+    if (uuid.isBlank() || name.isBlank() || stream.isBlank()) return null
+    return Station(
+        id = uuid,
+        name = name.trim(),
+        streamUrl = stream,
+        countryCode = countryCode.ifBlank { null },
+        logoUrl = favicon.takeIf { it.startsWith("https://") },
+    )
+}
