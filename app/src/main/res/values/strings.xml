@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mawja</string>
-    <string name="m1_play">Play</string>
-    <string name="m1_pause">Pause</string>
-    <string name="m1_temporary_control">Temporary M1 control. Home arrives in M2.</string>
+    <string name="app_name">موجة</string>
 </resources>

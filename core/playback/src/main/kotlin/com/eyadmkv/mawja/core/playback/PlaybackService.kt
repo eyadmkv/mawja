@@ -1,12 +1,20 @@
 package com.eyadmkv.mawja.core.playback
 
+import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -23,6 +31,8 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaLibraryService.MediaLibrarySession
 
+    private val waveformTap = WaveformTap { level -> WaveformBus.push(level) }
+
     /** When playback last stopped being live, or null while it is live. */
     private var leftLiveEdgeAtMs: Long? = null
     private var reconnecting = false
@@ -32,6 +42,7 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
 
         player = ExoPlayer.Builder(this)
+            .setRenderersFactory(waveformRenderersFactory())
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -86,6 +97,7 @@ class PlaybackService : MediaLibraryService() {
             if (reconnecting) return
             if (!isPlaying) {
                 if (leftLiveEdgeAtMs == null) leftLiveEdgeAtMs = SystemClock.elapsedRealtime()
+                WaveformBus.reset()
                 return
             }
             val leftAt = leftLiveEdgeAtMs
@@ -104,6 +116,26 @@ class PlaybackService : MediaLibraryService() {
             reconnectAtLiveEdge()
         }
     }
+
+    /**
+     * The wave's tap lives in the audio path: every decoded buffer passes through it, so the
+     * levels on screen come from the stream rather than from an animation.
+     */
+    @OptIn(UnstableApi::class)
+    private fun waveformRenderersFactory(): DefaultRenderersFactory =
+        object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setAudioProcessorChain(
+                    DefaultAudioProcessorChain(*arrayOf<AudioProcessor>(waveformTap)),
+                )
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .build()
+        }
 
     /** Swiping the app away stops playback; there is no sleep timer yet (M4). */
     override fun onTaskRemoved(rootIntent: Intent?) {

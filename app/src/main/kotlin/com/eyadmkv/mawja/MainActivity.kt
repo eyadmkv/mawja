@@ -2,6 +2,7 @@ package com.eyadmkv.mawja
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -10,136 +11,223 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.eyadmkv.mawja.core.playback.M1Station
+import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.playback.PlaybackService
+import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
-import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
-import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
+import com.eyadmkv.mawja.feature.home.HomeScreen
+import com.eyadmkv.mawja.feature.home.HomeViewModel
+import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
+import com.eyadmkv.mawja.feature.player.NowPlayingScreen
+import com.eyadmkv.mawja.feature.player.PlayerBarState
+import com.eyadmkv.mawja.feature.search.SearchScreen
+import com.eyadmkv.mawja.feature.search.SearchViewModel
+import java.util.Locale
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val graph = (application as MawjaApplication).graph
         setContent {
             MawjaTheme {
-                M1PlaybackControl()
+                // Arabic only: the layout direction is the app's, not the device's.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    MawjaApp(graph)
+                }
             }
         }
     }
 }
 
-/**
- * M1 only: one temporary control, so playback and its notification can be exercised before the
- * first real screen exists. M2 replaces this with Home.
- */
+private enum class Screen { Home, Search, NowPlaying }
+
 @Composable
-private fun M1PlaybackControl() {
+private fun MawjaApp(graph: AppGraph) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = graph.stationRepository
+    val countryCode = remember { deviceCountryCode() }
+
+    var screen by remember { mutableStateOf(Screen.Home) }
+    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var nowPlaying by remember { mutableStateOf<Station?>(null) }
+    var playerState by remember { mutableStateOf(PlayerBarState()) }
+
+    val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
-    var isPlaying by remember { mutableStateOf(false) }
-    var isBuffering by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        favorites = repository.favoriteIds()
+    }
 
     DisposableEffect(controller) {
         val active = controller ?: return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playerState = playerState.copy(playing = isPlaying)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                isBuffering = playbackState == Player.STATE_BUFFERING
+                playerState = playerState.copy(buffering = playbackState == Player.STATE_BUFFERING)
             }
         }
         active.addListener(listener)
-        isPlaying = active.isPlaying
         onDispose { active.removeListener(listener) }
     }
 
     RequestNotificationPermission()
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(MawjaSpacing.medium, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = M1Station.name,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            FilledIconButton(
-                onClick = { controller?.togglePlayback() },
-                enabled = controller != null,
-                modifier = Modifier.size(MawjaSpacing.xxLarge + MawjaSpacing.large),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) {
-                if (isPlaying || isBuffering) {
-                    MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_pause,
-                        contentDescription = stringResource(R.string.m1_pause),
+    val homeViewModel: HomeViewModel = viewModel(
+        factory = HomeViewModel.factory(repository, countryCode),
+    )
+    val homeState by homeViewModel.state.collectAsStateWithLifecycleCompat()
+
+    val play: (Station) -> Unit = { station ->
+        nowPlaying = station
+        playerState = PlayerBarState(station = station, playing = true, buffering = true)
+        controller?.let { active ->
+            active.setMediaItem(station.toMediaItem())
+            active.prepare()
+            active.play()
+        }
+        scope.launch { repository.reportPlay(station) }
+    }
+
+    val togglePlay: () -> Unit = {
+        controller?.let { active ->
+            if (active.isPlaying) active.pause() else active.play()
+        }
+    }
+
+    val toggleFavorite: (Station, Boolean) -> Unit = { station, saved ->
+        favorites = if (saved) favorites + station.id else favorites - station.id
+        scope.launch { repository.setFavorite(station.id, saved) }
+    }
+
+    val share: (Station) -> Unit = { station ->
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "${station.name}\n${station.streamUrl}")
+        }
+        context.startActivity(Intent.createChooser(send, null))
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (screen) {
+                Screen.Home -> HomeScreen(
+                    state = homeState,
+                    favorites = favorites,
+                    playing = nowPlaying,
+                    isPlaying = playerState.playing,
+                    buffering = playerState.buffering,
+                    levels = levels,
+                    onPlay = play,
+                    onToggleFavorite = toggleFavorite,
+                    onTogglePlay = togglePlay,
+                    onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
+                    onSearch = { screen = Screen.Search },
+                    onCollapseChange = { },
+                )
+
+                Screen.Search -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    val searchViewModel: SearchViewModel = viewModel(
+                        factory = SearchViewModel.factory(repository),
                     )
-                } else {
-                    MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_play,
-                        contentDescription = stringResource(R.string.m1_play),
+                    val searchState by searchViewModel.state.collectAsStateWithLifecycleCompat()
+                    SearchScreen(
+                        state = searchState,
+                        favorites = favorites,
+                        onQueryChange = searchViewModel::onQueryChange,
+                        onPlay = play,
+                        onToggleFavorite = toggleFavorite,
+                        onBack = { screen = Screen.Home },
                     )
                 }
+
+                Screen.NowPlaying -> {
+                    val station = nowPlaying
+                    if (station == null) {
+                        screen = Screen.Home
+                    } else {
+                        NowPlayingScreen(
+                            station = station,
+                            playing = playerState.playing,
+                            buffering = playerState.buffering,
+                            saved = station.id in favorites,
+                            levels = levels,
+                            onBack = { screen = Screen.Home },
+                            onTogglePlay = togglePlay,
+                            onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
+                            onShare = { share(station) },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        )
+                    }
+                }
             }
-            Text(
-                text = stringResource(R.string.m1_temporary_control),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = MawjaSpacing.small),
-            )
+
+            if (screen != Screen.NowPlaying) {
+                MawjaPlayerBar(
+                    state = playerState,
+                    levels = levels,
+                    onToggle = togglePlay,
+                    onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 0.dp),
+                )
+            }
         }
     }
 }
 
-private fun MediaController.togglePlayback() {
-    if (isPlaying) {
-        pause()
-        return
-    }
-    if (mediaItemCount == 0) {
-        setMediaItem(M1Station.toMediaItem())
-        prepare()
-    }
-    play()
-}
+@Composable
+private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateWithLifecycleCompat() =
+    collectAsState()
+
+private fun deviceCountryCode(): String =
+    Locale.getDefault().country.ifBlank { DEFAULT_COUNTRY }
+
+private const val DEFAULT_COUNTRY = "EG"
 
 /** The controller is the only way the UI touches playback; the player lives in the service. */
 @Composable
@@ -152,7 +240,7 @@ private fun rememberPlaybackController(): MediaController? {
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener(
             { controller = runCatching { future.get() }.getOrNull() },
-            ContextCompat.getMainExecutor(context),
+            androidx.core.content.ContextCompat.getMainExecutor(context),
         )
         onDispose {
             controller = null
@@ -162,7 +250,6 @@ private fun rememberPlaybackController(): MediaController? {
     return controller
 }
 
-/** Android 13 and later need the notification permission before the media notification can show. */
 @Composable
 private fun RequestNotificationPermission() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -170,23 +257,13 @@ private fun RequestNotificationPermission() {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Denied simply means no notification; playback still works. */ }
+    ) { }
 
     LaunchedEffect(Unit) {
-        val granted = ContextCompat.checkSelfPermission(
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-}
-
-@Preview
-@Composable
-private fun M1PlaybackControlPreview() {
-    MawjaTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Text(text = M1Station.name, style = MaterialTheme.typography.headlineSmall)
-        }
     }
 }

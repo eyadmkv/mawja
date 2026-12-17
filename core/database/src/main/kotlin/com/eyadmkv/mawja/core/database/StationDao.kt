@@ -30,4 +30,13 @@ interface StationDao {
 
     @Upsert
     suspend fun putCacheMeta(meta: CacheMetaEntity)
+
+    @Query("SELECT stationId FROM favorites")
+    suspend fun favoriteIds(): List<String>
+
+    @Upsert
+    suspend fun saveFavorite(favorite: FavoriteEntity)
+
+    @Query("DELETE FROM favorites WHERE stationId = :stationId")
+    suspend fun removeFavorite(stationId: String)
 }

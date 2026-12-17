@@ -13,4 +13,7 @@ import androidx.compose.ui.graphics.Color
  */
 val MawjaSignalOrange = Color(0xFFF46E13)
 
+/** Ink that sits on the signal accent. Measured 5.78:1 on the light signal (docs/DESIGN_SYSTEM.md). */
+val MawjaSignalInk = Color(0xFF1C1B20)
+
 val LocalMawjaAccent: ProvidableCompositionLocal<Color> = staticCompositionLocalOf { MawjaSignalOrange }

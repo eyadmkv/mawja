@@ -1,6 +1,7 @@
 package com.eyadmkv.mawja.core.data
 
 import com.eyadmkv.mawja.core.database.CacheMetaEntity
+import com.eyadmkv.mawja.core.database.FavoriteEntity
 import com.eyadmkv.mawja.core.database.StationDao
 import com.eyadmkv.mawja.core.database.StationEntity
 import com.eyadmkv.mawja.core.database.toEntity
@@ -57,6 +58,17 @@ class StationRepository(
             client.search(trimmed, limit).mapNotNull { it.toStationOrNull() }
         } catch (error: IOException) {
             emptyList()
+        }
+    }
+
+    suspend fun favoriteIds(): Set<String> = stationDao.favoriteIds().toSet()
+
+    /** Saving and unsaving, so Undo can call the same path in reverse. */
+    suspend fun setFavorite(stationId: String, saved: Boolean) {
+        if (saved) {
+            stationDao.saveFavorite(FavoriteEntity(stationId, clock()))
+        } else {
+            stationDao.removeFavorite(stationId)
         }
     }
 

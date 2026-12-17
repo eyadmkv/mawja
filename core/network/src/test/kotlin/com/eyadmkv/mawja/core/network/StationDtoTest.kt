@@ -43,8 +43,16 @@ class StationDtoTest {
     }
 
     @Test
-    fun ignoresANonHttpsLogo() {
+    fun keepsAPlainHttpLogo() {
+        // Plenty of stations publish their artwork over http, and the app already allows cleartext
+        // for their streams, so dropping the logo only loses artwork.
         val dto = StationDto(uuid = "x", name = "S", urlResolved = "https://a", favicon = "http://insecure/icon.png")
+        assertEquals("http://insecure/icon.png", dto.toStationOrNull()?.logoUrl)
+    }
+
+    @Test
+    fun ignoresALogoThatIsNotAUrl() {
+        val dto = StationDto(uuid = "x", name = "S", urlResolved = "https://a", favicon = "not a url")
         assertNull(dto.toStationOrNull()?.logoUrl)
     }
 }

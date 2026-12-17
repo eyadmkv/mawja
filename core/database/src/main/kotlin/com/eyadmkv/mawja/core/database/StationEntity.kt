@@ -20,6 +20,7 @@ data class StationEntity(
     val logoUrl: String?,
     val clickCount: Int,
     val cachedCountry: String?,
+    val city: String?,
 )
 
 fun StationEntity.toStation(): Station = Station(
@@ -28,6 +29,7 @@ fun StationEntity.toStation(): Station = Station(
     streamUrl = streamUrl,
     countryCode = countryCode,
     logoUrl = logoUrl,
+    city = city,
 )
 
 fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
@@ -38,4 +40,5 @@ fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
     logoUrl = logoUrl,
     clickCount = 0,
     cachedCountry = cachedCountry,
+    city = city,
 )
