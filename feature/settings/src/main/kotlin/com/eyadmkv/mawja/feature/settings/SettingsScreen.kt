@@ -46,13 +46,16 @@ fun SettingsScreen(
     favoritesCount: Int,
     versionName: String,
     sleepTimerValue: String,
+    themeMode: com.eyadmkv.mawja.core.model.ThemeMode,
     onCountrySelected: (String) -> Unit,
     onFavorites: () -> Unit,
     onSleepTimer: () -> Unit,
+    onThemeSelected: (com.eyadmkv.mawja.core.model.ThemeMode) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var countrySheet by remember { mutableStateOf(false) }
+    var themeSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -111,8 +114,8 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_section_look)) {
                 SettingRow(
                     title = stringResource(R.string.settings_theme),
-                    subtitle = stringResource(R.string.settings_theme_dark_soon),
-                    value = stringResource(R.string.settings_theme_light),
+                    value = stringResource(themeMode.label()),
+                    onClick = { themeSheet = true },
                 )
             }
 
@@ -122,6 +125,39 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_app_hint),
                     value = versionName,
                 )
+            }
+        }
+    }
+
+    if (themeSheet) {
+        ModalBottomSheet(onDismissRequest = { themeSheet = false }, sheetState = sheetState) {
+            Column(modifier = Modifier.padding(bottom = MawjaSpacing.xLarge)) {
+                com.eyadmkv.mawja.core.model.ThemeMode.entries.forEach { mode ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onThemeSelected(mode)
+                                themeSheet = false
+                            }
+                            .padding(horizontal = MawjaSpacing.xLarge, vertical = MawjaSpacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(mode.label()),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (mode == themeMode) {
+                            MawjaIcon(
+                                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -236,4 +272,11 @@ private fun SettingRow(
             )
         }
     }
+}
+
+private fun com.eyadmkv.mawja.core.model.ThemeMode.label(): Int = when (this) {
+    com.eyadmkv.mawja.core.model.ThemeMode.System -> R.string.settings_theme_system
+    com.eyadmkv.mawja.core.model.ThemeMode.Light -> R.string.settings_theme_light
+    com.eyadmkv.mawja.core.model.ThemeMode.Dark -> R.string.settings_theme_dark
+    com.eyadmkv.mawja.core.model.ThemeMode.Amoled -> R.string.settings_theme_amoled
 }
