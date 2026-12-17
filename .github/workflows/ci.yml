@@ -80,8 +80,18 @@ jobs:
           # device (INSTALL_PARSE_FAILED_NO_CERTIFICATES, v3 content digest), so the pipeline now
           # produces v2+v3 and refuses to publish anything apksigner does not accept.
           APK="app/build/outputs/apk/release/app-release.apk"
+          # The version comes out of the APK that was built, not out of the build file, so the name
+          # of the artifact can never disagree with what is inside it.
+          BADGING=$("$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2" dump badging "$APK" | head -1)
+          VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          echo "built version $VERSION (versionCode $CODE)"
+          if [ -z "$VERSION" ] || [ -z "$CODE" ]; then
+            echo "Could not read the version out of the APK"
+            exit 1
+          fi
           echo "shrunk release APK: $(stat -c%s "$APK") bytes"
-          SIGNED="app/build/outputs/apk/release/mawja-signed.apk"
+          SIGNED="app/build/outputs/apk/release/mawja-${VERSION}-signed.apk"
           APKSIGNER="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
@@ -94,6 +104,7 @@ jobs:
             --v3-signing-enabled false \
             --out "$SIGNED" \
             "$APK"
+          echo "signed release APK: $(stat -c%s "$SIGNED") bytes"
           VERIFY=$("$APKSIGNER" verify --verbose --print-certs "$SIGNED")
           echo "$VERIFY"
           # v1 cannot be used at targetSdk 37, and apksigner emits v3 instead of v2 when both are
@@ -123,6 +134,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mawja-release-apk
-          path: app/build/outputs/apk/release/mawja-signed.apk
+          path: app/build/outputs/apk/release/mawja-*-signed.apk
           if-no-files-found: warn
           retention-days: 14
