@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.eyadmkv.mawja.core.model.Station
@@ -62,6 +63,10 @@ fun FavoritesScreen(
     onRemove: (Station) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False when this is a tab root: a tab does not have a way back, the system gesture leaves. */
+    showBack: Boolean = true,
+    /** Room for the bottom bar. */
+    bottomBarHeight: Dp = 0.dp,
 ) {
     var draggingId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -75,7 +80,7 @@ fun FavoritesScreen(
                 .padding(start = MawjaSpacing.xSmall, end = MawjaSpacing.large, top = MawjaSpacing.small, bottom = MawjaSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            if (showBack) IconButton(onClick = onBack) {
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.favorites_back),
@@ -103,7 +108,7 @@ fun FavoritesScreen(
                 contentPadding = PaddingValues(
                     start = MawjaSpacing.screen,
                     end = MawjaSpacing.screen,
-                    bottom = MawjaSpacing.xxLarge * 3,
+                    bottom = MawjaSpacing.xxLarge * 3 + bottomBarHeight,
                 ),
                 verticalArrangement = Arrangement.spacedBy(MawjaSpacing.xSmall),
             ) {
