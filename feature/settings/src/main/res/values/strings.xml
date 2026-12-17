@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_back">رجوع</string>
+    <string name="settings_section_playback">التشغيل</string>
+    <string name="settings_section_content">المحتوى</string>
+    <string name="settings_section_look">المظهر</string>
+    <string name="settings_section_about">عن التطبيق</string>
+    <string name="settings_sleep_timer">مؤقت النوم</string>
+    <string name="settings_sleep_timer_off">إيقاف</string>
+    <string name="settings_sleep_timer_hint">يتوقف الصوت وحده بعد المدة التي تختارها</string>
+    <string name="settings_country">الدولة</string>
+    <string name="settings_country_hint">المحطات التي تُعرض في الرئيسية والبحث</string>
+    <string name="settings_favorites">المفضلة</string>
+    <string name="settings_favorites_count">%1$d محطة</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark_soon">الوضع الداكن قيد التصميم</string>
+    <string name="settings_app_name">موجة</string>
+    <string name="settings_app_hint">راديو عربي بلا إعلانات ولا حساب</string>
+</resources>
