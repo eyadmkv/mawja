@@ -12,7 +12,7 @@ Read `docs/PRD.md`, `docs/DESIGN_SYSTEM.md` and `docs/ARCHITECTURE.md` before wr
 ## Standing rules for every screen
 These apply to every screen built or changed from now on. Pixels became dp and sp for Android.
 
-1. Every tap target is at least 44dp (48dp where the platform default already is).
+1. Make every tap target at least 48dp square, with at least 8dp between neighbours.
 2. Body text and text fields are at least 16sp.
 3. A label sits close over its own field, fields have more space between them, and groups more again.
 4. Anything that takes longer than 400ms shows progress right away.
