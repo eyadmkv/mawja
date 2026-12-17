@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -232,13 +233,14 @@ fun ShowScreen(
 
 @Composable
 private fun EpisodeRow(episode: PodcastEpisode, playing: Boolean, onClick: () -> Unit) {
+    // The subscribe button is the one filled action on this screen, so a row is plain text until it
+    // is the row being played, and then it is the thing that lights up.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(
-                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh
-                else MaterialTheme.colorScheme.surfaceContainerLow,
+                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -263,16 +265,14 @@ private fun EpisodeRow(episode: PodcastEpisode, playing: Boolean, onClick: () ->
                 )
             }
         }
-        MawjaIcon(
-            icon = if (playing) {
-                com.eyadmkv.mawja.core.ui.R.drawable.ic_pause
-            } else {
-                com.eyadmkv.mawja.core.ui.R.drawable.ic_play
-            },
-            contentDescription = stringResource(R.string.podcasts_play_episode),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
+        if (playing) {
+            MawjaIcon(
+                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_pause,
+                contentDescription = stringResource(R.string.podcasts_play_episode),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

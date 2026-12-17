@@ -2,6 +2,8 @@ package com.eyadmkv.mawja.feature.podcasts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +27,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,6 +106,9 @@ fun EpisodePlayerScreen(
     )
     val palette = rememberArtworkPalette(episode.imageUrl ?: show.imageUrl, fallback)
     var tab by remember { mutableStateOf(PlayerTab.Listen) }
+    // Search over the transcript lives in the top bar, beside share, and only on that tab.
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -123,6 +131,16 @@ fun EpisodePlayerScreen(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
+            if (tab == PlayerTab.Transcript) {
+                IconButton(onClick = { searching = !searching }) {
+                    MawjaIcon(
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_search,
+                        contentDescription = stringResource(R.string.player_transcript_search),
+                        tint = palette.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
             IconButton(onClick = onShare) {
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_share,
@@ -165,6 +183,9 @@ fun EpisodePlayerScreen(
                 positionMs = positionMs,
                 palette = palette,
                 onSeekTo = onSeekTo,
+                searching = searching,
+                query = query,
+                onQueryChange = { query = it },
             )
         }
     }
@@ -274,7 +295,7 @@ private fun ListenTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                IconButton(onClick = onPrevious, enabled = position.index > 0) {
+                IconButton(onClick = onPrevious, enabled = position.index > 0, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
                         icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
                         contentDescription = stringResource(R.string.player_previous_episode),
@@ -287,7 +308,7 @@ private fun ListenTab(
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.onSurface.copy(alpha = 0.75f),
                 )
-                IconButton(onClick = onNext, enabled = position.index < position.total) {
+                IconButton(onClick = onNext, enabled = position.index < position.total, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
                         icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
                         contentDescription = stringResource(R.string.player_next_episode),
@@ -400,11 +421,23 @@ private fun Scrubber(
 
 @Composable
 private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(56.dp)) {
+    // A hand-drawn glyph gets no ripple of its own, so the press shows as a tonal disc behind it.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(
+                if (pressed) palette.onSurface.copy(alpha = 0.12f) else Color.Transparent,
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
         MawjaIcon(
             icon = icon,
             contentDescription = label,
-            tint = palette.onSurface.copy(alpha = 0.8f),
+            tint = palette.onSurface.copy(alpha = if (pressed) 1f else 0.8f),
             modifier = Modifier.size(30.dp),
         )
     }
@@ -523,6 +556,9 @@ private fun TranscriptTab(
     positionMs: Long,
     palette: ArtworkPalette,
     onSeekTo: (Long) -> Unit,
+    searching: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
 ) {
     when (transcript) {
         TranscriptUi.Loading -> Box(
@@ -549,16 +585,39 @@ private fun TranscriptTab(
         )
 
         is TranscriptUi.Ready -> {
-            val cues = transcript.transcript.cues
-            val active = remember(cues, positionMs) { activeCue(cues, positionMs) }
+            val all = transcript.transcript.cues
+            // Searching filters the lines without losing the playhead's place in them.
+            val cues = remember(all, query) {
+                if (query.isBlank()) all else all.filter { it.text.contains(query.trim(), ignoreCase = true) }
+            }
+            val active = remember(all, positionMs) { activeCue(all, positionMs) }
             val state: LazyListState = rememberLazyListState()
             LaunchedEffect(active) {
                 if (active >= 0) state.animateScrollToItem(active.coerceAtLeast(0))
             }
-            LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+            if (searching) {
+                TextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.player_transcript_search_placeholder)) },
+                    shape = CircleShape,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            LazyColumn(state = state, modifier = Modifier.weight(1f)) {
                 itemsIndexed(cues) { index, cue ->
-                    val spoken = index == active
-                    val past = active >= 0 && index < active
+                    val spoken = !searching && index == active
+                    val past = !searching && active >= 0 && index < active
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -583,6 +642,7 @@ private fun TranscriptTab(
                         )
                     }
                 }
+            }
             }
         }
     }
