@@ -1,5 +1,6 @@
 package com.eyadmkv.mawja.core.network
 
+import com.eyadmkv.mawja.core.model.StationOrder
 import java.io.IOException
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -31,6 +32,23 @@ class RadioBrowserClient(
                 limit = limit,
             )
         }
+
+    override suspend fun discover(
+        tag: String?,
+        language: String?,
+        countryCode: String?,
+        order: StationOrder,
+        limit: Int,
+    ): List<StationDto> = withRotation {
+        api.searchStations(
+            tag = tag?.ifBlank { null },
+            language = language?.ifBlank { null },
+            countryCode = countryCode?.ifBlank { null },
+            order = order.apiValue,
+            reverse = order.descending,
+            limit = limit,
+        )
+    }
 
     /** Best effort: the directory being unreachable must never stop playback. */
     override suspend fun stationByUuid(uuid: String): List<StationDto> =

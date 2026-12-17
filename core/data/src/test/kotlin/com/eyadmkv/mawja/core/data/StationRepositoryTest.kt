@@ -4,6 +4,7 @@ import com.eyadmkv.mawja.core.database.CacheMetaEntity
 import com.eyadmkv.mawja.core.database.FavoriteEntity
 import com.eyadmkv.mawja.core.database.StationDao
 import com.eyadmkv.mawja.core.database.StationEntity
+import com.eyadmkv.mawja.core.model.StationOrder
 import com.eyadmkv.mawja.core.network.StationDirectory
 import com.eyadmkv.mawja.core.network.StationDto
 import java.io.IOException
@@ -64,11 +65,19 @@ private class FakeDao : StationDao {
     }
 }
 
-/** The repository only needs the client's two calls; overriding them keeps the test offline. */
+/**
+ * The repository only needs the client's few calls; overriding them keeps the test offline.
+ * [discovered] is what Explore's question answers, and the last call is kept so a test can check
+ * that the filters reached the directory instead of being dropped on the way.
+ */
 private class FakeClient(
     private val response: List<StationDto> = emptyList(),
     private val fails: Boolean = false,
+    private val discovered: List<StationDto> = emptyList(),
 ) : StationDirectory {
+    var lastDiscover: DiscoverCall? = null
+        private set
+
     override suspend fun stationsInCountry(countryCode: String, limit: Int): List<StationDto> {
         if (fails) throw IOException("offline")
         return response
@@ -82,8 +91,28 @@ private class FakeClient(
         return response.filter { it.uuid == uuid }
     }
 
+    override suspend fun discover(
+        tag: String?,
+        language: String?,
+        countryCode: String?,
+        order: StationOrder,
+        limit: Int,
+    ): List<StationDto> {
+        lastDiscover = DiscoverCall(tag, language, countryCode, order, limit)
+        if (fails) throw IOException("offline")
+        return discovered
+    }
+
     override suspend fun reportPlay(stationUuid: String) = Unit
 }
+
+private data class DiscoverCall(
+    val tag: String?,
+    val language: String?,
+    val countryCode: String?,
+    val order: StationOrder,
+    val limit: Int,
+)
 
 class StationRepositoryTest {
 
@@ -94,6 +123,37 @@ class StationRepositoryTest {
         countryCode = "EG",
         clickCount = 10,
     )
+
+    @Test
+    fun discoverAsksTheDirectoryForWhatTheScreenChose() = runTest {
+        val client = FakeClient(discovered = listOf(dto))
+        val repository = StationRepository(client, FakeDao(), clock = { 0L })
+
+        val result = repository.discover(
+            tag = "quran",
+            language = "arabic",
+            countryCode = "EG",
+            order = StationOrder.Voted,
+            limit = 40,
+        )
+
+        assertFalse(result.offline)
+        assertEquals("Radio 9090", result.stations.single().name)
+        assertEquals(
+            DiscoverCall("quran", "arabic", "EG", StationOrder.Voted, 40),
+            client.lastDiscover,
+        )
+    }
+
+    @Test
+    fun discoverSaysOfflineRatherThanEmptyWhenTheDirectoryIsUnreachable() = runTest {
+        val repository = StationRepository(FakeClient(fails = true), FakeDao(), clock = { 0L })
+
+        val result = repository.discover(language = "arabic")
+
+        assertTrue(result.offline)
+        assertTrue(result.stations.isEmpty())
+    }
 
     @Test
     fun refreshFillsTheCacheAndServesIt() = runTest {
