@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
+import com.eyadmkv.mawja.core.ui.theme.LocalMawjaAccent
 import com.eyadmkv.mawja.core.ui.component.LiveChip
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
@@ -43,6 +44,8 @@ fun NowPlayingScreen(
     onTogglePlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
+    sleepRemaining: String?,
+    onSleepTimer: () -> Unit,
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -137,6 +140,23 @@ fun NowPlayingScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FavoriteButton(saved = saved, onToggle = onToggleFavorite)
+            // The second door to the sleep sheet. While a timer runs the button carries the time
+            // instead of the glyph, so the state is visible without opening anything.
+            IconButton(onClick = onSleepTimer) {
+                if (sleepRemaining != null) {
+                    Text(
+                        text = sleepRemaining,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = LocalMawjaAccent.current,
+                    )
+                } else {
+                    MawjaIcon(
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_timer,
+                        contentDescription = stringResource(R.string.now_playing_sleep),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             PlayPauseButton(
                 playing = playing,
                 buffering = buffering,
