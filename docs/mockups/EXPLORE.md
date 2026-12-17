@@ -19,7 +19,7 @@ press opening the station sheet. That is what the frames show, in the app's own 
 - **Sort** is one pill in the section row: `الأكثر استماعًا`, then `الأعلى تقييمًا`, then `أبجديًا`,
   which are the directory's `clickcount`, `votes` and `name` orders.
 - **Long press opens the station sheet** (`screen5`): a `ModalBottomSheet` with a drag handle, the
-  station as its header, then play, favourite and share, and report as a quiet row under a divider.
+  station as its header, then play, favourite and share, and nothing else.
 - **No search field on the screen.** Search lives in the top bar, so Explore carries the same
   search icon Home does and opens the same screen.
 - **The bar shows four tabs here** because this mockup is Explore arriving with its own screen. The
@@ -31,8 +31,8 @@ press opening the station sheet. That is what the frames show, in the app's own 
   does not exist, so the sheet does not pretend it does.
 - **Station website.** The directory publishes `homepage`, so the row can be built, but it is not
   in `docs/SCREENS.md`'s action list and nothing in this milestone needs it.
-- **A report glyph.** The app has no icon for it, so report is a text row rather than an
-  approximate icon. If he wants it as a row with a glyph, that glyph has to be drawn first.
+- **Report.** He asked for it to come out of the sheet and out of the card's overflow, so it is
+  gone from both, and from the two docs that listed it as a station action.
 
 ## The rows are real
 
