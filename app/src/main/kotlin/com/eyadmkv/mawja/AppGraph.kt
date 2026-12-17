@@ -2,12 +2,16 @@ package com.eyadmkv.mawja
 
 import android.content.Context
 import androidx.room.Room
+import com.eyadmkv.mawja.core.data.PodcastRepository
 import com.eyadmkv.mawja.core.data.StationRepository
 import com.eyadmkv.mawja.core.database.MawjaDatabase
 import com.eyadmkv.mawja.core.datastore.CountryStore
 import com.eyadmkv.mawja.core.datastore.LayoutStore
 import com.eyadmkv.mawja.core.datastore.ThemeStore
+import com.eyadmkv.mawja.core.datastore.SubscriptionsStore
+import com.eyadmkv.mawja.core.network.OkHttpPodcastSource
 import com.eyadmkv.mawja.core.network.RadioBrowserClient
+import com.eyadmkv.mawja.core.podcast.PodcastDirectory
 
 /**
  * The app's object graph, built once in the Application.
@@ -30,6 +34,15 @@ class AppGraph(context: Context) {
     val layoutStore = LayoutStore(context.applicationContext)
 
     val themeStore = ThemeStore(context.applicationContext)
+    /** Apple's directory and the feeds, over the same kind of client the radio side uses. */
+    private val podcastSource = OkHttpPodcastSource(userAgent = "Mawja/${BuildConfig.VERSION_NAME}")
+
+    private val podcastDirectory = PodcastDirectory(http = podcastSource)
+    val podcastRepository: PodcastRepository = PodcastRepository(
+        directory = podcastDirectory,
+        subscriptions = SubscriptionsStore(context.applicationContext),
+        http = podcastSource,
+    )
 
     val stationRepository: StationRepository = StationRepository(
         client = directory,

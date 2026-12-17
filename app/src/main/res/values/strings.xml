@@ -9,4 +9,5 @@
     <string name="notification_rationale_body">يسمح لك بالتحكم في الصوت من خارج التطبيق، ومن شاشة القفل. التشغيل يعمل بدونها.</string>
     <string name="notification_rationale_allow">السماح</string>
     <string name="notification_rationale_not_now">ليس الآن</string>
+    <string name="tab_podcasts">بودكاست</string>
 </resources>
