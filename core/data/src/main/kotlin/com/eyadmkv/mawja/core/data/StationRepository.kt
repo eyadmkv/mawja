@@ -67,6 +67,21 @@ class StationRepository(
         }
     }
 
+    /**
+     * A station by its directory id, from the cache when it is there and from the directory when it
+     * is not, which is the case a link opens in. Null means the directory does not know it either.
+     */
+    suspend fun stationById(id: String): Station? {
+        stationDao.station(id)?.let { return it.toStation() }
+        return try {
+            client.stationByUuid(id).firstOrNull()?.toStationOrNull()?.also { station ->
+                stationDao.upsertAll(listOf(station.toEntity(cachedCountry = station.countryCode)))
+            }
+        } catch (error: IOException) {
+            null
+        }
+    }
+
     suspend fun favoriteIds(): Set<String> = stationDao.favoriteIds().toSet()
 
     /** Saved stations in the order the user put them, newest last. */

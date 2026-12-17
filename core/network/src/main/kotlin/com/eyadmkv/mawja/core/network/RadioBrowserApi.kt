@@ -26,6 +26,9 @@ interface RadioBrowserApi {
         @Query("limit") limit: Int = 50,
     ): List<StationDto>
 
+    @GET("json/stations/byuuid")
+    suspend fun stationByUuid(@Query("uuids") uuid: String): List<StationDto>
+
     /** Radio Browser asks to be told when a station starts playing. */
     @GET("json/url/{stationUuid}")
     suspend fun reportPlay(@Path("stationUuid") stationUuid: String)

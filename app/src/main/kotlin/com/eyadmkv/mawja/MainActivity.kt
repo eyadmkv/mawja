@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,15 +75,26 @@ import com.eyadmkv.mawja.feature.search.SearchViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    /** The station id from a link, cold or warm; the app clears it once it has acted on it. */
+    private val incomingLink = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingLink.value = DeepLink.stationId(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        incomingLink.value = DeepLink.stationId(intent)
         enableEdgeToEdge()
         val graph = (application as MawjaApplication).graph
         setContent {
             MawjaTheme {
                 // Arabic only: the layout direction is the app's, not the device's.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    MawjaApp(graph)
+                    MawjaApp(graph, incomingLink)
                 }
             }
         }
@@ -99,7 +111,7 @@ private enum class Screen { Home, Search, Favorites, Settings, NowPlaying }
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun MawjaApp(graph: AppGraph) {
+private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = graph.stationRepository
@@ -198,6 +210,18 @@ private fun MawjaApp(graph: AppGraph) {
         scope.launch { repository.reportPlay(station) }
     }
 
+    // A link opens the station it names, from the cache when it can and from the directory when it
+    // cannot. Nothing is shown until the station is in hand, so a dead link does not open a screen.
+    val linkId by incomingLink
+    LaunchedEffect(linkId) {
+        val id = linkId ?: return@LaunchedEffect
+        incomingLink.value = null
+        repository.stationById(id)?.let { station ->
+            play(station)
+            screen = Screen.NowPlaying
+        }
+    }
+
     val togglePlay: () -> Unit = {
         controller?.let { active ->
             if (active.isPlaying) active.pause() else active.play()
@@ -215,7 +239,10 @@ private fun MawjaApp(graph: AppGraph) {
     val share: (Station) -> Unit = { station ->
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "${station.name}\n${station.streamUrl}")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                context.getString(R.string.share_station, station.name, DeepLink.linkFor(station.id)),
+            )
         }
         context.startActivity(Intent.createChooser(send, null))
     }

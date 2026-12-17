@@ -77,6 +77,11 @@ private class FakeClient(
     override suspend fun search(query: String, limit: Int, countryCode: String?): List<StationDto> =
         response
 
+    override suspend fun stationByUuid(uuid: String): List<StationDto> {
+        if (fails) throw IOException("offline")
+        return response.filter { it.uuid == uuid }
+    }
+
     override suspend fun reportPlay(stationUuid: String) = Unit
 }
 
