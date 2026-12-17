@@ -8,19 +8,20 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
 - [x] **M1 Sound:** Media3 service, notification, one station, playing end to end.
 - [x] **M2 Directory:** Radio Browser with server rotation, Room cache, Home, Search, the persistent player bar, favourites with Undo. Shipped 0.2.1-m2.
 - [x] **M3 Player:** mini player, Now Playing, shared-element transitions, the real wave. Shipped 0.2.2-m3.
-- [x] **M4 Daily use:** favourites with drag reorder, the sleep timer with its dial, settings, Arabic search folding, grid and list, station links and sharing, the media volume slider, the artwork palette with contrast guards. Shipped 0.3.0.
+- [x] **M4 Daily use:** favourites with drag reorder, the sleep timer with its dial and its player button, settings, Arabic search folding, grid and list, station links and sharing, the media volume slider, the artwork palette with contrast guards. Shipped 0.3.0.
 
 ## In progress
 
 - [ ] **M5 Podcasts:** shows search and browse, the show page with its episode list, episode playback with a seek bar, resume and speed, subscriptions on the device, and the shared player, notification and artwork theming.
-  - Landed: the feed parser, the directory client, the subscription store, and the bottom bar with Home and Favourites as tab roots.
-  - Next: the podcast screens to the approved mockups, the Podcasts tab in the same commit as its screen, the network source and the on-device store.
+  - Landed: the feed parser, the directory client, the subscription store, the bottom bar with Home and Favourites as tab roots, and the directory query Explore needs.
+  - Episode downloads: a control on the episode row and on the player with real progress and a working cancel; a downloads list showing what is on the phone, how much space it takes and a way to delete; offline playback through the same player and media session rather than a second one; resume for an interrupted download.
+  - Downloads run on wifi by default because he pays for his data. تحميل الحلقات عبر بيانات الهاتف in settings is the deliberate override, and when it is off the app explains why rather than doing nothing, offering to download this one anyway or to open the setting.
+  - Next: the Explore screen and its tab, then the podcast screens to the approved mockups with the Podcasts tab in the same commit, then the network source and the on-device store.
   - The parser is built to survive real feeds: a 10 MB cap, the newest 500 items, a field ladder per value, and a failure taxonomy that keeps what it could read. Tested against live feeds, not only fixtures.
-  - Downloads: a control on the episode row and in the player with real progress and a working cancel, a downloads list that says what is on the phone and how much space it takes with a way to delete, offline playback through the same player and media session rather than a second one, and resume for an interrupted download. Downloads stay on wifi by default because he pays for his data; تحميل الحلقات عبر بيانات الهاتف in settings turns that off deliberately, and when it is off the app says why instead of doing nothing, offering to download this one anyway or to open the setting.
 
 ## Next
 
-- [ ] **Explore:** chips for genre, language and country, sorted by popularity, long press for the station sheet. Mockup first. This is why the bar has three tabs and not four: a tab that opens search would lie about itself.
+- [ ] **Explore:** chips for genre, language and country, one sort pill, the same station row Home uses. Approved and in progress.
 - [ ] **M6 Cast and alarm:** both were deferred out of M4 because neither can be proved without hardware.
   - Cast needs the Cast SDK, a media route button, a session and a receiver app, and a real second screen to test against.
   - Alarm needs the exact-alarm permission, a receiver that survives reboot, and a notification channel that still exists in the morning. Its failure mode is a radio that does not wake you, so it does not ship untested.
