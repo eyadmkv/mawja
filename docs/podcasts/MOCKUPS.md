@@ -20,7 +20,7 @@ The entry screen for podcasts, reached from Home the way Search is.
 | Genre chips | 32dp tall, `small` 8dp radius, selected = `primaryContainer` / `onPrimaryContainer` |
 | Section header | `titleMediumEmphasized` label + the country pill from Home (48dp, 28dp radius, `surfaceContainerHigh`) |
 | Show row | `StationListItem`'s anatomy: 70dp tall, 56dp artwork at `medium` 12dp, `surfaceContainerLow`, name in `titleMediumEmphasized`, publisher in `bodyMedium` on `onSurfaceVariant` |
-| Subscribe | The star, the app's one save control, `primary` when saved and `onSurfaceVariant` when not |
+| Subscribe | The star, the app's one save control. **Outline star** when not subscribed, **filled star in `primary`** when subscribed: the state differs by shape, not only by colour |
 | Overflow | `ic_more_vert`, as on a station row |
 | Player bar | `MawjaPlayerBar` unchanged |
 
@@ -51,8 +51,8 @@ change the market.
 | Top row | Chevron-down close + `يُشغَّل الآن` in `labelMediumEmphasized`, the radio Now Playing header |
 | Artwork | 248dp at `extraLarge` 28dp, the same as radio |
 | Titles | Show name `bodyMedium` on `onSurfaceVariant`, episode title `headlineMediumEmphasized` |
-| Seek bar | M3 slider, 4dp track, 4dp bar thumb; elapsed and remaining in `labelSmall` |
-| Controls | −15 / play 76dp / +30, `spacedBy` 32dp |
+| Seek bar | M3 slider, 4dp track, 4dp bar thumb; elapsed and remaining in `labelSmall`. The state drawn is 42:10 played of a 2:13:05 episode, so 1:30:55 remains and the handle sits at 31.7% from the start edge |
+| Controls | back 15 on the right, play 76dp, forward 30 on the left, `spacedBy` 32dp |
 | Play button | `PlayPauseButton` at 76dp: `signal` fill, `MawjaSignalInk` glyph, rounded square while playing |
 | Secondary | Speed chip (8dp radius, `surfaceContainerHigh`), subscribe star, share |
 
@@ -62,16 +62,25 @@ change the market.
    because radio is live and has no timeline. A podcast is a recording with a fixed length, so the
    hero of that screen is the seek bar. The wave stays where it means something: live radio, the
    player bar, and the row that is playing.
-2. **The signal orange still belongs to one control.** On the player it is the 76dp play button. On
+2. **Skip direction is fixed, not mirrored.** The right-hand control goes back 15 seconds and its
+   arrow curls anticlockwise; the left-hand one goes forward 30 and curls clockwise. Positions
+   swap for RTL, glyphs do not: a mirrored rewind arrow reads as "forward" to anyone who has used
+   a player in either direction, and the number inside the glyph would then contradict the curl.
+   This needs two new icons in the app's line style, drawn unmirrored, and the screen never applies
+   a horizontal flip to them.
+3. **The signal orange still belongs to one control.** On the player it is the 76dp play button. On
    the show page the episode rows carry plain `onSurfaceVariant` play glyphs on
    `surfaceContainerHighest`, never the signal, because the bar's button is already the one signal
    object on that screen.
-3. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
+4. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
    to right even in an RTL app"). Times are `12:40` and `-2:00:25`, not `١٢:٤٠`.
-4. **The player bar shows the episode title, not the show name.** It answers "what is playing".
-5. **No bottom navigation.** The app does not have one; screens are reached from Home's top bar and
-   leave with a back chevron.
-6. **The podcast surfaces keep the system palette.** The artwork palette from M4 will tint the
+5. **The player bar shows the episode title, not the show name.** It answers "what is playing".
+6. **No bottom navigation in these screens, because the build does not have one yet.**
+   `docs/SCREENS.md` specifies a bottom bar with Home, Explore and Favourites, but `MainActivity`
+   today has no `NavigationBar`: screens are reached from Home's top bar and leave with a back
+   chevron. So the mockups match what exists rather than what is planned. Where podcasts enters the
+   app is an open decision (a fourth tab, or a door on Home) and these screens do not presume it.
+7. **The podcast surfaces keep the system palette.** The artwork palette from M4 will tint the
    player surface when it lands; these screens assume the neutral surface and do not depend on it.
 
 ## What has to change outside the new code
@@ -79,13 +88,24 @@ change the market.
 These are the places where M5 touches something M4 is holding. None of them are in the mockups as
 new pixels; they are the wiring behind them.
 
-1. **An entry point on Home.** Podcasts needs a door: a `mic` icon button in Home's top bar beside
-   search, or a row under the favourites strip. Home's top bar is M4's while it wires the sleep
-   timer, so this is a coordinated edit, not a parallel one.
-2. **The player and media session.** Episodes need the same service with `seekTo`, resume position
+1. **An entry point, undecided.** Podcasts needs a door. The two candidates are a fourth item in
+   the bottom bar once it exists, or a `mic` icon button in Home's top bar beside search. Home's top
+   bar is M4's while it wires the sleep timer, so either way this is a coordinated edit. Nothing is
+   built until the user picks.
+2. **The star's two states, in the shared component.** `FavoriteButton` today tints one filled star,
+   so saved and unsaved differ by colour alone. The same outline/filled pair these mockups use
+   belongs in that component, which covers stations and shows in one change. It is shared with M4.
+3. **The player and media session.** Episodes need the same service with `seekTo`, resume position
    and a speed parameter. M4 owns those files right now.
-3. **Two new icons** in the app's line style: replay-15 and forward-30. Everything else in the
-   three screens already exists in `core/ui/res/drawable`.
-4. **Module wiring**: `settings.gradle.kts`, `libs.versions.toml` if the parser needs a new
+4. **Two new icons** in the app's line style: replay-15 and forward-30, drawn unmirrored.
+   Everything else in the three screens already exists in `core/ui/res/drawable`.
+5. **Module wiring**: `settings.gradle.kts`, `libs.versions.toml` if the parser needs a new
    dependency (it should not: `XmlPullParser` is in the platform), and the new
    `:core:podcast` / `:feature:podcasts` modules.
+
+## A note on the milestone number
+
+This work calls podcasts M5 because that is the order he gave it in. `docs/ROADMAP.md` still reads
+M5 = Release 1.0 and M7 = alarm and podcasts, which was the order before he moved podcasts ahead of
+cast and alarm. The roadmap document is out of step with him and should be updated rather than
+followed; nothing in this work changes the roadmap's own milestones.

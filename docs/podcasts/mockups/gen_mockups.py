@@ -1,24 +1,72 @@
+import math
+
+# The app's own icon geometry, copied path for path from core/ui/src/main/res/drawable.
+STAR_PATH = 'm 12 2 3 6.5 7 1 -5 5 1.5 7.5 -6.5 -3.5 -6.5 3.5 1.5 -7.5 L 2 9.5 l 7 -1 z'
+
+
+def star(filled, colour):
+    """Subscribed and not subscribed differ by shape, not only by colour."""
+    if filled:
+        return ('<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" '
+                'style="color:%s"><path d="%s"/></svg>' % (colour, STAR_PATH))
+    return ('<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            'stroke-width="2" stroke-linejoin="round" style="color:%s"><path d="%s"/></svg>'
+            % (colour, STAR_PATH))
+
+
+def skip(seconds, clockwise):
+    """A circular arrow with the amount inside, in the app's line style.
+
+    The glyph is not mirrored in RTL: the right-hand control goes back and its arrow curls
+    anticlockwise, the left-hand one goes forward and curls clockwise, so the number and the
+    direction always agree. Only the positions swap.
+    """
+    cx, cy, r = 12.0, 12.5, 7.6
+    circ = 2 * math.pi * r
+    gap_deg = 96.0
+    dash = circ * (360 - gap_deg) / 360
+    # dasharray starts at 3 o'clock and runs clockwise; rotate so the gap sits at the top
+    rotate = -(90 + gap_deg / 2)
+    # arrowhead at the end of the arc, pointing along the sweep
+    end_deg = -90 - gap_deg / 2 if not clockwise else -90 + gap_deg / 2
+    a = math.radians(end_deg)
+    px, py = cx + r * math.cos(a), cy + r * math.sin(a)
+    # tangent: clockwise = (+sin, -cos) in screen coords
+    tx, ty = (math.sin(a), -math.cos(a)) if clockwise else (-math.sin(a), math.cos(a))
+    nx, ny = -ty, tx
+    tip = (px + 3.4 * tx, py + 3.4 * ty)
+    b1 = (px + 2.7 * nx, py + 2.7 * ny)
+    b2 = (px - 2.7 * nx, py - 2.7 * ny)
+    tri = 'M%.2f %.2f L%.2f %.2f L%.2f %.2f Z' % (tip[0], tip[1], b1[0], b1[1], b2[0], b2[1])
+    return ('<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            'stroke-width="2" stroke-linecap="round">'
+            '<circle cx="%.1f" cy="%.1f" r="%.1f" stroke-dasharray="%.2f %.2f" '
+            'transform="rotate(%.1f %.1f %.1f)"/>'
+            '<path d="%s" fill="currentColor" stroke="none"/></svg>'
+            % (cx, cy, r, dash, circ - dash, rotate, cx, cy, tri))
+
+
 ICONS = {
     'search': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m 14.5 14.5 6 6"/></svg>',
     'back': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M20 12 L4 12"/><path d="M10 6 L4 12 L10 18"/></svg>',
     'chevron': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9 L12 16 L19 9"/></svg>',
-    'star': '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="m 12 2 3 6.5 7 1 -5 5 1.5 7.5 -6.5 -3.5 -6.5 3.5 1.5 -7.5 L 2 9.5 l 7 -1 z"/></svg>',
     'more': '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4.5" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="12" cy="19.5" r="1.75"/></svg>',
     'play': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M 6.5 3 q -2 -1 -2 2 v 14 q 0 3 2.5 1.5 l 13.5 -8 q 2 -1 0 -2.5 z"/></svg>',
-    'play_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M 6.5 3 q -2 -1 -2 2 v 14 q 0 3 2.5 1.5 l 13.5 -8 q 2 -1 0 -2.5 z"/></svg>',
     'pause': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
     'pause_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
     'share': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="18.5" cy="4.5" r="2.5"/><circle cx="18.5" cy="19.5" r="2.5"/><path d="m 7.5 10.5 8.5 -4.5"/><path d="m 7.5 13.5 8.5 4.5"/></svg>',
     'check': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
-    'plus': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 4.5 V19.5"/><path d="M4.5 12 H19.5"/></svg>',
-    'replay15': '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12.5" r="7.6" stroke-dasharray="36.4 11.4" transform="rotate(-105 12 12.5)"/><path d="M10.2 2.4 L13.8 2.4 L12 5.8 Z" fill="currentColor" stroke="none"/></svg>',
-    'forward30': '<svg style="transform:scaleX(-1)" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12.5" r="7.6" stroke-dasharray="36.4 11.4" transform="rotate(-105 12 12.5)"/><path d="M10.2 2.4 L13.8 2.4 L12 5.8 Z" fill="currentColor" stroke="none"/></svg>',
+    'replay15': skip(15, clockwise=False),
+    'forward30': skip(30, clockwise=True),
     'status': '''<div class="icons">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 8.5a14 14 0 0 1 19 0"/><path d="M6 12a9 9 0 0 1 12 0"/><path d="M9.5 15.5a4.5 4.5 0 0 1 5 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg>
       <svg width="22" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor"/><path d="M23.5 4.2 v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </div>'''
 }
+
+SAVED = '#5E5791'
+UNSAVED = '#47464F'
 
 
 def statusbar():
@@ -60,7 +108,6 @@ SHOWS = [
 
 
 def row(name, sub, art, saved):
-    star = ICONS['star'].replace('fill="currentColor"', 'fill="currentColor" style="color:%s"' % ('#5E5791' if saved else '#47464F'))
     return '''
     <div class="row">
       <img class="art" src="%s" alt="">
@@ -68,9 +115,9 @@ def row(name, sub, art, saved):
         <div class="name">%s</div>
         <div class="sub">%s</div>
       </div>
-      <div class="icon-btn" style="color:%s">%s</div>
-      <div class="icon-btn" style="color:#47464F; margin-left:-8px">%s</div>
-    </div>''' % (art, name, sub, '#5E5791' if saved else '#47464F', star, ICONS['more'])
+      <div class="icon-btn">%s</div>
+      <div class="icon-btn" style="color:%s; margin-left:-8px">%s</div>
+    </div>''' % (art, name, sub, star(saved, SAVED if saved else UNSAVED), UNSAVED, ICONS['more'])
 
 
 screen1 = '''<!DOCTYPE html>
@@ -169,6 +216,13 @@ screen2 = '''<!DOCTYPE html>
                             ICONS['chevron'], ''.join(ep_row(*e) for e in EPISODES),
                             bar('لماذا تخلّى علماء الإسلام عن عروبتهم', 'art/finjan.jpg', True))
 
+# The seek state is one consistent story: 42:10 played of a 2:13:05 episode (7985 s), so 1:30:55
+# remains and the handle sits at 31.7% of the track, measured from the start, which in RTL is the
+# right-hand edge.
+ELAPSED = '42:10'
+REMAINING = '-1:30:55'
+PROGRESS = 31.7
+
 screen3 = '''<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Mawja episode</title></head>
 <body><div class="screen">
@@ -186,10 +240,10 @@ screen3 = '''<!DOCTYPE html>
 
   <div class="slider">
     <div class="track"></div>
-    <div class="fill"></div>
-    <div class="thumb"></div>
+    <div class="fill" style="width:%.1f%%"></div>
+    <div class="thumb" style="right:%.1f%%"></div>
   </div>
-  <div class="times"><div>12:40</div><div><span dir="ltr">-2:00:25</span></div></div>
+  <div class="times"><div>%s</div><div><span dir="ltr">%s</span></div></div>
 
   <div class="controls">
     <div class="skip">%s<div class="n">15</div></div>
@@ -202,8 +256,9 @@ screen3 = '''<!DOCTYPE html>
     <div class="round" style="color:#5E5791">%s</div>
     <div class="round">%s</div>
   </div>
-</div></body></html>''' % (statusbar(), ICONS['chevron'], ICONS['share'], ICONS['replay15'],
-                            ICONS['pause_big'], ICONS['forward30'], ICONS['star'], ICONS['share'])
+</div></body></html>''' % (statusbar(), ICONS['chevron'], ICONS['share'], PROGRESS, PROGRESS,
+                            ELAPSED, REMAINING, ICONS['replay15'], ICONS['pause_big'],
+                            ICONS['forward30'], star(True, SAVED), ICONS['share'])
 
 open('./screen1.html', 'w').write(screen1)
 open('./screen2.html', 'w').write(screen2)
