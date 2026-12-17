@@ -102,6 +102,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":feature:home"))
     implementation(project(":feature:explore"))
+    implementation(project(":feature:podcasts"))
     implementation(project(":feature:search"))
     implementation(project(":feature:favorites"))
     implementation(project(":feature:player"))

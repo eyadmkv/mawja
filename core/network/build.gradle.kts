@@ -36,6 +36,7 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    api(project(":core:podcast"))
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
