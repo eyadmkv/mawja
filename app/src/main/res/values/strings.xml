@@ -3,5 +3,6 @@
     <string name="app_name">موجة</string>
     <string name="share_station">استمع إلى %1$s على موجة:\n%2$s</string>
     <string name="tab_home">الرئيسية</string>
+    <string name="tab_explore">استكشف</string>
     <string name="tab_favorites">المفضلة</string>
 </resources>

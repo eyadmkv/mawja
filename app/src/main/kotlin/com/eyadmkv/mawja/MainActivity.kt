@@ -69,6 +69,8 @@ import com.eyadmkv.mawja.core.ui.component.MawjaNavigationBar
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.home.HomeScreen
+import com.eyadmkv.mawja.feature.explore.ExploreScreen
+import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
@@ -107,13 +109,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Favorites, Search, Settings, NowPlaying }
+private enum class Screen { Home, Explore, Favorites, Search, Settings, NowPlaying }
 
 /**
  * The tab roots, in the order the bar shows them. The bar appears on these screens and only these:
  * search, settings and now playing are pushed over a tab rather than living inside the bar.
  */
-private val TAB_SCREENS = listOf(Screen.Home, Screen.Favorites)
+private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites)
 
 /** M3's short navigation bar is 64dp tall, before the system navigation inset it adds itself. */
 private val NAV_BAR_HEIGHT = 64.dp
@@ -171,6 +173,10 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
     val bottomBarHeight = if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp
     val navItems = listOf(
         MawjaNavItem(stringResource(R.string.tab_home), com.eyadmkv.mawja.core.ui.R.drawable.ic_home),
+        MawjaNavItem(
+            stringResource(R.string.tab_explore),
+            com.eyadmkv.mawja.core.ui.R.drawable.ic_search_radio,
+        ),
         MawjaNavItem(stringResource(R.string.tab_favorites), com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite),
     )
     val selectTab: (Screen) -> Unit = { next ->
@@ -355,6 +361,32 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                         onPlay = play,
                         onToggleFavorite = toggleFavorite,
                         onBack = { screen = Screen.Home },
+                    )
+                }
+
+                Screen.Explore -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    val exploreViewModel: ExploreViewModel = viewModel(
+                        factory = ExploreViewModel.factory(repository),
+                    )
+                    val exploreState by exploreViewModel.state.collectAsState()
+                    ExploreScreen(
+                        state = exploreState,
+                        favorites = favorites,
+                        playingId = nowPlaying?.id,
+                        onPlay = play,
+                        onToggleFavorite = toggleFavorite,
+                        onGenre = exploreViewModel::selectGenre,
+                        onLanguage = exploreViewModel::selectLanguage,
+                        onCountry = exploreViewModel::selectCountry,
+                        onOrder = exploreViewModel::selectOrder,
+                        onClearFilters = exploreViewModel::clearFilters,
+                        onRetry = exploreViewModel::retry,
+                        onSearch = { screen = Screen.Search },
+                        bottomBarHeight = bottomBarHeight,
                     )
                 }
 
