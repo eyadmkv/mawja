@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,12 +56,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.Country
+import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.CountryFlag
 import com.eyadmkv.mawja.core.ui.component.LiveChip
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.component.StationListItem
+import com.eyadmkv.mawja.core.ui.component.StationTile
 import com.eyadmkv.mawja.core.ui.component.StationWave
 import com.eyadmkv.mawja.core.ui.component.WaveMark
 import com.eyadmkv.mawja.core.ui.component.stationMeta
@@ -84,7 +92,9 @@ fun HomeScreen(
     onToggleFavorite: (Station, Boolean) -> Unit,
     onTogglePlay: () -> Unit,
     onOpenNowPlaying: () -> Unit,
+    layout: LayoutMode,
     onSearch: () -> Unit,
+    onToggleLayout: () -> Unit,
     onFavorites: () -> Unit,
     onSettings: () -> Unit,
     onCountrySelected: (String) -> Unit,
@@ -95,7 +105,7 @@ fun HomeScreen(
     var countrySheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
     val savedMessage = stringResource(R.string.home_saved_to_favorites)
     val removedMessage = stringResource(R.string.home_removed_from_favorites)
     val undoLabel = stringResource(R.string.action_undo)
@@ -111,12 +121,15 @@ fun HomeScreen(
     LaunchedEffect(collapse) { onCollapseChange(collapse) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
+        LazyVerticalGrid(
+            // Switching modes is a layout change, so it moves rather than swapping.
+            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             state = listState,
             contentPadding = PaddingValues(top = APP_BAR_HEIGHT, bottom = 8.dp),
         ) {
             if (playing != null) {
-                item(key = "playing") {
+                item(key = "playing", span = { GridItemSpan(maxLineSpan) }) {
                     PlayingCard(
                         station = playing,
                         playing = isPlaying,
@@ -130,7 +143,7 @@ fun HomeScreen(
                 }
             }
 
-            item(key = "header") {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -165,7 +178,7 @@ fun HomeScreen(
             }
 
             if (state.isLoading) {
-                item(key = "loading") {
+                item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -178,7 +191,7 @@ fun HomeScreen(
             }
 
             if (state.offline) {
-                item(key = "offline") {
+                item(key = "offline", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         text = stringResource(R.string.home_offline),
                         style = MaterialTheme.typography.bodyMedium,
@@ -188,7 +201,23 @@ fun HomeScreen(
                 }
             }
 
-            itemsIndexed(state.stations, key = { _, station -> station.id }) { index, station ->
+            itemsIndexed(
+                items = state.stations,
+                key = { _, station -> station.id },
+                span = { _, _ -> GridItemSpan(1) },
+            ) { index, station ->
+                if (layout == LayoutMode.Grid) {
+                    StationTile(
+                        station = station,
+                        saved = station.id in favorites,
+                        playing = playing?.id == station.id && isPlaying,
+                        levels = levels,
+                        onClick = { onPlay(station) },
+                        onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
+                        modifier = Modifier.padding(4.dp),
+                    )
+                    return@itemsIndexed
+                }
                 StationListItem(
                     station = station,
                     saved = station.id in favorites,
@@ -218,6 +247,8 @@ fun HomeScreen(
             playing = isPlaying,
             levels = levels,
             onSearch = onSearch,
+            layout = layout,
+            onToggleLayout = onToggleLayout,
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
@@ -245,6 +276,8 @@ private fun TopBar(
     playing: Boolean,
     levels: FloatArray,
     onSearch: () -> Unit,
+    layout: LayoutMode,
+    onToggleLayout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -285,6 +318,19 @@ private fun TopBar(
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            IconButton(onClick = onToggleLayout) {
+                // The icon shows the mode you would switch to, not the one you are in.
+                MawjaIcon(
+                    icon = if (layout == LayoutMode.Grid) {
+                        com.eyadmkv.mawja.core.ui.R.drawable.ic_view_list
+                    } else {
+                        com.eyadmkv.mawja.core.ui.R.drawable.ic_view_grid
+                    },
+                    contentDescription = stringResource(
+                        if (layout == LayoutMode.Grid) R.string.home_show_list else R.string.home_show_grid,
+                    ),
                 )
             }
             IconButton(onClick = onSearch) {

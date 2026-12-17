@@ -9,4 +9,6 @@
     <string name="home_search">بحث</string>
     <string name="action_undo">تراجع</string>
     <string name="home_now_playing">يُشغَّل الآن</string>
+    <string name="home_show_grid">اعرض شبكة</string>
+    <string name="home_show_list">اعرض قائمة</string>
 </resources>
