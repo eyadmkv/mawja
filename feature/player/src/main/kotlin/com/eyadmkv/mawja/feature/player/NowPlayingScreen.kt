@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
 import com.eyadmkv.mawja.core.ui.palette.ArtworkPalette
+import com.eyadmkv.mawja.core.ui.palette.ArtworkPaletteRule
 import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
 import com.eyadmkv.mawja.core.ui.theme.LocalMawjaAccent
 import com.eyadmkv.mawja.core.ui.component.LiveChip
@@ -62,12 +64,43 @@ fun NowPlayingScreen(
         onSurface = MaterialTheme.colorScheme.onBackground,
     )
     val palette = rememberArtworkPalette(station.logoUrl, fallbackPalette)
+    // Every colour that changes with the artwork animates on the effects spec together, so the
+    // screen never shows the new ink on the old background.
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val surface by androidx.compose.animation.animateColorAsState(
         targetValue = if (APPLY_ARTWORK_PALETTE) palette.surface else fallbackPalette.surface,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        animationSpec = effects,
         label = "playerSurface",
     )
+    val ink by androidx.compose.animation.animateColorAsState(
+        targetValue = if (APPLY_ARTWORK_PALETTE) palette.onSurface else fallbackPalette.onSurface,
+        animationSpec = effects,
+        label = "playerInk",
+    )
+    val accent by androidx.compose.animation.animateColorAsState(
+        targetValue = if (APPLY_ARTWORK_PALETTE) palette.accent else fallbackPalette.accent,
+        animationSpec = effects,
+        label = "playerAccent",
+    )
 
+    // On a derived surface the screen's own colours come from the palette, because the theme's ink
+    // is meant for a light background and would disappear on a dark one.
+    val playerScheme = if (APPLY_ARTWORK_PALETTE) {
+        MaterialTheme.colorScheme.copy(
+            background = surface,
+            onBackground = ink,
+            onSurface = ink,
+            onSurfaceVariant = ink.copy(alpha = 0.78f),
+            surfaceContainerLow = ArtworkPaletteRule.lighten(palette.surface, 0.06f),
+            surfaceContainerHigh = ArtworkPaletteRule.lighten(palette.surface, 0.10f),
+            surfaceContainerHighest = ArtworkPaletteRule.lighten(palette.surface, 0.14f),
+            primary = accent,
+        )
+    } else {
+        MaterialTheme.colorScheme
+    }
+
+    MaterialTheme(colorScheme = playerScheme) {
     Column(modifier = modifier.fillMaxSize().background(surface)) {
         Row(
             modifier = Modifier
@@ -219,6 +252,7 @@ fun NowPlayingScreen(
             )
         }
     }
+    }
 }
 
 /**
@@ -226,4 +260,4 @@ fun NowPlayingScreen(
  * it is off until someone can look at the result, because turning it on changes this screen to a
  * dark surface derived from the cover, and that is a visual decision, not a code one.
  */
-private const val APPLY_ARTWORK_PALETTE = false
+private const val APPLY_ARTWORK_PALETTE = true

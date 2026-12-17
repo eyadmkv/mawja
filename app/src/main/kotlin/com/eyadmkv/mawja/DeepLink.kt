@@ -31,8 +31,11 @@ object DeepLink {
         else -> null
     }
 
-    /** The link to share for a station, and the words around it are the caller's. */
-    fun linkFor(stationId: String): String = "https://$WEB_HOST/$HOST/$stationId"
+    /**
+     * The link to share for a station. Until [WEB_HOST] is a domain he controls, the custom scheme
+     * is the one that actually opens the app, so that is what goes out.
+     */
+    fun linkFor(stationId: String): String = customSchemeLink(stationId)
 
     fun customSchemeLink(stationId: String): String = "$SCHEME://$HOST/$stationId"
 }
