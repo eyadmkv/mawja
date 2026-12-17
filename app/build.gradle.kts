@@ -74,7 +74,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 runs on release only: shrinking the debug build would make the one we debug
+            // unlike the one that ships.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
