@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [StationEntity::class, CacheMetaEntity::class, FavoriteEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class MawjaDatabase : RoomDatabase() {

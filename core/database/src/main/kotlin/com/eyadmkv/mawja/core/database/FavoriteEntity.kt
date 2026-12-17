@@ -11,4 +11,6 @@ import androidx.room.PrimaryKey
 data class FavoriteEntity(
     @PrimaryKey val stationId: String,
     val savedAt: Long,
+    /** Where the user put it. Saved stations are reorderable, so the order is stored, not derived. */
+    val position: Int = 0,
 )

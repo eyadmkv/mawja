@@ -6,6 +6,7 @@ import com.eyadmkv.mawja.core.database.StationDao
 import com.eyadmkv.mawja.core.database.StationEntity
 import com.eyadmkv.mawja.core.database.toEntity
 import com.eyadmkv.mawja.core.database.toStation
+import com.eyadmkv.mawja.core.model.ArabicText
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.network.StationDirectory
 import com.eyadmkv.mawja.core.network.toStationOrNull
@@ -52,7 +53,12 @@ class StationRepository(
     suspend fun search(query: String, limit: Int = 50, countryCode: String? = null): List<Station> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
-        val local = stationDao.searchLocal(trimmed, limit).map(StationEntity::toStation)
+        // Folded in Kotlin rather than SQL: a name typed with a plain alef has to find a station
+        // published with a hamza, and SQLite's LIKE cannot do that.
+        val local = stationDao.allStations()
+            .filter { ArabicText.matches(it.name, trimmed) }
+            .take(limit)
+            .map(StationEntity::toStation)
         if (local.isNotEmpty()) return local
         return try {
             client.search(trimmed, limit, countryCode).mapNotNull { it.toStationOrNull() }
@@ -63,10 +69,30 @@ class StationRepository(
 
     suspend fun favoriteIds(): Set<String> = stationDao.favoriteIds().toSet()
 
+    /** Saved stations in the order the user put them, newest last. */
+    suspend fun favorites(): List<Station> = stationDao.favorites().mapNotNull { favorite ->
+        stationDao.station(favorite.stationId)?.toStation()
+    }
+
+    /**
+     * Reorder by moving one favourite to [toIndex]. Positions are rewritten from the resulting
+     * order, so a drag cannot leave two rows sharing a position.
+     */
+    suspend fun moveFavorite(stationId: String, toIndex: Int) {
+        val ordered = stationDao.favorites().map { it.stationId }.toMutableList()
+        val from = ordered.indexOf(stationId)
+        if (from < 0) return
+        ordered.removeAt(from)
+        ordered.add(toIndex.coerceIn(0, ordered.size), stationId)
+        ordered.forEachIndexed { index, id -> stationDao.setFavoritePosition(id, index) }
+    }
+
     /** Saving and unsaving, so Undo can call the same path in reverse. */
     suspend fun setFavorite(stationId: String, saved: Boolean) {
         if (saved) {
-            stationDao.saveFavorite(FavoriteEntity(stationId, clock()))
+            // New favourites go to the end of the list rather than jumping to the top.
+            val next = (stationDao.favorites().maxOfOrNull { it.position } ?: -1) + 1
+            stationDao.saveFavorite(FavoriteEntity(stationId, clock(), next))
         } else {
             stationDao.removeFavorite(stationId)
         }

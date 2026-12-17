@@ -43,16 +43,24 @@ private class FakeDao : StationDao {
         this.meta[meta.key] = meta.fetchedAt
     }
 
-    val favorites = mutableSetOf<String>()
+    val favorites = mutableListOf<FavoriteEntity>()
 
-    override suspend fun favoriteIds() = favorites.toList()
+    override suspend fun favoriteIds() = favorites.map { it.stationId }
+
+    override suspend fun favorites() = favorites.sortedWith(compareBy({ it.position }, { it.savedAt }))
+
+    override suspend fun setFavoritePosition(stationId: String, position: Int) {
+        val index = favorites.indexOfFirst { it.stationId == stationId }
+        if (index >= 0) favorites[index] = favorites[index].copy(position = position)
+    }
 
     override suspend fun saveFavorite(favorite: FavoriteEntity) {
-        favorites.add(favorite.stationId)
+        favorites.removeAll { it.stationId == favorite.stationId }
+        favorites.add(favorite)
     }
 
     override suspend fun removeFavorite(stationId: String) {
-        favorites.remove(stationId)
+        favorites.removeAll { it.stationId == stationId }
     }
 }
 
@@ -132,4 +140,51 @@ class StationRepositoryTest {
         val repository = StationRepository(FakeClient(listOf(dto)), dao, clock = { 0L })
         assertEquals(emptyList<Any>(), repository.search("a"))
     }
+}
+
+/** Favourites keep their order and a reorder cannot leave two rows on the same position. */
+class FavoriteOrderTest {
+
+    private fun repository(dao: FakeDao) = StationRepository(
+        client = FakeClient(),
+        stationDao = dao,
+        clock = { 0L },
+    )
+
+    @Test
+    fun newFavouritesGoToTheEnd() = runTest {
+        val dao = FakeDao()
+        dao.stations += station("a", "A")
+        dao.stations += station("b", "B")
+        val repository = repository(dao)
+
+        repository.setFavorite("a", true)
+        repository.setFavorite("b", true)
+
+        assertEquals(listOf("a", "b"), repository.favorites().map { it.id })
+    }
+
+    @Test
+    fun movingAFavouriteRewritesTheOrderWithoutDuplicates() = runTest {
+        val dao = FakeDao()
+        listOf("a", "b", "c").forEach { id -> dao.stations += station(id, id.uppercase()) }
+        val repository = repository(dao)
+        listOf("a", "b", "c").forEach { repository.setFavorite(it, true) }
+
+        repository.moveFavorite("c", 0)
+
+        assertEquals(listOf("c", "a", "b"), repository.favorites().map { it.id })
+        assertEquals(listOf(0, 1, 2), dao.favorites().map { it.position }.sorted())
+    }
+
+    private fun station(id: String, name: String) = StationEntity(
+        id = id,
+        name = name,
+        streamUrl = "https://example/$id",
+        countryCode = "EG",
+        logoUrl = null,
+        clickCount = 0,
+        cachedCountry = "EG",
+        city = null,
+    )
 }
