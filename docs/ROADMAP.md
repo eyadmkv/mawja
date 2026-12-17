@@ -30,6 +30,7 @@ Order follows the owner's decisions, not the original plan. Podcasts moved ahead
 ## Then 1.0
 
 - [ ] UX law audit, every screen, with a before and after for each: Jakob (it works like people's other apps), Hick (one clear thing to do), 60-30-10 (surface, secondary, accent in those proportions), Von Restorff (the signal orange is the only accent), aesthetic-usability (aligned, evenly spaced, consistent), peak-end (the main task ends well), Zeigarnik (progress is visible). Each law gets a verdict and either the change or the reason it already passes. Started on Home on 17 Dec.
+- [ ] Hierarchy tests on every main screen, with before and after: the squint test (blur the screen; the main thing and the main action are what should still stand out, and if anything else does, fix size, accent and space rather than colour), the delete test (list every element and remove the ones the screen would say the same thing without), and a five-second test on Home and the store screens, which needs a real person rather than a render.
 - [ ] Accessibility audit: TalkBack read through every screen, 200% text, contrast checked rather than assumed.
 - [ ] Performance pass: cold start, list scrolling, and the player's memory while a station plays.
 - [ ] A signed build to keep, with the signing key backed up somewhere he can recover it.
