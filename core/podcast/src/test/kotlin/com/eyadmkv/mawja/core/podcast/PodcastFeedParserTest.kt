@@ -221,4 +221,20 @@ class PodcastFeedParserTest {
 
     private fun fixture(name: String): ByteArray =
         javaClass.classLoader!!.getResourceAsStream("feeds/$name")!!.readBytes()
+
+    @Test
+    fun readsTheTranscriptsAPublisherShips() {
+        val parsed = feed("transcripts.rss")
+        val withTranscripts = parsed.episodes.first { it.title.startsWith("سيفار") }
+
+        assertEquals(2, withTranscripts.transcripts.size)
+        assertEquals("https://transcript-files.example.invalid/ep1.srt", withTranscripts.transcripts[0].url)
+        assertEquals("application/x-subrip", withTranscripts.transcripts[0].mimeType)
+        assertEquals("text/plain", withTranscripts.transcripts[1].mimeType)
+        assertEquals("ar", withTranscripts.transcripts[1].language)
+
+        // An episode with no transcript tag is normal, not an error: the player says so plainly.
+        val without = parsed.episodes.first { it.title.startsWith("حلقة") }
+        assertTrue(without.transcripts.isEmpty())
+    }
 }

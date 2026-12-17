@@ -46,6 +46,22 @@ data class PodcastEpisode(
     val imageUrl: String? = null,
     val episodeNumber: Int? = null,
     val seasonNumber: Int? = null,
+    /**
+     * The transcripts the publisher shipped for this episode, from `podcast:transcript`. Usually
+     * more than one: the same transcript as SRT for timings and as plain text for reading. An empty
+     * list is normal and means the episode has no transcript, which the player states plainly.
+     */
+    val transcripts: List<TranscriptRef> = emptyList(),
+)
+
+/**
+ * One transcript file as the feed points at it. [mimeType] is what the publisher declared, which is
+ * sometimes wrong or missing, so the reader sniffs the body as well.
+ */
+data class TranscriptRef(
+    val url: String,
+    val mimeType: String? = null,
+    val language: String? = null,
 )
 
 /** A parsed feed: the show, its episodes newest first, and what the cache needs to revalidate it. */
