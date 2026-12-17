@@ -36,6 +36,7 @@ val hasReleaseSigning = releaseStoreFile != null &&
 android {
     namespace = "com.eyadmkv.mawja"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "com.eyadmkv.mawja"
