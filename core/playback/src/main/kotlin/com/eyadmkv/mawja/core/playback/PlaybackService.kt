@@ -1,8 +1,11 @@
 package com.eyadmkv.mawja.core.playback
 
 import android.content.Intent
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -20,6 +23,11 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaLibraryService.MediaLibrarySession
 
+    /** When playback last stopped being live, or null while it is live. */
+    private var leftLiveEdgeAtMs: Long? = null
+    private var reconnecting = false
+    private var reconnectAttempts = 0
+
     override fun onCreate() {
         super.onCreate()
 
@@ -34,9 +42,13 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        player.addListener(LiveEdgeListener())
+
+        // The session sees the live wrapper, never the raw ExoPlayer, so the notification and the
+        // lock screen present a live stream instead of a 00:00 timeline.
         session = MediaLibraryService.MediaLibrarySession.Builder(
             this,
-            player,
+            LiveRadioPlayer(player),
             LibraryCallback(),
         ).build()
 
@@ -51,6 +63,47 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(
         controllerInfo: MediaSession.ControllerInfo,
     ): MediaLibraryService.MediaLibrarySession = session
+
+    /**
+     * Reconnects at the live edge: a fresh connection starts at the broadcast as it is now,
+     * instead of continuing from whatever was buffered when playback stopped.
+     */
+    private fun reconnectAtLiveEdge() {
+        val item = player.currentMediaItem ?: return
+        reconnecting = true
+        try {
+            player.setMediaItem(item)
+            player.prepare()
+            player.play()
+        } finally {
+            reconnecting = false
+        }
+    }
+
+    private inner class LiveEdgeListener : Player.Listener {
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (reconnecting) return
+            if (!isPlaying) {
+                if (leftLiveEdgeAtMs == null) leftLiveEdgeAtMs = SystemClock.elapsedRealtime()
+                return
+            }
+            val leftAt = leftLiveEdgeAtMs
+            leftLiveEdgeAtMs = null
+            reconnectAttempts = 0
+            if (LiveEdge.isStale(SystemClock.elapsedRealtime(), leftAt)) {
+                reconnectAtLiveEdge()
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            // A dropped stream would otherwise resume from the buffered position, which for live
+            // radio is stale audio. Reconnect a bounded number of times rather than looping.
+            if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
+            reconnectAttempts++
+            reconnectAtLiveEdge()
+        }
+    }
 
     /** Swiping the app away stops playback; there is no sleep timer yet (M4). */
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -70,5 +123,8 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val NOTIFICATION_CHANNEL_ID = "mawja_playback"
+
+        /** Bounded so a dead station cannot turn into an endless reconnect loop. */
+        const val MAX_RECONNECT_ATTEMPTS = 3
     }
 }
