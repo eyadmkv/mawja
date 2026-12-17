@@ -36,6 +36,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -64,6 +67,7 @@ import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
+import com.eyadmkv.mawja.feature.player.SleepTimerSheet
 import com.eyadmkv.mawja.feature.search.SearchScreen
 import com.eyadmkv.mawja.feature.search.SearchViewModel
 import kotlinx.coroutines.launch
@@ -110,6 +114,11 @@ private fun MawjaApp(graph: AppGraph) {
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     var heroCollapse by remember { mutableFloatStateOf(0f) }
+    // The sleep timer: the minute the dial is showing, when it ends, and what is left of it.
+    var sleepMinutes by remember { mutableIntStateOf(30) }
+    var sleepEndsAt by remember { mutableStateOf<Long?>(null) }
+    var sleepRemainingMs by remember { mutableLongStateOf(0L) }
+    var showSleepSheet by remember { mutableStateOf(false) }
     // Movement becomes an instant change when the phone has animations off.
     val motionReduced = rememberMotionReduced()
 
@@ -119,6 +128,30 @@ private fun MawjaApp(graph: AppGraph) {
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
         favoriteStations = repository.favorites()
+    }
+
+    // The last ten seconds fade rather than cut, then the player pauses itself.
+    LaunchedEffect(sleepEndsAt, controller) {
+        val endsAt = sleepEndsAt
+        if (endsAt == null) {
+            sleepRemainingMs = 0L
+            controller?.volume = 1f
+            return@LaunchedEffect
+        }
+        while (true) {
+            val left = endsAt - System.currentTimeMillis()
+            sleepRemainingMs = left.coerceAtLeast(0L)
+            if (left <= 0L) {
+                controller?.pause()
+                controller?.volume = 1f
+                sleepEndsAt = null
+                break
+            }
+            if (left <= SLEEP_FADE_MS) {
+                controller?.volume = left.toFloat() / SLEEP_FADE_MS
+            }
+            kotlinx.coroutines.delay(200)
+        }
     }
 
     DisposableEffect(controller) {
@@ -270,11 +303,14 @@ private fun MawjaApp(graph: AppGraph) {
                 ) {
                     SettingsScreen(
                         countryCode = countryCode.collectAsState(initial = com.eyadmkv.mawja.core.model.Countries.default.code).value,
+                        sleepTimerValue = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs)
+                        else stringResource(com.eyadmkv.mawja.feature.settings.R.string.settings_sleep_timer_off),
                         countryLabel = homeState.countryLabel,
                         favoritesCount = favoriteStations.size,
                         versionName = BuildConfig.VERSION_NAME,
                         onCountrySelected = homeViewModel::selectCountry,
                         onFavorites = { screen = Screen.Favorites },
+                        onSleepTimer = { showSleepSheet = true },
                         onBack = { screen = Screen.Home },
                     )
                 }
@@ -319,7 +355,9 @@ private fun MawjaApp(graph: AppGraph) {
                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
             ) {
                 MawjaPlayerBar(
-                    state = playerState,
+                    state = playerState.copy(
+                        sleepRemaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
+                    ),
                     levels = levels,
                     onToggle = togglePlay,
                     onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
@@ -333,6 +371,22 @@ private fun MawjaApp(graph: AppGraph) {
             }
         }
     }
+    if (showSleepSheet) {
+        SleepTimerSheet(
+            minutes = sleepMinutes,
+            onMinutesChange = { sleepMinutes = it },
+            remaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
+            onStart = {
+                sleepEndsAt = System.currentTimeMillis() + sleepMinutes * 60_000L
+                showSleepSheet = false
+            },
+            onStop = {
+                sleepEndsAt = null
+                showSleepSheet = false
+            },
+            onDismiss = { showSleepSheet = false },
+        )
+    }
 }
 
 /** The same move the repository makes, applied to the list on screen so the row does not jump back. */
@@ -344,6 +398,13 @@ private fun moved(stations: List<Station>, id: String, toIndex: Int): List<Stati
     return list
 }
 
+/** Minutes and seconds, Western digits, the way the app writes every number. */
+private fun formatRemaining(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
+}
+
+private const val SLEEP_FADE_MS = 10_000L
 private const val TRANSITION_MS = 260
 private const val PLAYING_ART_KEY = "playingArt"
 

@@ -26,6 +26,8 @@ data class PlayerBarState(
     val station: Station? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,
+    /** The sleep timer's remaining time, when one is running. */
+    val sleepRemaining: String? = null,
 )
 
 /**
@@ -71,16 +73,26 @@ fun MawjaPlayerBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            StationWave(
-                levels = levels,
-                playing = state.playing && !state.buffering,
-                modifier = Modifier
-                    .padding(top = 3.dp)
-                    .width(84.dp)
-                    .height(14.dp),
-                barWidth = 2.dp,
-                gap = 2.dp,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StationWave(
+                    levels = levels,
+                    playing = state.playing && !state.buffering,
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .width(84.dp)
+                        .height(14.dp),
+                    barWidth = 2.dp,
+                    gap = 2.dp,
+                )
+                if (state.sleepRemaining != null) {
+                    Text(
+                        text = state.sleepRemaining,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
         }
         PlayPauseButton(
             playing = state.playing,
