@@ -35,4 +35,4 @@ Theme, dynamic color, AMOLED, language, country, data saver, resume on headphone
 | Error | message and Retry |
 
 ## Menus
-Station card overflow: Play, Add to favorites, Share, Station info, Report.
+Station card overflow: Share. The card itself carries play and the star, and there is no Report.

@@ -101,8 +101,8 @@ HEAD = '''<!DOCTYPE html>
 BAR_AND_NAV = '%s\n%s' % (bar('الدحيح', 'art/show0.jpg', True), navbar(TABS_EXPLORE, 'explore'))
 CLOSE = '\n</div></body></html>'
 
-# The sheet a long press opens. Play, favourite and share are the three actions the app can already
-# perform; report is a quiet row because the app has no report glyph yet.
+# The sheet a long press opens. Play, favourite and share, and nothing else: the owner asked for
+# report to come out, so the sheet ends on share with no divider under it.
 SHEET = '''
   <div class="scrim"></div>
   <div class="sheet">
@@ -117,8 +117,6 @@ SHEET = '''
     <div class="action"><div class="ic">%s</div>تشغيل</div>
     <div class="action"><div class="ic">%s</div>أضف إلى المفضلة</div>
     <div class="action"><div class="ic">%s</div>مشاركة</div>
-    <div class="divider"></div>
-    <div class="action quiet">إبلاغ عن المحطة</div>
   </div>''' % (ICONS['play'], ICONS['heart'], ICONS['share'])
 
 

@@ -119,7 +119,8 @@ When system animations are off, replace movement with an instant change or a fad
 Check each API’s opt-in status when adding it.
 
 ## Sheets
-- Station actions: favorite, share, set alarm, station website, report.
+- Station actions: play, favorite, share. No report: the owner does not want one, so there is no
+  row for it and no glyph for it.
 - Sleep timer: 15, 30, 45, 60 min, custom.
 - Country and filter pickers: search field, opens expanded.
 - Rules: one sheet at a time; dismiss by drag, scrim or back; respect navigation bar insets.
