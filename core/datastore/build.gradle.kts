@@ -36,6 +36,7 @@ kotlin {
 dependencies {
     api(project(":core:model"))
     api(project(":core:podcast"))
+    api(project(":core:data"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)

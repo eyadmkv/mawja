@@ -19,6 +19,23 @@ interface HttpSource {
     fun get(url: String): ByteArray
 }
 
+/**
+ * A download that reports its progress as it goes.
+ *
+ * Separate from [HttpSource] on purpose: an episode is megabytes, so it is streamed to disk with
+ * progress and a cancel, not read into a byte array the way a feed is.
+ */
+interface DownloadSource {
+    /**
+     * Streams [url] into [target] through [onProgress], which is called with the bytes written and
+     * the total when the server declares one.
+     *
+     * Implementations must leave nothing behind on failure: the caller owns the final file name, so
+     * a download that dies half way must not look finished.
+     */
+    fun download(url: String, target: java.io.File, onProgress: (written: Long, total: Long) -> Unit)
+}
+
 /** A failed request, carrying the status when there was one. */
 class HttpFailure(val status: Int, message: String = "HTTP $status") : IOException(message)
 
