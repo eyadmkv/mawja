@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>مدد مكسورة</title>
+    <item>
+      <title>غير متاح</title>
+      <itunes:duration>N/A</itunes:duration>
+      <enclosure url="https://example.test/a.mp3"/>
+    </item>
+    <item>
+      <title>أجزاء كثيرة</title>
+      <itunes:duration>1:2:3:4</itunes:duration>
+      <enclosure url="https://example.test/b.mp3"/>
+    </item>
+  </channel>
+</rss>

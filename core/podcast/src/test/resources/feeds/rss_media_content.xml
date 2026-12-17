@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>محتوى وسائط</title>
+    <item>
+      <title>صوت بلا غلاف</title>
+      <media:content url="https://example.test/media.mp3" type="audio/mpeg" duration="1830"/>
+    </item>
+    <item>
+      <title>فيديو فقط</title>
+      <media:content url="https://example.test/media.mp4" type="video/mp4"/>
+    </item>
+  </channel>
+</rss>

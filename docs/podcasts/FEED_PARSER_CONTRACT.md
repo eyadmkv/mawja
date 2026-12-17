@@ -26,7 +26,8 @@ FeedParser.parse(stream: InputStream, source: FeedSource) : FeedResult
 | Limit | Value | Why |
 |---|---|---|
 | Max downloaded bytes | 10 MB | The 13.1 MB feed is over it; abort with `FeedTooLarge` rather than eat the data |
-| Max items kept | 500 newest | Nobody scrolls to episode 1,400, and each item costs memory |
+| Max items kept | 500 newest | Nobody scrolls to episode 1,400, and each item costs memory. Newest by date, not first in the file: a feed that appends to the end would otherwise keep the oldest 500 |
+| Max characters per element | 32,768 | One 20 KB show note times a thousand items is how a parser runs a phone out of memory |
 | Max description characters | 2,000 | Publishers ship 20 KB show notes; we render text, not articles |
 | Max item title characters | 300 | A title that long is a paragraph, not a title |
 | Read timeout | 15 s connect, 30 s total | The slowest feed measured took 1.94 s; beyond 30 s the host is broken |
@@ -112,7 +113,9 @@ Each field is resolved top-down. The first rung that yields a non-blank value wi
 
 **Episode date**
 1. `<pubDate>` as RFC 822 → 2. `<pubDate>` as ISO 8601 (some feeds cheat) → 3. `<dc:date>`
-→ 4. `<itunes:...>` absent, so null. A null date sorts last and renders without a date; it is not
+→ 4. `<itunes:...>` absent, so null. **The weekday is dropped and the date retried when the two
+contradict each other**, because publishers get the weekday wrong and `java.time` refuses the whole
+date when they do, which would throw away a perfectly good date. A null date sorts last and renders without a date; it is not
    an error. **A date more than 24 h in the future is clamped to `fetchedAt`** rather than trusted,
    because a wrong clock on a publisher's server must not put an episode above the newest one for
    a month.
@@ -208,7 +211,28 @@ rest are deliberate damage, marked as such.
 | `html_error_page.xml` | a 404 HTML page | `NotAFeed`, no exception |
 | `truncated.xml` | feed cut mid-item | `Malformed` with the items before the cut |
 | `windows1256.xml` | Arabic bytes, no declaration, `windows-1256` in the declaration | correct Arabic text, not mojibake |
-| `huge_feed.xml` | 800 generated items | 500 kept, newest first |
+| `huge_feed.xml` | 800 generated items, generated in the test | 500 kept, newest first |
+| `rss_no_title.xml` | item with no title | title is "حلقة", never blank |
+| `rss_bad_duration.xml` | `N/A` and `1:2:3:4` | both durations null |
+| `rss_media_content.xml` | `media:content` audio with a duration, and a video-only item | 1 episode, 1830 s, the video dropped |
+| `rss_channel_image.xml` | `<image><url>` and no `itunes:image` | show image from the channel |
+| `rss_episode_numbers.xml` | `itunes:episode`, `itunes:season` | 272 and 4 |
+| `rss_bad_ampersand.xml` | a raw `&` in the second item | `Malformed`, first item kept |
+| `rss_opml.xml` | an OPML file | `NotAFeed` |
+| `rss_empty_enclosure.xml` | `url=""` | `EmptyFeed` |
+| `rss_same_audio_two_guids.xml` | two guids, one audio file | 2 episodes: identity is the guid, not the URL |
+
+## The directory's failures
+
+Apple fails differently from a feed and the app answers differently, so the client returns a value
+too rather than throwing:
+
+| Result | Cause | What the app does |
+|---|---|---|
+| `Ok(list)` | it answered | show the list, including an empty one |
+| `Failed(THROTTLED)` | 403 or 429 | back off, keep the cached screen, do not retry in a loop |
+| `Failed(UNAVAILABLE)` | network or host failure | offline banner if the device is offline, else retry |
+| `Failed(BAD_RESPONSE)` | HTML instead of JSON, empty body, unexpected shape | retry, and treat it as Apple's bad day rather than the user's |
 
 ## What this contract deliberately does not do
 

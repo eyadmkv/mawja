@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>علامة و</title>
+    <item>
+      <title>سليمة</title>
+      <enclosure url="https://example.test/ok.mp3"/>
+    </item>
+    <item>
+      <title>مكسورة & غير مهربة</title>
+      <enclosure url="https://example.test/broken.mp3"/>
+    </item>
+  </channel>
+</rss>
