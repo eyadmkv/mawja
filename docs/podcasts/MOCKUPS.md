@@ -11,17 +11,21 @@ shows and is not committed). The fonts come from the repo's own resources.
 
 ## The bottom bar, which is now part of this milestone
 
-Podcasts is the fourth tab, so M5 builds the bar. `docs/SCREENS.md` already specifies it:
-`ShortNavigationBar`, a rail on wide screens. Four items, in order:
+Podcasts joins the bar, so M5 builds the bar. `docs/SCREENS.md` already specifies it:
+`ShortNavigationBar`, a rail on wide screens. Three items ship, in order:
 
 | Tab | Icon | Note |
 |---|---|---|
 | الرئيسية | `ic_home` | Today's Home, unchanged |
-| استكشف | `ic_search_radio` | The Explore screen the roadmap already had |
 | المفضلة | `ic_favorite` | Today's Favourites screen, promoted from a pushed screen to a tab |
 | بودكاست | `ic_mic` | New |
 
-All four glyphs already exist in `core/ui/res/drawable`, so the bar needs no new artwork. The bar is
+Explore is not one of them yet. A tab labelled Explore that opens search is a tab that lies about
+itself, so Explore arrives as a fourth tab in the same commit as its real screen (chips for genre,
+language and country, popularity sort, long-press on a station for its sheet). The bar takes a
+fourth item without a rewrite: the items are one list.
+
+All three glyphs already exist in `core/ui/res/drawable`, so the bar needs no new artwork. The bar is
 64dp, `surfaceContainer`, with a 56x30 pill in `primaryContainer` behind the selected icon, labels
 at `labelMedium`, and the selected label in `primary`.
 

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.Country
@@ -100,6 +101,8 @@ fun HomeScreen(
     onCollapseChange: (Float) -> Unit,
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
+    /** Room for the bottom bar, so the last station is never trapped underneath it. */
+    bottomBarHeight: Dp = 0.dp,
 ) {
     var countrySheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -123,7 +126,7 @@ fun HomeScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             state = listState,
-            contentPadding = PaddingValues(top = APP_BAR_HEIGHT, bottom = 8.dp),
+            contentPadding = PaddingValues(top = APP_BAR_HEIGHT, bottom = 8.dp + bottomBarHeight),
         ) {
             if (playing != null) {
                 item(key = "playing", span = { GridItemSpan(maxLineSpan) }) {

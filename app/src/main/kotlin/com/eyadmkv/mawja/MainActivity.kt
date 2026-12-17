@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,7 +26,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,6 +64,8 @@ import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
+import com.eyadmkv.mawja.core.ui.component.MawjaNavItem
+import com.eyadmkv.mawja.core.ui.component.MawjaNavigationBar
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.home.HomeScreen
@@ -101,7 +107,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Search, Favorites, Settings, NowPlaying }
+private enum class Screen { Home, Favorites, Search, Settings, NowPlaying }
+
+/**
+ * The tab roots, in the order the bar shows them. The bar appears on these screens and only these:
+ * search, settings and now playing are pushed over a tab rather than living inside the bar.
+ */
+private val TAB_SCREENS = listOf(Screen.Home, Screen.Favorites)
+
+/** M3's short navigation bar is 64dp tall, before the system navigation inset it adds itself. */
+private val NAV_BAR_HEIGHT = 64.dp
 
 /**
  * The app's transitions (M3): the artwork is one shared element across the playing card, the
@@ -132,6 +147,8 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
     }
 
     var screen by remember { mutableStateOf(Screen.Home) }
+    // The tab under whatever is pushed on top of it, so back returns where the user came from.
+    var tab by remember { mutableStateOf(Screen.Home) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var favoriteStations by remember { mutableStateOf<List<Station>>(emptyList()) }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
@@ -147,6 +164,22 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
 
     val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
+
+    val showBar = screen in TAB_SCREENS
+    val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // Room for the bar where it shows, so the last row of a list is never trapped under it.
+    val bottomBarHeight = if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp
+    val navItems = listOf(
+        MawjaNavItem(stringResource(R.string.tab_home), com.eyadmkv.mawja.core.ui.R.drawable.ic_home),
+        MawjaNavItem(stringResource(R.string.tab_favorites), com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite),
+    )
+    val selectTab: (Screen) -> Unit = { next ->
+        tab = next
+        screen = next
+    }
+
+    // A pushed screen goes back to its tab. A tab root has no handler, so the system leaves the app.
+    BackHandler(enabled = !showBar) { screen = tab }
 
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
@@ -295,11 +328,12 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                     layout = layout,
                     onSearch = { screen = Screen.Search },
                     onToggleLayout = toggleLayout,
-                    onFavorites = { screen = Screen.Favorites },
+                    onFavorites = { selectTab(Screen.Favorites) },
                     onSettings = { screen = Screen.Settings },
                     onCountrySelected = homeViewModel::selectCountry,
                     onCollapseChange = { heroCollapse = it },
                     artworkModifier = cardArt,
+                    bottomBarHeight = bottomBarHeight,
                 )
 
                 Screen.Search -> Column(
@@ -341,7 +375,9 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                             }
                         },
                         onRemove = { station -> toggleFavorite(station, false) },
-                        onBack = { screen = Screen.Home },
+                        onBack = { selectTab(Screen.Home) },
+                        showBack = false,
+                        bottomBarHeight = bottomBarHeight,
                     )
                 }
 
@@ -358,7 +394,7 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                         favoritesCount = favoriteStations.size,
                         versionName = BuildConfig.VERSION_NAME,
                         onCountrySelected = homeViewModel::selectCountry,
-                        onFavorites = { screen = Screen.Favorites },
+                        onFavorites = { selectTab(Screen.Favorites) },
                         onSleepTimer = { showSleepSheet = true },
                         onBack = { screen = Screen.Home },
                     )
@@ -390,6 +426,11 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                 }
             }
 
+            Column(
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = target != Screen.NowPlaying && playerState.station != null,
                 enter = if (motionReduced) {
@@ -403,7 +444,6 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                 } else {
                     androidx.compose.animation.slideOutVertically(tween(160)) { it / 2 } + fadeOut(tween(160))
                 },
-                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
             ) {
                 MawjaPlayerBar(
                     state = playerState.copy(
@@ -417,8 +457,19 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                     appear = if (target == Screen.Home) heroCollapse else 1f,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding(),
+                        // The bar carries the system inset itself, so the player bar only needs
+                        // that padding when the bar is not there.
+                        .then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
                 )
+            }
+
+            if (showBar) {
+                MawjaNavigationBar(
+                    items = navItems,
+                    selectedIndex = TAB_SCREENS.indexOf(tab).coerceAtLeast(0),
+                    onSelect = { index -> selectTab(TAB_SCREENS[index]) },
+                )
+            }
             }
             }
             }
