@@ -172,11 +172,13 @@ private fun Section(title: String, content: @Composable () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.small),
         )
+        // One container per group: related settings read as one thing rather than a stack of cards.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MawjaSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(MawjaSpacing.xSmall),
+                .padding(horizontal = MawjaSpacing.large)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             content()
         }
@@ -194,8 +196,6 @@ private fun SettingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -209,7 +209,7 @@ private fun SettingRow(
             if (!subtitle.isNullOrEmpty()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -219,7 +219,7 @@ private fun SettingRow(
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
             modifier = Modifier.padding(start = MawjaSpacing.medium),
