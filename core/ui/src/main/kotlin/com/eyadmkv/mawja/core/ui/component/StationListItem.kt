@@ -1,7 +1,8 @@
 package com.eyadmkv.mawja.core.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -36,6 +37,7 @@ import com.eyadmkv.mawja.core.model.Station
  * The playing station is not marked here. It is the card at the top of the same surface, so a
  * second highlight in the list would be a second answer to the same question.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StationListItem(
     station: Station,
@@ -45,13 +47,15 @@ fun StationListItem(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A long press opens the station sheet where a screen has one; Home and Search pass nothing. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 8.dp, end = 4.dp)
             .height(70.dp),
         verticalAlignment = Alignment.CenterVertically,

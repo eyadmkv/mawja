@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_title">استكشف</string>
+    <string name="explore_search">بحث</string>
+    <string name="explore_genre">النوع</string>
+    <string name="explore_language">اللغة</string>
+    <string name="explore_country">البلد</string>
+    <string name="explore_all">الكل</string>
+    <string name="explore_stations">المحطات</string>
+    <string name="explore_sort_popular">الأكثر استماعًا</string>
+    <string name="explore_sort_voted">الأعلى تقييمًا</string>
+    <string name="explore_sort_name">أبجديًا</string>
+    <string name="explore_empty">لا توجد محطات بهذه التصفية.</string>
+    <string name="explore_empty_body">جرّب نوعًا أو بلدًا آخر.</string>
+    <string name="explore_clear">امسح التصفية</string>
+    <string name="explore_offline">تعذّر الوصول إلى دليل المحطات.</string>
+    <string name="explore_offline_body">تحقّق من الاتصال ثم حاول مرة أخرى.</string>
+    <string name="explore_retry">إعادة المحاولة</string>
+    <string name="station_play">تشغيل</string>
+    <string name="station_add_favorite">أضف إلى المفضلة</string>
+    <string name="station_remove_favorite">إزالة من المفضلة</string>
+    <string name="genre_quran">قرآن</string>
+    <string name="genre_islamic">إسلامي</string>
+    <string name="genre_pop">بوب</string>
+    <string name="genre_news">أخبار</string>
+    <string name="genre_classical">كلاسيك</string>
+    <string name="genre_tarab">طرب</string>
+    <string name="genre_sport">رياضة</string>
+    <string name="genre_comedy">كوميديا</string>
+    <string name="genre_talk">حديث</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">الإنجليزية</string>
+    <string name="language_french">الفرنسية</string>
+</resources>
