@@ -2,6 +2,7 @@ import math
 
 # The app's own icon geometry, copied path for path from core/ui/src/main/res/drawable.
 STAR_PATH = 'm 12 2 3 6.5 7 1 -5 5 1.5 7.5 -6.5 -3.5 -6.5 3.5 1.5 -7.5 L 2 9.5 l 7 -1 z'
+MOON_PATH = 'M13.9 3.2a9.1 9.1 0 1 0 6.6 15.4 7.4 7.4 0 0 1-6.6-15.4z'
 
 
 def star(filled, colour):
@@ -25,13 +26,10 @@ def skip(seconds, clockwise):
     circ = 2 * math.pi * r
     gap_deg = 96.0
     dash = circ * (360 - gap_deg) / 360
-    # dasharray starts at 3 o'clock and runs clockwise; rotate so the gap sits at the top
     rotate = -(90 + gap_deg / 2)
-    # arrowhead at the end of the arc, pointing along the sweep
     end_deg = -90 - gap_deg / 2 if not clockwise else -90 + gap_deg / 2
     a = math.radians(end_deg)
     px, py = cx + r * math.cos(a), cy + r * math.sin(a)
-    # tangent: clockwise = (+sin, -cos) in screen coords
     tx, ty = (math.sin(a), -math.cos(a)) if clockwise else (-math.sin(a), math.cos(a))
     nx, ny = -ty, tx
     tip = (px + 3.4 * tx, py + 3.4 * ty)
@@ -56,6 +54,11 @@ ICONS = {
     'pause_big': '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3" width="5" height="18" rx="1.5"/><rect x="14.5" y="3" width="5" height="18" rx="1.5"/></svg>',
     'share': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="18.5" cy="4.5" r="2.5"/><circle cx="18.5" cy="19.5" r="2.5"/><path d="m 7.5 10.5 8.5 -4.5"/><path d="m 7.5 13.5 8.5 4.5"/></svg>',
     'check': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
+    'moon': '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="%s"/></svg>' % MOON_PATH,
+    'home': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M9.5 20.5v-6h5v6"/></svg>',
+    'explore': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m 15.5 15.5 5.5 5.5"/></svg>',
+    'heart': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M 12 21 3.5 12.5 C -1 6 6.5 1 12 7 17.5 1 25 6 20.5 12.5 z"/></svg>',
+    'mic': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M 5 11 v 1.5 a 7 7 0 0 0 14 0 v -1.5"/><path d="M 12 19.5 v 3"/><path d="M 8.5 22.5 h 7"/></svg>',
     'replay15': skip(15, clockwise=False),
     'forward30': skip(30, clockwise=True),
     'status': '''<div class="icons">
@@ -68,9 +71,29 @@ ICONS = {
 SAVED = '#5E5791'
 UNSAVED = '#47464F'
 
+# The bottom bar: Home, Explore, Favourites, Podcasts. All four glyphs already exist in the app's
+# icon set, so the bar needs no new artwork.
+TABS = [
+    ('الرئيسية', 'home', False),
+    ('استكشف', 'explore', False),
+    ('المفضلة', 'heart', False),
+    ('بودكاست', 'mic', True),
+]
+
 
 def statusbar():
     return '<div class="statusbar">%s<div>9:41</div></div>' % ICONS['status']
+
+
+def navbar():
+    items = []
+    for label, icon, selected in TABS:
+        items.append('''
+      <div class="navitem">
+        <div class="navpill%s">%s</div>
+        <div class="navlabel%s">%s</div>
+      </div>''' % (' on' if selected else '', ICONS[icon], ' on' if selected else '', label))
+    return '\n  <div class="nav">%s\n  </div>' % ''.join(items)
 
 
 def wave(n=18):
@@ -103,7 +126,6 @@ SHOWS = [
     ('ألف ليلة وليلة', 'Sowt Media | صوت', 'art/show6.jpg', False),
     ('دوباميكافين', 'DUPAMICAFFEINE', 'art/show4.jpg', False),
     ('نور - السيرة النبوية', 'Mustafa Hosny', 'art/noorelsiraelna.jpg', False),
-    ('Men Only للرجال فقط', 'طارق سكيك، منذر الهريني', 'art/show5.jpg', False),
 ]
 
 
@@ -126,7 +148,6 @@ screen1 = '''<!DOCTYPE html>
   %s
 
   <div class="header">
-    <div class="icon-btn">%s</div>
     <div class="title">بودكاست</div>
     <div class="spacer"></div>
   </div>
@@ -149,8 +170,10 @@ screen1 = '''<!DOCTYPE html>
   <div class="list">%s
   </div>
 %s
-</div></body></html>''' % (statusbar(), ICONS['back'], ICONS['search'], ICONS['chevron'],
-                            ''.join(row(*s) for s in SHOWS), bar('الدحيح', 'art/show0.jpg', True))
+%s
+</div></body></html>''' % (statusbar(), ICONS['search'], ICONS['chevron'],
+                            ''.join(row(*s) for s in SHOWS), bar('الدحيح', 'art/show0.jpg', True),
+                            navbar())
 
 EPISODES = [
     ('لماذا تخلّى علماء الإسلام عن عروبتهم', '5 أبريل · 2:13:05', 'eq'),
@@ -158,8 +181,6 @@ EPISODES = [
     ('كيف نجعل القرآن أسلوب حياة', '18 فبراير · 2:09:59', 'play'),
     ('اعرف كيف تخسر وزنك ومتى تكمم', '15 فبراير · 2:44:29', 'play'),
     ('التاريخ الظالم لبدو مصر', '8 فبراير · 1:56:58', 'play'),
-    ('نهاية العالم الذي نعرفه', '1 فبراير · 2:21:57', 'play'),
-    ('سياسي صعيدي في الغرب', '4 يناير · 2:31:21', 'play'),
 ]
 
 
@@ -212,9 +233,11 @@ screen2 = '''<!DOCTYPE html>
   <div class="eps">%s
   </div>
 %s
+%s
 </div></body></html>''' % (statusbar(), ICONS['back'], ICONS['share'], ICONS['check'],
                             ICONS['chevron'], ''.join(ep_row(*e) for e in EPISODES),
-                            bar('لماذا تخلّى علماء الإسلام عن عروبتهم', 'art/finjan.jpg', True))
+                            bar('لماذا تخلّى علماء الإسلام عن عروبتهم', 'art/finjan.jpg', True),
+                            navbar())
 
 # The seek state is one consistent story: 42:10 played of a 2:13:05 episode (7985 s), so 1:30:55
 # remains and the handle sits at 31.7% of the track, measured from the start, which in RTL is the
@@ -222,6 +245,8 @@ screen2 = '''<!DOCTYPE html>
 ELAPSED = '42:10'
 REMAINING = '-1:30:55'
 PROGRESS = 31.7
+# The sleep timer is running, so its control shows the time left instead of the moon.
+SLEEP_LEFT = '29:14'
 
 screen3 = '''<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Mawja episode</title></head>
@@ -253,12 +278,13 @@ screen3 = '''<!DOCTYPE html>
 
   <div class="secondary">
     <div class="speed"><span dir="ltr">1.25×</span></div>
+    <div class="sleep on"><span dir="ltr">%s</span></div>
     <div class="round" style="color:#5E5791">%s</div>
     <div class="round">%s</div>
   </div>
 </div></body></html>''' % (statusbar(), ICONS['chevron'], ICONS['share'], PROGRESS, PROGRESS,
                             ELAPSED, REMAINING, ICONS['replay15'], ICONS['pause_big'],
-                            ICONS['forward30'], star(True, SAVED), ICONS['share'])
+                            ICONS['forward30'], SLEEP_LEFT, star(True, SAVED), ICONS['share'])
 
 open('./screen1.html', 'w').write(screen1)
 open('./screen2.html', 'w').write(screen2)

@@ -123,8 +123,23 @@ body {
 .eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
 .eq span { width: 3px; border-radius: 1.5px; background: var(--primary); }
 
-/* player bar */
-.bar-wrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; }
+/* bottom bar: Home, Explore, Favourites, Podcasts (ShortNavigationBar, 64dp) */
+.nav {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: 64px; background: var(--surface-container);
+  display: flex; align-items: center;
+}
+.navitem { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.navpill {
+  width: 56px; height: 30px; border-radius: 15px;
+  display: grid; place-items: center; color: var(--on-surface-variant);
+}
+.navpill.on { background: var(--primary-container); color: var(--on-primary-container); }
+.navlabel { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--on-surface-variant); }
+.navlabel.on { color: var(--primary); font-weight: 600; }
+
+/* player bar, docked above the bottom bar */
+.bar-wrap { position: absolute; left: 0; right: 0; bottom: 64px; padding: 8px; }
 .bar { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 28px; background: var(--surface-highest); }
 .bar .art { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none; }
 .bar .texts { flex: 1; min-width: 0; }
@@ -154,4 +169,6 @@ body {
 
 .secondary { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 24px; }
 .speed { height: 40px; padding: 0 18px; border-radius: 8px; background: var(--surface-high); display: flex; align-items: center; font-size: 14px; font-weight: 600; }
+.sleep { height: 40px; min-width: 64px; padding: 0 14px; border-radius: 8px; background: var(--surface-high); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.sleep.on { background: var(--primary-container); color: var(--on-primary-container); }
 .round { width: 48px; height: 48px; display: grid; place-items: center; color: var(--on-surface-variant); }
