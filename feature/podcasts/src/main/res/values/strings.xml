@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="podcasts_title">بودكاست</string>
+    <string name="podcasts_search_placeholder">ابحث عن بودكاست</string>
+    <string name="podcasts_chart">الأكثر استماعًا</string>
+    <string name="podcasts_chart_in">الأكثر استماعًا في %1$s</string>
+    <string name="podcasts_results">نتائج البحث</string>
+    <string name="podcasts_empty">لا توجد بودكاست بهذا الاسم.</string>
+    <string name="podcasts_empty_body">جرّب كلمة أخرى، أو تصفّح نوعًا.</string>
+    <string name="podcasts_clear">امسح البحث</string>
+    <string name="podcasts_offline">تعذّر الوصول إلى دليل البودكاست.</string>
+    <string name="podcasts_offline_body">تحقّق من الاتصال ثم حاول مرة أخرى.</string>
+    <string name="podcasts_throttled">الدليل مشغول الآن.</string>
+    <string name="podcasts_throttled_body">انتظر قليلًا ثم حاول مرة أخرى.</string>
+    <string name="podcasts_failed">وصل رد غير مفهوم من الدليل.</string>
+    <string name="podcasts_failed_body">حاول مرة أخرى بعد قليل.</string>
+    <string name="podcasts_retry">إعادة المحاولة</string>
+    <string name="podcasts_subscribe">أضف إلى المتابعة</string>
+    <string name="podcasts_unsubscribe">إزالة من المتابعة</string>
+    <string name="genre_education">تعليم</string>
+    <string name="genre_comedy">كوميديا</string>
+    <string name="genre_news">أخبار</string>
+    <string name="genre_society">مجتمع</string>
+    <string name="genre_arts">فنون</string>
+    <string name="genre_business">أعمال</string>
+</resources>

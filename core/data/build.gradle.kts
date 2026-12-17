@@ -35,6 +35,7 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    api(project(":core:podcast"))
     api(project(":core:network"))
     api(project(":core:database"))
     implementation(libs.kotlinx.coroutines.android)
