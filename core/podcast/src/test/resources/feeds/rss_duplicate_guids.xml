@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>مكرر</title>
+    <item>
+      <title>الأول</title>
+      <guid isPermaLink="false">ep-1</guid>
+      <enclosure url="https://example.test/dup.mp3" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>الأول مرة أخرى</title>
+      <guid isPermaLink="false">ep-1</guid>
+      <enclosure url="https://example.test/dup.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

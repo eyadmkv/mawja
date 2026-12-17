@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>أتوم</title>
+  <entry>
+    <id>urn:uuid:1</id>
+    <title>حلقة أتوم</title>
+    <published>2026-11-20T10:00:00Z</published>
+    <summary>ملخص</summary>
+    <link rel="enclosure" type="audio/mpeg" href="https://example.test/atom.mp3" length="1234"/>
+  </entry>
+</feed>

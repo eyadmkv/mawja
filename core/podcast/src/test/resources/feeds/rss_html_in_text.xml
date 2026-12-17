@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title><![CDATA[فنجان &amp; قهوة]]></title>
+    <itunes:summary><![CDATA[<p>كل يوم أحد&nbsp;نأخذ رشفة.</p><p><br></p>]]></itunes:summary>
+    <item>
+      <title><![CDATA[حلقة <b>مهمة</b> &amp; مختلفة]]></title>
+      <description><![CDATA[<p>نص&nbsp;عربي</p><script>alert(1)</script><p>سطر آخر</p>]]></description>
+      <enclosure url="https://example.test/html.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>
