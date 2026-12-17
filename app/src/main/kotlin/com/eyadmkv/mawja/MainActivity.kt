@@ -59,6 +59,7 @@ import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
+import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
 import com.eyadmkv.mawja.feature.search.SearchScreen
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Search, Favorites, NowPlaying }
+private enum class Screen { Home, Search, Favorites, Settings, NowPlaying }
 
 /**
  * The app's transitions (M3): the artwork is one shared element across the playing card, the
@@ -207,6 +208,7 @@ private fun MawjaApp(graph: AppGraph) {
                     onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     onSearch = { screen = Screen.Search },
                     onFavorites = { screen = Screen.Favorites },
+                    onSettings = { screen = Screen.Settings },
                     onCountrySelected = homeViewModel::selectCountry,
                     onCollapseChange = { heroCollapse = it },
                     artworkModifier = cardArt,
@@ -248,6 +250,22 @@ private fun MawjaApp(graph: AppGraph) {
                             }
                         },
                         onRemove = { station -> toggleFavorite(station, false) },
+                        onBack = { screen = Screen.Home },
+                    )
+                }
+
+                Screen.Settings -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    SettingsScreen(
+                        countryCode = countryCode.collectAsState(initial = com.eyadmkv.mawja.core.model.Countries.default.code).value,
+                        countryLabel = homeState.countryLabel,
+                        favoritesCount = favoriteStations.size,
+                        versionName = BuildConfig.VERSION_NAME,
+                        onCountrySelected = homeViewModel::selectCountry,
+                        onFavorites = { screen = Screen.Favorites },
                         onBack = { screen = Screen.Home },
                     )
                 }
