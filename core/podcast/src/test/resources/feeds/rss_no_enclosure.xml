@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>حلقة واحدة قابلة للتشغيل</title>
+    <item>
+      <title>بلا صوت</title>
+      <description>هذه حلقة بلا ملف صوتي.</description>
+    </item>
+    <item>
+      <title>بصوت</title>
+      <enclosure url="https://example.test/sound.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

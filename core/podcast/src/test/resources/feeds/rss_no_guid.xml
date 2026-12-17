@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>بلا معرف</title>
+    <item>
+      <title>واحد</title>
+      <enclosure url="https://example.test/one.mp3" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>اثنان</title>
+      <enclosure url="https://example.test/two.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

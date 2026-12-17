@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>فنجان</title>
+    <description>بودكاست أسبوعي</description>
+    <link>https://example.test/finjan</link>
+    <item>
+      <title>الحلقة الأولى</title>
+      <pubDate>Sun, 05 Apr 2026 03:00:50 GMT</pubDate>
+      <enclosure url="https://example.test/audio/1.mp3" length="48210000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

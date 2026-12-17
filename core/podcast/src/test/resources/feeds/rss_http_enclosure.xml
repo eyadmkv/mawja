@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>بلا شهادة</title>
+    <item>
+      <title>http</title>
+      <enclosure url="http://example.test/plain.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

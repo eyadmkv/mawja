@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>تواريخ</title>
+    <item>
+      <title>إزاحة رقمية</title>
+      <pubDate>Tue, 01 Dec 2026 09:15:00 +0200</pubDate>
+      <enclosure url="https://example.test/1.mp3"/>
+    </item>
+    <item>
+      <title>جرينتش</title>
+      <pubDate>Wed, 02 Dec 2026 21:45:00 GMT</pubDate>
+      <enclosure url="https://example.test/2.mp3"/>
+    </item>
+    <item>
+      <title>أيزو</title>
+      <pubDate>2026-12-03T08:00:00Z</pubDate>
+      <enclosure url="https://example.test/3.mp3"/>
+    </item>
+    <item>
+      <title>بلا تاريخ</title>
+      <enclosure url="https://example.test/4.mp3"/>
+    </item>
+  </channel>
+</rss>
