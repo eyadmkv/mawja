@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">موجة</string>
+    <string name="m1_play">تشغيل</string>
+    <string name="m1_pause">إيقاف مؤقت</string>
+    <string name="m1_temporary_control">عنصر تحكم مؤقت في المرحلة الأولى. الشاشة الرئيسية في المرحلة الثانية.</string>
 </resources>
