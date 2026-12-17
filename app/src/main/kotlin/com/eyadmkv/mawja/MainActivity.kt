@@ -224,7 +224,13 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
 
     val togglePlay: () -> Unit = {
         controller?.let { active ->
-            if (active.isPlaying) active.pause() else active.play()
+            if (active.isPlaying) {
+                active.pause()
+                // A manual pause during the sleep fade must not leave the player quiet later.
+                if (sleepRemainingMs > 0L) active.volume = 1f
+            } else {
+                active.play()
+            }
         }
     }
 

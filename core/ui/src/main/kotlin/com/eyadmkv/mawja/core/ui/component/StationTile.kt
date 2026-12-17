@@ -30,6 +30,7 @@ fun StationTile(
     station: Station,
     saved: Boolean,
     playing: Boolean,
+    buffering: Boolean = false,
     levels: FloatArray,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -83,7 +84,7 @@ fun StationTile(
             if (playing) {
                 StationWave(
                     levels = levels,
-                    playing = true,
+                    playing = !buffering,
                     modifier = Modifier
                         .width(84.dp)
                         .height(14.dp),
