@@ -58,7 +58,9 @@ fun MawjaPlayerBar(
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .clickable(onClick = onOpen)
+            // While the card still owns the screen the bar is invisible; an invisible control must
+            // not swallow the tap that was meant for the row underneath it.
+            .clickable(enabled = appear > 0.5f, onClick = onOpen)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
