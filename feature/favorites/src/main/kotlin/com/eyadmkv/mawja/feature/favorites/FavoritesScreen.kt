@@ -237,7 +237,7 @@ private fun FavoriteRow(
 @Composable
 private fun DragHandle() {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(18.dp)) {
             val step = size.height / 5f
             val radius = size.width / 12f
