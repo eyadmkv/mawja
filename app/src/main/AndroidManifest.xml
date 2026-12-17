@@ -36,15 +36,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mawja" android:host="station" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="mawja.app"
-                    android:pathPrefix="/station/" />
-            </intent-filter>
+            <!--
+              The https half of a station link is parked until there is a domain he controls with
+              its own assetlinks.json. A filter pointing at a placeholder host would let a browser
+              navigation land on an activity that cannot serve it, so it is not declared at all.
+            -->
         </activity>
 
         <!-- Media3 playback service: background audio plus the media notification. -->
