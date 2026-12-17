@@ -1,11 +1,37 @@
 # Roadmap
 
-- [x] **M0 Setup:** modules, version catalog, theme, CI build
-- [ ] **M1 Sound:** Media3 service, notification, one hardcoded station
-- [ ] **M2 Directory:** Radio Browser, Room cache, Home, Search
-  - Rewind in the live stream: a rolling buffer in memory, 5 minutes (64 kbps is about 2.4 MB), 30 s steps back, no forward. It dies with the process. When the playhead would fall out of the window it jumps back to live, and a LIVE pill in the player is the one-tap way back to now.
-- [ ] **M3 Player:** mini player, Now Playing, transitions
-- [ ] **M4 Daily use:** favorites, sleep timer, settings, Arabic
-- [ ] **M5 Release 1.0:** accessibility audit, performance, signed APK, register for limited distribution
-- [ ] **M6:** custom URL, widget, Android Auto, backup
-- [ ] **M7:** alarm, podcasts
+Order follows the owner's decisions, not the original plan. Podcasts moved ahead of the release work at his request on 17 Dec, so the numbering below reflects what is actually being built rather than the first draft.
+
+## Done
+
+- [x] **M0 Setup:** modules, version catalog, theme, CI build.
+- [x] **M1 Sound:** Media3 service, notification, one station, playing end to end.
+- [x] **M2 Directory:** Radio Browser with server rotation, Room cache, Home, Search, the persistent player bar, favourites with Undo. Shipped 0.2.1-m2.
+- [x] **M3 Player:** mini player, Now Playing, shared-element transitions, the real wave. Shipped 0.2.2-m3.
+- [x] **M4 Daily use:** favourites with drag reorder, the sleep timer with its dial, settings, Arabic search folding, grid and list, station links and sharing, the media volume slider, the artwork palette with contrast guards. Shipped 0.3.0.
+
+## In progress
+
+- [ ] **M5 Podcasts:** shows search and browse, the show page with its episode list, episode playback with a seek bar, resume and speed, subscriptions on the device, and the shared player, notification and artwork theming.
+  - Landed: the feed parser, the directory client, the subscription store, and the bottom bar with Home and Favourites as tab roots.
+  - Next: the podcast screens to the approved mockups, the Podcasts tab in the same commit as its screen, the network source and the on-device store.
+  - The parser is built to survive real feeds: a 10 MB cap, the newest 500 items, a field ladder per value, and a failure taxonomy that keeps what it could read. Tested against live feeds, not only fixtures.
+
+## Next
+
+- [ ] **Explore:** chips for genre, language and country, sorted by popularity, long press for the station sheet. Mockup first. This is why the bar has three tabs and not four: a tab that opens search would lie about itself.
+- [ ] **M6 Cast and alarm:** both were deferred out of M4 because neither can be proved without hardware.
+  - Cast needs the Cast SDK, a media route button, a session and a receiver app, and a real second screen to test against.
+  - Alarm needs the exact-alarm permission, a receiver that survives reboot, and a notification channel that still exists in the morning. Its failure mode is a radio that does not wake you, so it does not ship untested.
+- [ ] **M7 The surfaces:** a custom station URL, a home screen widget, Android Auto, and backup and restore.
+
+## Then 1.0
+
+- [ ] Accessibility audit: TalkBack read through every screen, 200% text, contrast checked rather than assumed.
+- [ ] Performance pass: cold start, list scrolling, and the player's memory while a station plays.
+- [ ] A signed build to keep, with the signing key backed up somewhere he can recover it.
+
+## Known limits
+
+- No device or emulator in the build environment, so anything about feel, haptics, real audio and the shrunk build's runtime behaviour is only proven on his phone.
+- The https half of a station link needs a domain he controls and an assetlinks file on it, so only the app's own scheme works today.
