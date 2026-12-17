@@ -7,25 +7,6 @@ package com.eyadmkv.mawja.core.model
  */
 data class Country(val code: String, val arabicName: String)
 
-/**
- * The flag for a country code, built from the two regional indicator symbols that spell it.
- *
- * No emoji font is bundled and no image assets are shipped: the glyph comes from whatever emoji
- * font the device has, which is what every app does and what keeps Apple's font out of the APK.
- * A code that is not two letters produces an empty string, so a caller can drop it cleanly.
- */
-fun flagEmoji(countryCode: String): String {
-    val code = countryCode.uppercase()
-    if (code.length != 2) return ""
-    val chars = code.toCharArray()
-    if (chars.any { it !in 'A'..'Z' }) return ""
-    return buildString {
-        chars.forEach { appendCodePoint(REGIONAL_INDICATOR_A + (it - 'A')) }
-    }
-}
-
-private const val REGIONAL_INDICATOR_A = 0x1F1E6
-
 object Countries {
 
     /** Egypt first: it is the default and the market the app was built for. */
