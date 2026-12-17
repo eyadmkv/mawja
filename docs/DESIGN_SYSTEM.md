@@ -128,3 +128,16 @@ Check each API’s opt-in status when adding it.
 - Contrast 4.5:1 for text, 3:1 for icons and controls.
 - Every icon button has a label; a station card reads as one item.
 - Layouts work at 200% font size and in RTL.
+
+## Signal accent
+The one orange. It marks the single control that makes sound, and nothing else.
+
+| Token | Light | Dark |
+|---|---|---|
+| signal | `#F46E13` | `#FF8A3D` |
+| onSignal | `#1C1B20` | `#1C1B20` |
+
+- Ink on signal measures 5.78:1 in the light scheme, so the glyph on the play button is ink, never white (white on the light signal is 2.96:1 and fails).
+- The signal belongs to the play/pause control in the player bar. It is the only element on a screen that may use it.
+- Never use it for: favourite stars, live or status chips, equalizers, navigation icons, badges, links, section headers, borders, or any icon accent inside the navigation set. Those read from `primary`, `primaryContainer`, or `onSurfaceVariant`.
+- One signal object per screen. If a second one appears, the second one is wrong.
