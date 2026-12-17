@@ -81,6 +81,8 @@ import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.podcasts.PodcastsScreen
 import com.eyadmkv.mawja.feature.podcasts.PodcastsViewModel
 import com.eyadmkv.mawja.feature.podcasts.ShowScreen
+import com.eyadmkv.mawja.feature.podcasts.DownloadsScreen
+import com.eyadmkv.mawja.feature.podcasts.DownloadsViewModel
 import com.eyadmkv.mawja.feature.podcasts.EpisodePlayerScreen
 import com.eyadmkv.mawja.feature.podcasts.EpisodePosition
 import com.eyadmkv.mawja.feature.podcasts.ShowViewModel
@@ -129,7 +131,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Screen {
-    Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Search, Settings, NowPlaying,
+    Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Downloads, Search, Settings,
+    NowPlaying,
 }
 
 /**
@@ -142,7 +145,7 @@ private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites, 
  * The screens the bar is drawn on. A show page is pushed over the podcasts tab but keeps the bar,
  * because the show is still inside the podcasts tab rather than a place of its own.
  */
-private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow + Screen.EpisodePlayer
+private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow + Screen.EpisodePlayer + Screen.Downloads
 
 /** M3's short navigation bar is 64dp tall, before the system navigation inset it adds itself. */
 private val NAV_BAR_HEIGHT = 64.dp
@@ -462,6 +465,47 @@ private fun MawjaApp(
                             screen = Screen.PodcastShow
                         },
                         onRetry = podcastsViewModel::retry,
+                        onDownloads = { screen = Screen.Downloads },
+                        bottomBarHeight = bottomBarHeight,
+                    )
+                }
+
+                Screen.Downloads -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    val downloadsViewModel: DownloadsViewModel = viewModel(
+                        factory = DownloadsViewModel.factory(graph.episodeDownloads),
+                    )
+                    val downloadsState by downloadsViewModel.state.collectAsState()
+                    // Refresh on entry: a download may have finished while another screen was open.
+                    LaunchedEffect(Unit) { downloadsViewModel.refresh() }
+                    DownloadsScreen(
+                        state = downloadsState,
+                        onPlay = { downloaded ->
+                            // Offline by design: the show and the episode are rebuilt from the index
+                            // and the audio is the file on the phone, so nothing here needs a feed.
+                            val show = com.eyadmkv.mawja.core.podcast.PodcastShow(
+                                id = downloaded.showId,
+                                title = downloaded.showTitle,
+                                imageUrl = downloaded.imageUrl,
+                            )
+                            val episode = com.eyadmkv.mawja.core.podcast.PodcastEpisode(
+                                id = downloaded.episodeId,
+                                showId = downloaded.showId,
+                                title = downloaded.title,
+                                audioUrl = downloaded.audioUrl.ifBlank { downloaded.path },
+                                imageUrl = downloaded.imageUrl,
+                            )
+                            playingEpisode = episode
+                            playingShow = show
+                            playingEpisodes = listOf(episode)
+                            scope.launch { playEpisode(episode, show) }
+                            screen = Screen.EpisodePlayer
+                        },
+                        onDelete = { downloadsViewModel.delete(it.episodeId) },
+                        onBack = { screen = Screen.Podcasts },
                         bottomBarHeight = bottomBarHeight,
                     )
                 }
@@ -477,7 +521,13 @@ private fun MawjaApp(
                     } else {
                         val showViewModel: ShowViewModel = viewModel(
                             key = "show-${show.id}",
-                            factory = ShowViewModel.factory(graph.podcastRepository, show),
+                            factory = ShowViewModel.factory(
+                                repository = graph.podcastRepository,
+                                downloads = graph.episodeDownloads,
+                                overMobileData = graph.downloadsStore.overMobileData,
+                                metered = { com.eyadmkv.mawja.core.data.DownloadPolicy.isMetered(context) },
+                                show = show,
+                            ),
                         )
                         val showState by showViewModel.state.collectAsState()
                         ShowScreen(
@@ -494,6 +544,12 @@ private fun MawjaApp(
                                 playingEpisodes = showState.episodes
                                 scope.launch { playEpisode(episode, show) }
                             },
+                            onDownload = { showViewModel.requestDownload(it) },
+                            onCancelDownload = showViewModel::cancelDownload,
+                            onRemoveDownload = showViewModel::removeDownload,
+                            onDownloadAnyway = { showViewModel.requestDownload(it, anyway = true) },
+                            onDismissBlocked = showViewModel::dismissBlocked,
+                            onShareEpisode = { shareEpisode(context, show, it) },
                             onRetry = showViewModel::retry,
                             bottomBarHeight = bottomBarHeight,
                         )
