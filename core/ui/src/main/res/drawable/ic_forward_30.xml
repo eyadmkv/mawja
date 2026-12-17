@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mawja icon: ic_forward_30. A circular arrow with the gap where the number sits; the number itself is
+     drawn as text beside it, so it stays Latin digits in an RTL layout. Single colour for tinting. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M17.65,7.41 A7.6,7.6 0 1 1 6.35,7.41"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M15.24,4.74 L19.73,5.54 L15.57,9.29 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>
