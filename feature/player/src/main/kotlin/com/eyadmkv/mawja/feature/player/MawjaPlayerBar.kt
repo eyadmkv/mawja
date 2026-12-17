@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,8 @@ fun MawjaPlayerBar(
     onToggle: () -> Unit,
     onOpen: () -> Unit,
     artworkModifier: Modifier = Modifier,
+    /** How far the playing card has scrolled away: the bar rises in as the card gives way. */
+    appear: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val station = state.station ?: return
@@ -48,6 +51,10 @@ fun MawjaPlayerBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                alpha = appear.coerceIn(0f, 1f)
+                translationY = (1f - appear.coerceIn(0f, 1f)) * 24.dp.toPx()
+            }
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)

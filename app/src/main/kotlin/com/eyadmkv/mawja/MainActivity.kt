@@ -407,6 +407,8 @@ private fun MawjaApp(graph: AppGraph, incomingLink: MutableState<String?>) {
                     onToggle = togglePlay,
                     onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     artworkModifier = barArt,
+                    // Only Home has a card to hand over from; everywhere else the bar is simply there.
+                    appear = if (target == Screen.Home) heroCollapse else 1f,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding(),
