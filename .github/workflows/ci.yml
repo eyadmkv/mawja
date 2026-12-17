@@ -33,7 +33,7 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT" -name sdkmanager -type f | head -1)"
           echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "build-tools;35.0.0"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
@@ -78,7 +78,9 @@ jobs:
           # produces v2+v3 and refuses to publish anything apksigner does not accept.
           APK="app/build/outputs/apk/release/app-release.apk"
           SIGNED="app/build/outputs/apk/release/mawja-signed.apk"
-          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/37.0.0/apksigner"
+          # build-tools 37 signs v3 only; 35 still emits v2 as well, which is the scheme every
+          # Android from 7 up verifies.
+          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
             --ks-key-alias "$KEY_ALIAS" \
