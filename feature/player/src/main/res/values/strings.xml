@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="now_playing_title">NOW PLAYING</string>
-    <string name="now_playing_close">Close now playing</string>
-    <string name="now_playing_share">Share this station</string>
+    <string name="now_playing_title">يُشغَّل الآن</string>
+    <string name="now_playing_close">إغلاق</string>
+    <string name="now_playing_share">شارك هذه المحطة</string>
 </resources>

@@ -24,11 +24,13 @@ class WaveformTap(
 ) : BaseAudioProcessor() {
 
     private var samplesPerWindow = 1
+    private var encoding = C.ENCODING_PCM_16BIT
     private var sumSquares = 0.0
     private var sampleCount = 0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         samplesPerWindow = (inputAudioFormat.sampleRate * windowMs / 1000).coerceAtLeast(1)
+        encoding = inputAudioFormat.encoding
         return inputAudioFormat
     }
 
@@ -57,7 +59,7 @@ class WaveformTap(
     }
 
     private fun measure(bytes: ByteArray) {
-        when (inputAudioFormat.encoding) {
+        when (encoding) {
             C.ENCODING_PCM_16BIT -> {
                 val shorts = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                 while (shorts.hasRemaining()) {

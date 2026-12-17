@@ -25,8 +25,11 @@ import androidx.compose.ui.platform.LocalContext
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MawjaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    // The design system defines one surface: the light brand scheme. A system dark theme used to
+    // produce an undesigned variant (teal accents, near-black planes), so the app is locked to the
+    // scheme the mockup was approved in until a dark scheme is designed on purpose (M4).
+    darkTheme: Boolean = false,
+    dynamicColor: Boolean = false,
     amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {

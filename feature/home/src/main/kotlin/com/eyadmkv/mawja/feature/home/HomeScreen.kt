@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -26,6 +30,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,6 +46,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.model.Countries
+import com.eyadmkv.mawja.core.model.Country
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.LiveChip
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
@@ -74,9 +82,11 @@ fun HomeScreen(
     onTogglePlay: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onSearch: () -> Unit,
+    onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var countrySheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -121,12 +131,17 @@ fun HomeScreen(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.Start,
                 ) {
-                    Text(
-                        text = stringResource(R.string.home_top_in_egypt),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Box(Modifier)
+                    Column(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable { countrySheet = true },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_top_in, state.countryLabel),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
                 }
             }
 
@@ -191,6 +206,17 @@ fun HomeScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+
+        if (countrySheet) {
+            CountrySheet(
+                selected = state.countryCode,
+                onSelect = { code ->
+                    countrySheet = false
+                    onCountrySelected(code)
+                },
+                onDismiss = { countrySheet = false },
+            )
+        }
     }
 }
 
@@ -338,3 +364,53 @@ private fun rowShape(index: Int, count: Int): Shape {
 private val HERO_COLLAPSE_PX = 220f
 
 private val APP_BAR_HEIGHT = 56.dp
+
+/**
+ * The market switcher. The section header is the control, so there is no extra chrome: tapping
+ * "الأكثر استماعًا في مصر" opens this list, and the current market is marked.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CountrySheet(
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Text(
+            text = stringResource(R.string.home_choose_country),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        )
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(Countries.all, key = { it.code }) { country: Country ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelect(country.code) }
+                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = country.arabicName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (country.code == selected) {
+                        MawjaIcon(
+                            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

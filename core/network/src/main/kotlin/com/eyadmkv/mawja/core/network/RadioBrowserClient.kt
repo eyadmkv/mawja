@@ -23,8 +23,14 @@ class RadioBrowserClient(
     override suspend fun stationsInCountry(countryCode: String, limit: Int): List<StationDto> =
         withRotation { api.stationsByCountry(countryCode = countryCode, limit = limit) }
 
-    override suspend fun search(query: String, limit: Int): List<StationDto> =
-        withRotation { api.searchStations(name = query.ifBlank { null }, limit = limit) }
+    override suspend fun search(query: String, limit: Int, countryCode: String?): List<StationDto> =
+        withRotation {
+            api.searchStations(
+                name = query.ifBlank { null },
+                countryCode = countryCode,
+                limit = limit,
+            )
+        }
 
     /** Best effort: the directory being unreachable must never stop playback. */
     override suspend fun reportPlay(stationUuid: String) {

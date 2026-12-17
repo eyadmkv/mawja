@@ -49,13 +49,13 @@ class StationRepository(
         }
     }
 
-    suspend fun search(query: String, limit: Int = 50): List<Station> {
+    suspend fun search(query: String, limit: Int = 50, countryCode: String? = null): List<Station> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
         val local = stationDao.searchLocal(trimmed, limit).map(StationEntity::toStation)
         if (local.isNotEmpty()) return local
         return try {
-            client.search(trimmed, limit).mapNotNull { it.toStationOrNull() }
+            client.search(trimmed, limit, countryCode).mapNotNull { it.toStationOrNull() }
         } catch (error: IOException) {
             emptyList()
         }

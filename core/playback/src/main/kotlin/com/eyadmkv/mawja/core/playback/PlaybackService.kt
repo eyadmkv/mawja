@@ -10,7 +10,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
@@ -43,6 +45,7 @@ class PlaybackService : MediaLibraryService() {
 
         player = ExoPlayer.Builder(this)
             .setRenderersFactory(waveformRenderersFactory())
+            .setMediaSourceFactory(radioSourceFactory())
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -118,6 +121,20 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Radio streams are the awkward half of the internet: many answer http and redirect to https,
+     * a few refuse a request that has no browser user agent, and the default data source follows
+     * neither. This is the configuration M1 played a station with, made explicit.
+     */
+    private fun radioSourceFactory(): DefaultMediaSourceFactory {
+        val dataSource = DefaultHttpDataSource.Factory()
+            .setUserAgent(USER_AGENT)
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(TIMEOUT_MS)
+            .setReadTimeoutMs(TIMEOUT_MS)
+        return DefaultMediaSourceFactory(dataSource)
+    }
+
+    /**
      * The wave's tap lives in the audio path: every decoded buffer passes through it, so the
      * levels on screen come from the stream rather than from an animation.
      */
@@ -158,5 +175,8 @@ class PlaybackService : MediaLibraryService() {
 
         /** Bounded so a dead station cannot turn into an endless reconnect loop. */
         const val MAX_RECONNECT_ATTEMPTS = 3
+
+        const val USER_AGENT = "Mawja/0.2 (Android radio player)"
+        const val TIMEOUT_MS = 15_000
     }
 }

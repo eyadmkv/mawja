@@ -51,7 +51,6 @@ import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
 import com.eyadmkv.mawja.feature.search.SearchScreen
 import com.eyadmkv.mawja.feature.search.SearchViewModel
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -77,7 +76,11 @@ private fun MawjaApp(graph: AppGraph) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = graph.stationRepository
-    val countryCode = remember { deviceCountryCode() }
+    // The market is chosen, never derived from the phone's locale. Egypt on first run.
+    val countryCode = remember { graph.countryStore.countryCode }
+    val selectCountry: (String) -> Unit = { code ->
+        scope.launch { graph.countryStore.setCountry(code) }
+    }
 
     var screen by remember { mutableStateOf(Screen.Home) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -109,7 +112,7 @@ private fun MawjaApp(graph: AppGraph) {
     RequestNotificationPermission()
 
     val homeViewModel: HomeViewModel = viewModel(
-        factory = HomeViewModel.factory(repository, countryCode),
+        factory = HomeViewModel.factory(repository, countryCode, selectCountry),
     )
     val homeState by homeViewModel.state.collectAsStateWithLifecycleCompat()
 
@@ -158,6 +161,7 @@ private fun MawjaApp(graph: AppGraph) {
                     onTogglePlay = togglePlay,
                     onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
                     onSearch = { screen = Screen.Search },
+                    onCountrySelected = homeViewModel::selectCountry,
                     onCollapseChange = { },
                 )
 
@@ -167,7 +171,7 @@ private fun MawjaApp(graph: AppGraph) {
                         .statusBarsPadding(),
                 ) {
                     val searchViewModel: SearchViewModel = viewModel(
-                        factory = SearchViewModel.factory(repository),
+                        factory = SearchViewModel.factory(repository, countryCode),
                     )
                     val searchState by searchViewModel.state.collectAsStateWithLifecycleCompat()
                     SearchScreen(
@@ -223,11 +227,6 @@ private fun MawjaApp(graph: AppGraph) {
 @Composable
 private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateWithLifecycleCompat() =
     collectAsState()
-
-private fun deviceCountryCode(): String =
-    Locale.getDefault().country.ifBlank { DEFAULT_COUNTRY }
-
-private const val DEFAULT_COUNTRY = "EG"
 
 /** The controller is the only way the UI touches playback; the player lives in the service. */
 @Composable
