@@ -5,9 +5,9 @@ palette. Every colour, radius, type style and spacing value below is a token tha
 `docs/DESIGN_SYSTEM.md` and `core/ui/theme`; every icon is the app's own hand-drawn set, copied
 path for path.
 
-Sources in `mockups/`: `screen1.html`, `screen2.html`, `screen3.html`, `style.css`, `gen_mockups.py`
+Sources in `../mockups/`: `screen1.html`, `screen2.html`, `screen3.html`, `style.css`, `gen_mockups.py`
 and `fetch_art.py` (which downloads the show artwork the screens use, because it belongs to the
-shows and is not committed). The fonts come from the repo's own resources.
+shows and is not committed). The fonts come from the repo's own resources. The screens live in `docs/mockups/` with the Explore ones, because they share one stylesheet.
 
 ## The bottom bar, which is now part of this milestone
 
