@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.eyadmkv.mawja.core.data.StationRepository
 import com.eyadmkv.mawja.core.database.MawjaDatabase
 import com.eyadmkv.mawja.core.datastore.CountryStore
+import com.eyadmkv.mawja.core.datastore.LayoutStore
 import com.eyadmkv.mawja.core.network.RadioBrowserClient
 
 /**
@@ -24,6 +25,8 @@ class AppGraph(context: Context) {
     private val directory = RadioBrowserClient(userAgent = "Mawja/${BuildConfig.VERSION_NAME}")
 
     val countryStore = CountryStore(context.applicationContext)
+
+    val layoutStore = LayoutStore(context.applicationContext)
 
     val stationRepository: StationRepository = StationRepository(
         client = directory,

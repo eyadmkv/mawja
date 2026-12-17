@@ -54,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
@@ -104,6 +105,16 @@ private fun MawjaApp(graph: AppGraph) {
     val repository = graph.stationRepository
     // The market is chosen, never derived from the phone's locale. Egypt on first run.
     val countryCode = remember { graph.countryStore.countryCode }
+    // Rows or tiles: a preference, remembered, and shared by Home and Search.
+    val layoutMode = remember { graph.layoutStore.layoutMode }
+    val layout by layoutMode.collectAsState(initial = LayoutMode.List)
+    val toggleLayout: () -> Unit = {
+        scope.launch {
+            graph.layoutStore.setLayoutMode(
+                if (layout == LayoutMode.Grid) LayoutMode.List else LayoutMode.Grid,
+            )
+        }
+    }
     val selectCountry: (String) -> Unit = { code ->
         scope.launch { graph.countryStore.setCountry(code) }
     }
@@ -248,7 +259,9 @@ private fun MawjaApp(graph: AppGraph) {
                     onToggleFavorite = toggleFavorite,
                     onTogglePlay = togglePlay,
                     onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
+                    layout = layout,
                     onSearch = { screen = Screen.Search },
+                    onToggleLayout = toggleLayout,
                     onFavorites = { screen = Screen.Favorites },
                     onSettings = { screen = Screen.Settings },
                     onCountrySelected = homeViewModel::selectCountry,
@@ -267,6 +280,9 @@ private fun MawjaApp(graph: AppGraph) {
                     val searchState by searchViewModel.state.collectAsStateWithLifecycleCompat()
                     SearchScreen(
                         state = searchState,
+                        layout = layout,
+                        playingId = nowPlaying?.id,
+                        levels = levels,
                         favorites = favorites,
                         onQueryChange = searchViewModel::onQueryChange,
                         onPlay = play,

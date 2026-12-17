@@ -2,12 +2,16 @@ package com.eyadmkv.mawja.feature.search
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,8 +29,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.StationListItem
+import com.eyadmkv.mawja.core.ui.component.StationTile
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 
 /**
@@ -37,6 +43,9 @@ import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 fun SearchScreen(
     state: SearchUiState,
     favorites: Set<String>,
+    layout: LayoutMode,
+    playingId: String?,
+    levels: FloatArray,
     onQueryChange: (String) -> Unit,
     onPlay: (Station) -> Unit,
     onToggleFavorite: (Station, Boolean) -> Unit,
@@ -102,8 +111,29 @@ fun SearchScreen(
             }
         }
 
-        LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp)) {
-            itemsIndexed(state.results, key = { _, station -> station.id }) { index, station ->
+        LazyVerticalGrid(
+            // Switching modes is a layout change, so it moves rather than swapping.
+            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
+        ) {
+            itemsIndexed(
+                items = state.results,
+                key = { _, station -> station.id },
+                span = { _, _ -> GridItemSpan(1) },
+            ) { index, station ->
+                if (layout == LayoutMode.Grid) {
+                    StationTile(
+                        station = station,
+                        saved = station.id in favorites,
+                        playing = playingId == station.id,
+                        levels = levels,
+                        onClick = { onPlay(station) },
+                        onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
+                        modifier = Modifier.padding(4.dp),
+                    )
+                    return@itemsIndexed
+                }
                 StationListItem(
                     station = station,
                     saved = station.id in favorites,
