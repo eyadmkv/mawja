@@ -81,7 +81,10 @@ import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.podcasts.PodcastsScreen
 import com.eyadmkv.mawja.feature.podcasts.PodcastsViewModel
 import com.eyadmkv.mawja.feature.podcasts.ShowScreen
+import com.eyadmkv.mawja.feature.podcasts.EpisodePlayerScreen
+import com.eyadmkv.mawja.feature.podcasts.EpisodePosition
 import com.eyadmkv.mawja.feature.podcasts.ShowViewModel
+import com.eyadmkv.mawja.feature.podcasts.TranscriptUi
 import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
@@ -125,7 +128,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Explore, Favorites, Podcasts, PodcastShow, Search, Settings, NowPlaying }
+private enum class Screen {
+    Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Search, Settings, NowPlaying,
+}
 
 /**
  * The tab roots, in the order the bar shows them. The bar appears on these screens and only these:
@@ -137,7 +142,7 @@ private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites, 
  * The screens the bar is drawn on. A show page is pushed over the podcasts tab but keeps the bar,
  * because the show is still inside the podcasts tab rather than a place of its own.
  */
-private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow
+private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow + Screen.EpisodePlayer
 
 /** M3's short navigation bar is 64dp tall, before the system navigation inset it adds itself. */
 private val NAV_BAR_HEIGHT = 64.dp
@@ -216,11 +221,51 @@ private fun MawjaApp(
 
     // The show whose page is open, if any. It is pushed over the podcasts tab.
     var openShow by remember { mutableStateOf<PodcastShow?>(null) }
+    // The episode being played, its show and that show's episodes, so the player can say which
+    // episode of how many and walk to the next one. A station has none of this.
+    var playingEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
+    var playingShow by remember { mutableStateOf<PodcastShow?>(null) }
+    var playingEpisodes by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
+    var episodePositionMs by remember { mutableLongStateOf(0L) }
+    var episodeDurationMs by remember { mutableLongStateOf(0L) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var transcriptUi by remember { mutableStateOf<TranscriptUi>(TranscriptUi.Loading) }
     val currentCountry by countryCode.collectAsState(initial = Countries.default.code)
 
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
         favoriteStations = repository.favorites()
+    }
+
+    // A live stream has no position, so the radio side never needed this; an episode does, and the
+    // controller only reports it when asked.
+    LaunchedEffect(screen, controller, playingEpisode) {
+        if (screen == Screen.EpisodePlayer && playingEpisode != null) {
+            while (true) {
+                controller?.let { media ->
+                    episodePositionMs = media.currentPosition.coerceAtLeast(0L)
+                    episodeDurationMs = media.duration.coerceAtLeast(0L)
+                }
+                kotlinx.coroutines.delay(POSITION_POLL_MS)
+            }
+        }
+    }
+
+    // The publisher's own transcript, chosen by format: one with timings first, because a transcript
+    // without them cannot follow the audio.
+    LaunchedEffect(playingEpisode) {
+        val episode = playingEpisode ?: return@LaunchedEffect
+        transcriptUi = TranscriptUi.Loading
+        val ref = episode.transcripts.minByOrNull { transcriptRank(it.mimeType, it.url) }
+        if (ref == null) {
+            transcriptUi = TranscriptUi.Absent
+            return@LaunchedEffect
+        }
+        transcriptUi = when (val result = graph.podcastRepository.transcript(ref)) {
+            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Ok -> TranscriptUi.Ready(result.transcript)
+            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Empty -> TranscriptUi.Absent
+            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Unsupported -> TranscriptUi.Unreadable
+        }
     }
 
     // The last ten seconds fade rather than cut, then the player pauses itself.
@@ -432,10 +477,75 @@ private fun MawjaApp(
                             onToggleSubscription = showViewModel::toggleSubscription,
                             onPlayEpisode = { episode ->
                                 // The episode plays through the app's one player and media session,
-                                // as a station whose stream is the episode's audio.
+                                // as a station whose stream is the episode's audio; the episode itself
+                                // is kept so the player opens on it rather than on a station.
+                                playingEpisode = episode
+                                playingShow = show
+                                playingEpisodes = showState.episodes
                                 play(episode.asStation(show))
                             },
                             onRetry = showViewModel::retry,
+                            bottomBarHeight = bottomBarHeight,
+                        )
+                    }
+                }
+
+                Screen.EpisodePlayer -> {
+                    val episode = playingEpisode
+                    val show = playingShow
+                    if (episode == null || show == null) {
+                        LaunchedEffect(Unit) { screen = Screen.Podcasts }
+                    } else {
+                        val index = playingEpisodes.indexOfFirst { it.id == episode.id }
+                        EpisodePlayerScreen(
+                            show = show,
+                            episode = episode,
+                            playing = playerState.playing,
+                            buffering = playerState.buffering,
+                            saved = episode.id in favorites,
+                            positionMs = episodePositionMs,
+                            durationMs = episodeDurationMs,
+                            speed = playbackSpeed,
+                            transcript = transcriptUi,
+                            position = if (index >= 0) {
+                                EpisodePosition(index + 1, playingEpisodes.size)
+                            } else {
+                                null
+                            },
+                            onBack = { screen = Screen.PodcastShow },
+                            onTogglePlay = togglePlay,
+                            onSeekTo = { controller?.seekTo(it) },
+                            onSeekBy = { delta ->
+                                val target = (episodePositionMs + delta).coerceIn(0L, episodeDurationMs)
+                                controller?.seekTo(target)
+                            },
+                            onSpeed = {
+                                val next = when (playbackSpeed) {
+                                    1f -> 1.25f
+                                    1.25f -> 1.5f
+                                    1.5f -> 2f
+                                    else -> 1f
+                                }
+                                playbackSpeed = next
+                                controller?.setPlaybackSpeed(next)
+                            },
+                            onSleepTimer = { showSleepSheet = true },
+                            onToggleFavorite = {
+                                toggleFavorite(episode.asStation(show), episode.id !in favorites)
+                            },
+                            onShare = { shareEpisode(context, show, episode) },
+                            onPrevious = {
+                                playingEpisodes.getOrNull(index - 1)?.let { previous ->
+                                    playingEpisode = previous
+                                    play(previous.asStation(show))
+                                }
+                            },
+                            onNext = {
+                                playingEpisodes.getOrNull(index + 1)?.let { following ->
+                                    playingEpisode = following
+                                    play(following.asStation(show))
+                                }
+                            },
                             bottomBarHeight = bottomBarHeight,
                         )
                     }
@@ -584,7 +694,12 @@ private fun MawjaApp(
                     ),
                     levels = levels,
                     onToggle = togglePlay,
-                    onOpen = { if (nowPlaying != null) screen = Screen.NowPlaying },
+                    onOpen = {
+                        when {
+                            playingEpisode != null -> screen = Screen.EpisodePlayer
+                            nowPlaying != null -> screen = Screen.NowPlaying
+                        }
+                    },
                     artworkModifier = barArt,
                     // Only Home has a card to hand over from; everywhere else the bar is simply there.
                     appear = if (target == Screen.Home) heroCollapse else 1f,
@@ -732,3 +847,30 @@ private fun PodcastEpisode.asStation(show: PodcastShow) = Station(
     streamUrl = audioUrl,
     logoUrl = imageUrl ?: show.imageUrl,
 )
+
+/** Which transcript to read first: cues with timings before a page that has none. */
+private fun transcriptRank(mimeType: String?, url: String?): Int {
+    val type = mimeType?.lowercase().orEmpty()
+    val path = url?.lowercase().orEmpty()
+    return when {
+        "subrip" in type || "srt" in type || path.endsWith(".srt") -> 0
+        "vtt" in type || path.endsWith(".vtt") -> 1
+        "json" in type || path.endsWith(".json") -> 2
+        "text/plain" in type || path.endsWith(".txt") -> 3
+        "html" in type || path.endsWith(".html") -> 4
+        else -> 5
+    }
+}
+
+private const val POSITION_POLL_MS = 500L
+
+private fun shareEpisode(context: android.content.Context, show: PodcastShow, episode: PodcastEpisode) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(
+            android.content.Intent.EXTRA_TEXT,
+            "${episode.title}\n${show.title}\n${episode.audioUrl}",
+        )
+    }
+    context.startActivity(android.content.Intent.createChooser(send, null))
+}

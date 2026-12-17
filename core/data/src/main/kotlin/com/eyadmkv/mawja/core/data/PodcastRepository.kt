@@ -5,6 +5,9 @@ import com.eyadmkv.mawja.core.podcast.FeedResult
 import com.eyadmkv.mawja.core.podcast.FeedSource
 import com.eyadmkv.mawja.core.podcast.HttpSource
 import com.eyadmkv.mawja.core.podcast.PodcastFeedParser
+import com.eyadmkv.mawja.core.podcast.TranscriptReader
+import com.eyadmkv.mawja.core.podcast.TranscriptRef
+import com.eyadmkv.mawja.core.podcast.TranscriptResult
 import com.eyadmkv.mawja.core.podcast.PodcastDirectory
 import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.podcast.SubscribedShow
@@ -27,6 +30,7 @@ class PodcastRepository(
     private val subscriptions: SubscriptionStore,
     private val http: HttpSource,
     private val parser: PodcastFeedParser = PodcastFeedParser(),
+    private val reader: TranscriptReader = TranscriptReader(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
 
@@ -71,6 +75,19 @@ class PodcastRepository(
                 fallbackImageUrl = show.imageUrl,
             ),
         )
+    }
+
+    /**
+     * One transcript file, read. Every way it can fail is a value the player renders as a sentence,
+     * and none of them touch the episode: it stays playable with the transcript simply absent.
+     */
+    suspend fun transcript(ref: TranscriptRef): TranscriptResult = withContext(io) {
+        val bytes = try {
+            http.get(ref.url)
+        } catch (error: IOException) {
+            return@withContext TranscriptResult.Unsupported(error.message ?: "unreachable")
+        }
+        reader.read(bytes, ref.mimeType, ref.url)
     }
 
     suspend fun subscriptions(): List<SubscribedShow> = withContext(io) { subscriptions.load() }
