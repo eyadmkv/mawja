@@ -3,6 +3,7 @@ package com.eyadmkv.mawja.feature.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,32 +102,36 @@ fun SleepTimerSheet(
                     .padding(horizontal = MawjaSpacing.xLarge, vertical = MawjaSpacing.small),
                 horizontalArrangement = Arrangement.spacedBy(MawjaSpacing.medium),
             ) {
-                Text(
-                    text = stringResource(R.string.sleep_start),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    textAlign = TextAlign.Center,
+                Box(
                     modifier = Modifier
                         .weight(1f)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.primary)
-                        .clickable(onClick = onStart)
-                        .height(48.dp)
-                        .padding(top = 13.dp),
-                )
-                Text(
-                    text = stringResource(if (remaining != null) R.string.sleep_stop else R.string.sleep_cancel),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                        .clickable(onClick = onStart),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sleep_start),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+                Box(
                     modifier = Modifier
                         .weight(1f)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(onClick = if (remaining != null) onStop else onDismiss)
-                        .height(48.dp)
-                        .padding(top = 13.dp),
-                )
+                        .clickable(onClick = if (remaining != null) onStop else onDismiss),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(if (remaining != null) R.string.sleep_stop else R.string.sleep_cancel),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

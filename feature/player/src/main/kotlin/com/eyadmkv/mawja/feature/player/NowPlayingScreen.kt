@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,21 @@ fun NowPlayingScreen(
 
     // On a derived surface the screen's own colours come from the palette, because the theme's ink
     // is meant for a light background and would disappear on a dark one.
+    // A derived surface is dark by construction, so the system's dark status bar icons would vanish
+    // on it. The screen asks for light icons while it is open and puts the old look back on leave.
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(APPLY_ARTWORK_PALETTE) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controller = window?.insetsController
+        if (APPLY_ARTWORK_PALETTE && controller != null) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            controller.setSystemBarsAppearance(0, light)
+            onDispose { controller.setSystemBarsAppearance(light, light) }
+        } else {
+            onDispose { }
+        }
+    }
+
     val playerScheme = if (APPLY_ARTWORK_PALETTE) {
         MaterialTheme.colorScheme.copy(
             background = surface,
