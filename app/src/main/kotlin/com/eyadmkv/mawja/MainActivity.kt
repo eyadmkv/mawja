@@ -1049,7 +1049,12 @@ private fun EpisodePlayerHost(
     val index = session.episodes.indexOfFirst { it.id == episode.id }
 
     var positionMs by remember { mutableLongStateOf(controller?.currentPosition?.coerceAtLeast(0L) ?: 0L) }
-    var durationMs by remember { mutableLongStateOf(controller?.duration?.coerceAtLeast(0L) ?: 0L) }
+    // The feed knows how long the episode is; the player only knows once the server has told it, and
+    // a stream served without a length never does. So the controller's answer is used when it has
+    // one and the episode's own duration is the floor, rather than showing "--:--" while it plays.
+    var durationMs by remember {
+        mutableLongStateOf(episodeDurationMs(controller?.duration, episode.duration?.toMillis()))
+    }
     // A live stream has no position, so the radio side never needed this; an episode does, and the
     // controller only reports it when asked. Nobody watches it while the app is in the background.
     LaunchedEffect(controller, episode.id) {
@@ -1057,7 +1062,7 @@ private fun EpisodePlayerHost(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 positionMs = media.currentPosition.coerceAtLeast(0L)
-                durationMs = media.duration.coerceAtLeast(0L)
+                durationMs = episodeDurationMs(media.duration, episode.duration?.toMillis())
                 delay(POSITION_POLL_MS)
             }
         }
@@ -1325,6 +1330,20 @@ private const val DEFAULT_SLEEP_MINUTES = 30
 
 /** Saved in place of "no timer": an end time is never zero. */
 private const val NO_SLEEP_END = 0L
+
+/**
+ * How long the episode is, in milliseconds, from the two sources that can know.
+ *
+ * The player reports `C.TIME_UNSET` until the media is prepared, and a progressive stream served
+ * without a content length never reports a duration at all; the feed's own `<itunes:duration>` does
+ * not depend on either. The player wins when it has an answer, because it is the thing actually
+ * playing, and the feed is the floor. Zero means genuinely unknown and the screen says so.
+ */
+internal fun episodeDurationMs(controllerDurationMs: Long?, feedDurationMs: Long?): Long {
+    val fromController = controllerDurationMs?.takeIf { it > 0L && it != Long.MIN_VALUE }
+    if (fromController != null) return fromController
+    return feedDurationMs?.takeIf { it > 0L } ?: 0L
+}
 
 /** The floating bar's height, so a list's last row can clear it. */
 private val PLAYER_BAR_HEIGHT = 88.dp
