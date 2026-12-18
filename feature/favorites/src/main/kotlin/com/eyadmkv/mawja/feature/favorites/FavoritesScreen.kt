@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.semantics.heading
+import com.eyadmkv.mawja.core.ui.component.stationMeta
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.IconButton
@@ -39,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,8 +79,20 @@ fun FavoritesScreen(
 ) {
     var draggingId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    val rowHeightPx = with(LocalDensity.current) { ROW_HEIGHT.toPx() }
+    // One step of the drag is a row and the gap under it, not the row alone: counting only the row
+    // made a long drag land further up the list than the finger had gone.
+    val pitchPx = with(LocalDensity.current) { (ROW_HEIGHT + MawjaSpacing.xSmall).toPx() }
     val haptics = LocalHapticFeedback.current
+    val rowShape = MaterialTheme.shapes.large
+    val dragElevationPx = with(LocalDensity.current) { 8.dp.toPx() }
+    // Where the dragged row would land if it were let go now. It changes only as the finger crosses
+    // a row, so the rows around it move aside once per crossing and not once per pixel.
+    val dragIndex = draggingId?.let { id -> stations.indexOfFirst { it.id == id } } ?: -1
+    val dropIndex by remember(stations, pitchPx) {
+        derivedStateOf {
+            if (dragIndex < 0) -1 else dragTarget(dragIndex, dragOffset / pitchPx, stations.lastIndex)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -94,17 +113,37 @@ fun FavoritesScreen(
                 text = stringResource(R.string.favorites_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = MawjaSpacing.xSmall),
+                modifier = Modifier
+                    .padding(start = MawjaSpacing.xSmall)
+                    .semantics { heading() },
             )
         }
 
         if (stations.isEmpty()) {
-            Text(
-                text = stringResource(R.string.favorites_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = MawjaSpacing.screen, vertical = MawjaSpacing.xLarge),
-            )
+            // An empty list says so in the middle of the screen, with the glyph that means "saved",
+            // instead of one grey line tucked under the title.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = MawjaSpacing.screen)
+                    .padding(bottom = bottomBarHeight),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MawjaIcon(
+                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(48.dp),
+                )
+                Text(
+                    text = stringResource(R.string.favorites_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = MawjaSpacing.medium),
+                )
+            }
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(
@@ -116,6 +155,20 @@ fun FavoritesScreen(
             ) {
                 itemsIndexed(stations, key = { _, station -> station.id }) { index, station ->
                     val dragging = station.id == draggingId
+                    // The rows between the dragged one and its landing place step aside by one slot.
+                    val aside = when {
+                        dragIndex < 0 || dragging -> 0
+                        dragIndex < dropIndex && index in (dragIndex + 1)..dropIndex -> -1
+                        dragIndex > dropIndex && index in dropIndex until dragIndex -> 1
+                        else -> 0
+                    }
+                    // On the drop the list reorders in the same frame, so the offset must not glide
+                    // back from where it was; while dragging it moves with a spring.
+                    val asidePx by animateFloatAsState(
+                        targetValue = aside * pitchPx,
+                        animationSpec = if (draggingId == null) snap() else spring(),
+                        label = "favorite-aside",
+                    )
                     FavoriteRow(
                         station = station,
                         playing = station.id == playingId,
@@ -130,10 +183,14 @@ fun FavoritesScreen(
                         modifier = Modifier
                             .zIndex(if (dragging) 1f else 0f)
                             .graphicsLayer {
-                                translationY = if (dragging) dragOffset else 0f
+                                translationY = if (dragging) dragOffset else asidePx
                                 val grow = if (dragging) 1.02f else 1f
                                 scaleX = grow
                                 scaleY = grow
+                                // Lifted off the list while it is held.
+                                shadowElevation = if (dragging) dragElevationPx else 0f
+                                shape = rowShape
+                                clip = false
                             }
                             .pointerInput(station.id, stations.size) {
                                 detectDragGesturesAfterLongPress(
@@ -147,7 +204,7 @@ fun FavoritesScreen(
                                         dragOffset += amount.y
                                     },
                                     onDragEnd = {
-                                        val target = dragTarget(index, dragOffset / rowHeightPx, stations.lastIndex)
+                                        val target = dragTarget(index, dragOffset / pitchPx, stations.lastIndex)
                                         if (target != index) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             onMove(station.id, target)
@@ -219,8 +276,9 @@ private fun FavoriteRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = station.city ?: station.codec
-            if (!subtitle.isNullOrEmpty()) {
+            // The same line every other station row writes, so a station reads the same here.
+            val subtitle = stationMeta(station).ifEmpty { station.city.orEmpty() }
+            if (subtitle.isNotEmpty()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
