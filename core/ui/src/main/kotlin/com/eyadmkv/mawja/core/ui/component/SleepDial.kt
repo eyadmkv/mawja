@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -157,15 +159,21 @@ fun SleepDial(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = size.minDimension * 0.055f
-            val radius = size.minDimension / 2f - stroke / 2f
+            val radius = SleepDialGeometry.trackRadius(size.width, size.height, stroke)
             drawCircle(color = track, radius = radius, style = Stroke(width = stroke))
             val sweep = 360f * SleepDialMath.fraction(turning)
             if (sweep > 0f) {
+                // The arc takes the circle's own box. Given no box it inscribes an ellipse in the
+                // whole canvas, so on a canvas that is not square the fill is a different shape from
+                // the track: it bulges past the ring at the sides and can leave the dial entirely.
+                val box = SleepDialGeometry.arcBox(size.width, size.height, radius)
                 drawArc(
                     color = fill,
                     startAngle = -90f,
                     sweepAngle = sweep,
                     useCenter = false,
+                    topLeft = box.topLeft,
+                    size = box.size,
                     style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
             }
@@ -241,3 +249,27 @@ private fun degreesAt(offset: Offset, width: Int, height: Int): Float? {
 }
 
 private val DIAL_SIZE = 240.dp
+
+/**
+ * Where the dial's ring, fill and knob sit, kept out of the drawing so it can be asserted.
+ *
+ * The track is a circle whose radius comes from the shorter side of the canvas; everything drawn on
+ * it has to use that same radius and that same centre. The fill was the one shape that did not, so
+ * on any canvas that was not square it drew an ellipse inscribed in the whole box instead.
+ */
+object SleepDialGeometry {
+
+    /** The ring's radius for a canvas, with the stroke kept inside the shorter side. */
+    fun trackRadius(width: Float, height: Float, stroke: Float): Float =
+        minOf(width, height) / 2f - stroke / 2f
+
+    /** The box an arc must be drawn in to sit exactly on that ring: a square, centred. */
+    fun arcBox(width: Float, height: Float, radius: Float): Rect {
+        val centreX = width / 2f
+        val centreY = height / 2f
+        return Rect(
+            offset = Offset(centreX - radius, centreY - radius),
+            size = Size(radius * 2f, radius * 2f),
+        )
+    }
+}
