@@ -29,6 +29,13 @@ Everything a build can prove is built and in main. The three left are left for o
 - [ ] **Store screenshot set**, made with ceorkm/aso-shots: headlines written first, one style chosen from its eighteen, three directions for the first screen, then the full set built in HTML and exported at Google Play sizes with no alpha. It needs real screenshots of the finished app from his phone, because its own rule is that the app's UI is never redrawn by AI, and it needs Playwright and Chromium installed at that point to do the export.
 - [ ] **The five-second test** on Home and the store screens. It needs a person who has never seen the app, looking at it for five seconds.
 
+## Wanted next
+
+- [ ] **Time travel:** pick a year from 2000 to 2026 and hear radio from that year. His call on 18 Dec, and he chose real archived audio over "the stations that existed then".
+  - What exists: the Internet Archive has about 2 GB of إذاعة البرنامج العام from 25 January 2011 onward, 42 files, CC BY-NC-SA, playable as plain audio. Beyond that there is one 2022 Cairo 107.4 aircheck and a handful of Radio Sinai and Radio Sharm recordings from 2010 and 2011.
+  - What that means: the feature ships for the years that have audio and must say plainly when a year has none. A year with nothing is a fact to show, not a bug to hide.
+  - Related: that station has no working live stream at all. Both official addresses are dead even from inside Egypt, and the Dailymotion live behind the Maspero page returns 403. The archive is currently the only way to hear it.
+
 ## Ten rules, every screen
 
 Standing rules for anything built or changed from 17 Dec onward. On Android the tap floor is 48dp, which is the platform's own minimum and clears the 44pt figure.
