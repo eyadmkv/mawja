@@ -71,6 +71,34 @@ class ListSurfaceContrastTest {
         }
     }
 
+    /**
+     * The case the first pass walked past: a surface *inside* another surface.
+     *
+     * Every sheet is on the list fill, so a row or chip filled with the same token is 1.000:1
+     * against its own parent. Rows in a picker are deliberately unfilled - the separation there is
+     * the sheet against the page, which is measured above - but a control that *is* filled has to be
+     * visible against the sheet it sits on, and one fill step is not enough (Highest against High is
+     * 1.050:1 in light). It carries a hairline instead.
+     */
+    @Test
+    fun `a control inside a sheet is separated from the sheet it sits on`() {
+        for ((themeName, scheme) in listOf("light" to MawjaLightScheme, "dark" to MawjaDarkScheme)) {
+            val sheet = scheme.surfaceContainerHigh
+            // The fill step is not trusted in either theme: it is 1.050:1 in light, so a control
+            // cannot rely on it. The border has to clear the floor on its own, in both themes.
+            val border = ratio(scheme.outlineVariant, scheme.surfaceContainerHighest)
+            assertTrue(
+                "$themeName: the control's border is invisible on its own fill (${"%.3f".format(border)}:1)",
+                border >= Containers.VISIBLE_PLANE,
+            )
+            val borderOnSheet = ratio(scheme.outlineVariant, sheet)
+            assertTrue(
+                "$themeName: the control's border is invisible against the sheet (${"%.3f".format(borderOnSheet)}:1)",
+                borderOnSheet >= Containers.VISIBLE_PLANE,
+            )
+        }
+    }
+
     @Test
     fun `a selected row is separated even where the fill step is too small to see`() {
         // Selection cannot ride on the fill alone: High to Highest is 1.050:1 in light. It carries
