@@ -6,7 +6,8 @@
     <color name="widget_surface">#2A292F</color>
     <color name="widget_text">#E5E1E9</color>
     <color name="widget_text_dim">#C9C5D0</color>
-    <color name="widget_button">#C7BFFF</color>
-    <color name="widget_on_button">#2F295F</color>
+    <!-- The dark scheme's signal orange, and the same ink on it. -->
+    <color name="widget_button">#FF8A3D</color>
+    <color name="widget_on_button">#1C1B20</color>
     <color name="widget_artwork_tile">#35343A</color>
 </resources>

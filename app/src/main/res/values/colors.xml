@@ -9,7 +9,10 @@
     <color name="widget_surface">#EBE6EF</color>
     <color name="widget_text">#1C1B20</color>
     <color name="widget_text_dim">#47464F</color>
-    <color name="widget_button">#5E5791</color>
-    <color name="widget_on_button">#FFFFFF</color>
+    <!-- The signal orange, and ink on it. Every play control in the app is the signal: it is the
+         one thing on a screen that means play, so the widget's play is the same colour and the
+         glyph on it is ink, never white (white on the light signal is 2.96:1 and fails). -->
+    <color name="widget_button">#F46E13</color>
+    <color name="widget_on_button">#1C1B20</color>
     <color name="widget_artwork_tile">#E5E1E9</color>
 </resources>
