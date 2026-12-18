@@ -1088,7 +1088,9 @@ private fun PlayerBarHost(
             onOpen = onOpen,
             artworkModifier = artworkModifier,
             // Only Home has a card to hand over from; everywhere else the bar is simply there.
-            appear = if (onHome) heroCollapse.floatValue else 1f,
+            // Read while drawing, not during composition: Home's scroll moves the bar every frame
+            // and none of those frames has any reason to recompose this.
+            appear = { if (onHome) heroCollapse.floatValue else 1f },
             modifier = modifier,
         )
     }
