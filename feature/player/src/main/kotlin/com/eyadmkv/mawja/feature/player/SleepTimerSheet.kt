@@ -1,6 +1,7 @@
 package com.eyadmkv.mawja.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,9 +91,16 @@ fun SleepTimerSheet(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            // A chip inside a sheet: the sheet is already the list fill, so the
+                            // chip takes the control treatment, fill plus a hairline.
+                            .then(
+                                if (selected) {
+                                    Modifier.background(MaterialTheme.colorScheme.primary)
+                                } else {
+                                    Modifier
+                                        .background(Containers.controlFill())
+                                        .border(Containers.controlBorder(), RoundedCornerShape(50))
+                                },
                             )
                             .clickable { onMinutesChange(preset) }
                             .padding(horizontal = MawjaSpacing.large),
@@ -134,7 +142,8 @@ fun SleepTimerSheet(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(Containers.controlFill())
+                        .border(Containers.controlBorder(), RoundedCornerShape(50))
                         .clickable(onClick = if (remaining != null) onStop else onDismiss),
                     contentAlignment = Alignment.Center,
                 ) {

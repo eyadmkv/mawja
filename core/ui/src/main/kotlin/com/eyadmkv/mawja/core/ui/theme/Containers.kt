@@ -47,6 +47,24 @@ object Containers {
     const val SELECTED_BORDER_WIDTH_DP = 1.5f
     val SELECTED_BORDER_WIDTH = SELECTED_BORDER_WIDTH_DP.dp
 
+    /**
+     * A control that sits *inside* a list surface: a chip, a secondary button, a row that has to
+     * look pressable.
+     *
+     * One step up is not enough on its own here. Highest against High is 1.050:1 in light and
+     * 1.119:1 in dark, so a control filled with it inside a sheet is still the sheet. It therefore
+     * carries [controlBorder] as well, and the hairline is what does the work: outlineVariant
+     * against Highest is 1.315:1 in light and 1.384:1 in dark.
+     */
+    @Composable
+    fun controlFill(): Color = MaterialTheme.colorScheme.surfaceContainerHighest
+
+    @Composable
+    fun controlBorder(): BorderStroke =
+        BorderStroke(CONTROL_BORDER_WIDTH, MaterialTheme.colorScheme.outlineVariant)
+
+    val CONTROL_BORDER_WIDTH = 1.dp
+
     /** The ratio below which two surfaces read as one plane. */
     const val VISIBLE_PLANE = 1.15
 }
