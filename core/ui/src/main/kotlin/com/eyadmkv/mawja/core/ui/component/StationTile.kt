@@ -40,8 +40,8 @@ fun StationTile(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .background(
-                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh
-                else MaterialTheme.colorScheme.surfaceContainerLow
+                if (playing) MaterialTheme.colorScheme.surfaceContainerHighest
+                else MaterialTheme.colorScheme.surfaceContainerHigh
             )
             .clickable(onClick = onClick)
             .padding(8.dp),
