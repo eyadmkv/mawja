@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -136,7 +137,8 @@ fun EpisodePlayerScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = palette.onSurface,
-                    modifier = Modifier.size(24.dp),
+                    // the glyph points left; RTL needs it pointing right
+                    modifier = Modifier.size(24.dp).graphicsLayer { scaleX = -1f },
                 )
             }
             Spacer(modifier = Modifier.weight(1f))

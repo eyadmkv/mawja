@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -95,7 +97,8 @@ fun ShowScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
+                    // the glyph points left; RTL needs it pointing right
+                    modifier = Modifier.size(24.dp).graphicsLayer { scaleX = -1f },
                 )
             }
         }
@@ -171,6 +174,7 @@ fun ShowScreen(
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
                     .clickable(onClick = onToggleSubscription)
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -207,11 +211,6 @@ fun ShowScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.podcasts_newest_first),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -453,7 +452,8 @@ private fun EpisodeRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(
-                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.colorScheme.surfaceContainerLow,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
