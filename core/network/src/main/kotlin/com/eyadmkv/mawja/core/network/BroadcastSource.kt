@@ -23,12 +23,12 @@ class BroadcastUnavailable(message: String, cause: Throwable? = null) : Exceptio
 data class BroadcastStream(val url: String, val artworkUrl: String?)
 
 /**
- * إذاعة البرنامج العام, resolved into audio the app's own player can open.
+ * The National Media Authority's stations, resolved into audio the app's own player can open.
  *
- * The National Media Authority carries the general programme as a Dailymotion live video, and the
- * only way the app could hear it was by hosting the broadcaster's page in a WebView. A WebView has
- * no media session, so the sound died the moment the screen went off. The live video is not really
- * a video: it carries audio-only renditions, and those are plain HLS the app can play itself.
+ * The broadcaster carries each station as a Dailymotion live video, and the only way the app could
+ * hear one was by hosting the broadcaster's page in a WebView. A WebView has no media session, so
+ * the sound died the moment the screen went off. The live video is not really a video: it carries
+ * audio-only renditions, and those are plain HLS the app can play itself.
  *
  * Three steps, and only the middle one is awkward:
  *  1. the player's own configuration names the HLS master;
@@ -39,15 +39,15 @@ data class BroadcastStream(val url: String, val artworkUrl: String?)
  * The rendition URL carries a signature that expires, so nothing here is cached: a broadcast is
  * resolved when it is asked for, and resolved again when the player reports the stream gone.
  */
-class NmaBroadcastSource(
+class BroadcastSource(
     private val context: Context,
     private val userAgent: String,
     private val client: OkHttpClient = OkHttpClient(),
 ) {
 
-    /** The audio-only rendition and its picture. Throws [BroadcastUnavailable]. */
-    suspend fun resolve(): BroadcastStream {
-        val configuration = httpGet(METADATA_URL) ?: throw BroadcastUnavailable("player configuration")
+    /** The audio-only rendition and its picture, for one of the broadcaster's live videos. */
+    suspend fun resolve(videoId: String): BroadcastStream {
+        val configuration = httpGet(metadataUrl(videoId)) ?: throw BroadcastUnavailable("player configuration")
         val masterUrl = masterManifestUrl(configuration) ?: throw BroadcastUnavailable("no master manifest")
         val master = fetchMaster(masterUrl) ?: throw BroadcastUnavailable("master manifest refused")
         val rendition = audioRendition(master, masterUrl)
@@ -75,7 +75,8 @@ class NmaBroadcastSource(
      *
      * `cdndirector.dailymotion.com` answers 403 (x-error-code E005) to curl, wget, Java's own client
      * and node, and 200 to a browser, for the same URL with the same headers: the refusal is of the
-     * TLS client, not of the request. The segments themselves are not protected at all. A phone's
+     * client, not of the request, and it moves: python's client was served one evening and refused
+     * the next. The segments themselves are not protected at all. A phone's
      * OkHttp is another client again, so the first attempt is OkHttp and the fallback is the WebView
      * the phone already has, which is a browser by construction. Measured December 2026: if the CDN
      * ever stops refusing, the first attempt wins and the fallback never runs.
@@ -86,18 +87,15 @@ class NmaBroadcastSource(
     }
 
     companion object {
-        /** The broadcaster's live video: the one maspero.eg/stream/10 embeds. */
-        const val VIDEO_ID = "x8n6dt3"
-
         private const val REFERER = "https://www.dailymotion.com/"
 
         /**
-         * The player's configuration for that video. `embedder` is the broadcaster's own site, which
-         * is what the NMA limited the video to; without it Dailymotion answers "Content not
-         * Available".
+         * The player's configuration for one of the broadcaster's videos. `embedder` is the
+         * broadcaster's own site, which is what the NMA limited the videos to; without it
+         * Dailymotion answers "Content not Available".
          */
-        internal const val METADATA_URL =
-            "https://www.dailymotion.com/player/metadata/video/" + VIDEO_ID +
+        internal fun metadataUrl(videoId: String): String =
+            "https://www.dailymotion.com/player/metadata/video/" + videoId +
                 "?embedder=https%3A%2F%2Fwww.maspero.eg"
     }
 }

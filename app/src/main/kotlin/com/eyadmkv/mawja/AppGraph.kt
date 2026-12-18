@@ -67,10 +67,10 @@ class AppGraph(context: Context) {
     )
 
     /**
-     * البرنامج العام. Not a directory client: the broadcaster's own live video is resolved into an
-     * audio-only HLS rendition on demand, because the rendition's URL is signed and expires.
+     * The broadcaster's stations. Not a directory client: each station's own live video is resolved
+     * into an audio-only HLS rendition when it is played, because that URL is signed and expires.
      */
-    val broadcast = com.eyadmkv.mawja.core.network.NmaBroadcastSource(
+    val broadcast = com.eyadmkv.mawja.core.network.BroadcastSource(
         context = context.applicationContext,
         userAgent = "Mawja/${BuildConfig.VERSION_NAME}",
     )

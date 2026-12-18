@@ -8,7 +8,7 @@ import org.junit.Test
  * The two things that can be decided without a network: which URL the configuration names, and
  * which rendition of it a radio app should play.
  */
-class NmaBroadcastSourceTest {
+class BroadcastSourceTest {
 
     @Test
     fun `the master manifest is the hls entry of the configuration`() {
@@ -27,6 +27,15 @@ class NmaBroadcastSourceTest {
     fun `a configuration with no hls entry names no master`() {
         assertNull(masterManifestUrl("""{"id":"x8n6dt3","qualities":{"auto":[]}}"""))
         assertNull(masterManifestUrl("not json at all"))
+    }
+
+    @Test
+    fun `the configuration asked for is the one for that video`() {
+        assertEquals(
+            "https://www.dailymotion.com/player/metadata/video/x8n6dqq" +
+                "?embedder=https%3A%2F%2Fwww.maspero.eg",
+            BroadcastSource.metadataUrl("x8n6dqq"),
+        )
     }
 
     @Test
