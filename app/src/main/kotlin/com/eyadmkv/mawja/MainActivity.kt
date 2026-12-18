@@ -105,6 +105,7 @@ import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.explore.ExploreScreen
 import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
+import com.eyadmkv.mawja.feature.home.BroadcastScreen
 import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
@@ -181,7 +182,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen {
     Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Downloads, Search, Settings,
-    CustomStations, NowPlaying,
+    CustomStations, Broadcast, NowPlaying,
 }
 
 /**
@@ -207,7 +208,8 @@ private val NAV_BAR_HEIGHT = 64.dp
 private val Screen.depth: Int
     get() = when (this) {
         Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts -> 0
-        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying -> 1
+        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying,
+        Screen.Broadcast -> 1
         Screen.EpisodePlayer, Screen.CustomStations -> 2
     }
 
@@ -637,6 +639,7 @@ private fun MawjaApp(
                                 onToggleLayout = toggleLayout,
                                 onFavorites = { nav.selectTab(Screen.Favorites) },
                                 onSettings = { nav.go(Screen.Settings) },
+                                onOpenBroadcast = { nav.go(Screen.Broadcast) },
                                 onCountrySelected = homeViewModel::selectCountry,
                                 onCollapseChange = { collapse ->
                                     heroCollapse.floatValue = collapse
@@ -907,6 +910,14 @@ private fun MawjaApp(
                                 onConfirmDelete = customStationsViewModel::confirmDelete,
                                 onBack = { nav.go(Screen.Settings) },
                             )
+                        }
+
+                        Screen.Broadcast -> {
+                            // The broadcaster's own player is not the app's player: the app's
+                            // playback is stopped first, so two things are never playing at once and
+                            // the bar does not claim a station that is not what is being heard.
+                            LaunchedEffect(Unit) { controller?.pause() }
+                            BroadcastScreen(onBack = { nav.back() })
                         }
 
                         Screen.NowPlaying -> {
