@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.ui.component.MawjaSheet
 import com.eyadmkv.mawja.core.ui.component.SleepDial
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 import com.eyadmkv.mawja.core.ui.theme.Containers
@@ -43,12 +44,7 @@ fun SleepTimerSheet(
     onStop: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Containers.listFill(),
-    ) {
+    MawjaSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

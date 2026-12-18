@@ -3,6 +3,8 @@ package com.eyadmkv.mawja
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import android.widget.Toast
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -39,8 +41,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,13 +90,13 @@ import androidx.media3.session.SessionToken
 import com.eyadmkv.mawja.core.data.DownloadOutcome
 import com.eyadmkv.mawja.core.data.DownloadPolicy
 import com.eyadmkv.mawja.core.data.RestoreOutcome
+import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.model.Update as UpdatePolicy
 import androidx.media3.common.MimeTypes
-import com.eyadmkv.mawja.core.playback.NmaBroadcast
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
@@ -107,11 +111,8 @@ import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.explore.ExploreScreen
 import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
-import com.eyadmkv.mawja.feature.home.BroadcastPhase
-import com.eyadmkv.mawja.feature.home.BroadcastScreen
 import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
-import com.eyadmkv.mawja.feature.home.R as HomeR
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
@@ -134,6 +135,7 @@ import com.eyadmkv.mawja.feature.settings.CustomStationsViewModel
 import com.eyadmkv.mawja.feature.settings.R as SettingsR
 import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.update.UpdateChecker
+import com.eyadmkv.mawja.update.UpdateInstall
 import com.eyadmkv.mawja.update.UpdateResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,7 +188,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen {
     Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Downloads, Search, Settings,
-    CustomStations, Broadcast, NowPlaying,
+    CustomStations, NowPlaying,
 }
 
 /**
@@ -212,8 +214,7 @@ private val NAV_BAR_HEIGHT = 64.dp
 private val Screen.depth: Int
     get() = when (this) {
         Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts -> 0
-        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying,
-        Screen.Broadcast -> 1
+        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying -> 1
         Screen.EpisodePlayer, Screen.CustomStations -> 2
     }
 
@@ -438,9 +439,8 @@ private fun MawjaApp(
     }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
-    // البرنامج العام's own state: whether its stream has been resolved yet. Everything else about
-    // it is the player's state, exactly as for a station.
-    var broadcastPhase by remember { mutableStateOf(BroadcastPhase.Idle) }
+    // The broadcaster's station whose stream could not be reached, if one just failed.
+    var broadcastFailure by remember { mutableStateOf<Station?>(null) }
     // Home's scroll writes the collapse every frame. Nothing here reads it: the bar reads it for its
     // own fade-in, and the app only keeps the one fact it needs, who owns the shared artwork.
     val heroCollapse = remember { mutableFloatStateOf(0f) }
@@ -456,9 +456,6 @@ private fun MawjaApp(
     val hasPlayerBar by remember { derivedStateOf { playerState.station != null } }
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val tabHome = stringResource(R.string.tab_home)
-    // The broadcast's name is the app's, not the broadcaster's metadata, so it is read here where
-    // the station is built and again by the screen.
-    val broadcastName = stringResource(HomeR.string.broadcast_title)
     val tabExplore = stringResource(R.string.tab_explore)
     val tabFavorites = stringResource(R.string.tab_favorites)
     val tabPodcasts = stringResource(R.string.tab_podcasts)
@@ -479,6 +476,9 @@ private fun MawjaApp(
     val currentCountry by countryCode.collectWhileStarted(initial = Countries.default.code)
 
     LaunchedEffect(Unit) {
+        // The broadcaster's stations are rows like any other, so they are in the table before a
+        // favourite or the bar tries to read one back by id.
+        graph.stationRepository.installBroadcastStations()
         favorites = repository.favoriteIds()
         favoriteStations = repository.favorites()
         customStationCount = graph.stationRepository.customStations().size
@@ -498,11 +498,11 @@ private fun MawjaApp(
             // A stream that fails must stop looking like it is playing: the bar and the play
             // control are the only place the user can see what the player actually thinks.
             override fun onPlayerError(error: PlaybackException) {
-                if (playerState.station?.id == NmaBroadcast.STATION_ID) {
-                    // The broadcast's stream URL is signed and expires, so replaying the same one
-                    // can only fail again: the item is dropped and the screen resolves a fresh one.
+                if (BroadcastStations.isBroadcast(playerState.station?.id)) {
+                    // A broadcaster's stream URL is signed and expires, so replaying the same one
+                    // can only fail again: the item is dropped, and tapping the station again
+                    // resolves a fresh URL instead of retrying a dead one.
                     playerState = PlayerBarState()
-                    broadcastPhase = BroadcastPhase.Idle
                     active.stop()
                 } else {
                     playerState = playerState.copy(playing = false, buffering = false)
@@ -533,46 +533,33 @@ private fun MawjaApp(
         } else {
             nowPlaying = station
             playerState = PlayerBarState(station = station, playing = true, buffering = true)
-            controller?.let { active ->
-                active.setMediaItem(station.toMediaItem(context))
-                active.prepare()
-                active.play()
-            }
-            scope.launch { repository.reportPlay(station) }
-        }
-    }
-
-    // البرنامج العام, resolved when it is asked for and then played like any station: the session,
-    // the notification, the lock screen, the sleep timer and the wave all come from the one player,
-    // which is what makes it survive the screen going off.
-    val playBroadcast: () -> Unit = {
-        val active = controller
-        if (active == null) {
-            Unit
-        } else if (playerState.station?.id == NmaBroadcast.STATION_ID) {
-            if (active.isPlaying) active.pause() else active.play()
-        } else {
-            broadcastPhase = BroadcastPhase.Resolving
-            scope.launch {
-                val stream = runCatching { graph.broadcast.resolve() }.getOrNull()
-                if (stream == null) {
-                    broadcastPhase = BroadcastPhase.Unavailable
-                } else {
-                    val station = NmaBroadcast.station(
-                        streamUrl = stream.url,
-                        name = broadcastName,
-                        artworkUrl = stream.artworkUrl,
-                    )
-                    // Nothing is reported as played and nothing can be favourited: the URL it was
-                    // resolved to expires, so a saved copy would fail the next day.
-                    nowPlaying = null
-                    playerState = PlayerBarState(station = station, playing = true, buffering = true)
-                    active.setMediaItem(
-                        station.toMediaItem(context, mimeType = MimeTypes.APPLICATION_M3U8),
-                    )
+            val videoId = BroadcastStations.videoId(station.id)
+            if (videoId == null) {
+                controller?.let { active ->
+                    active.setMediaItem(station.toMediaItem(context))
                     active.prepare()
                     active.play()
-                    broadcastPhase = BroadcastPhase.Ready
+                }
+                scope.launch { repository.reportPlay(station) }
+            } else {
+                // One of the broadcaster's stations has no stream of its own: it is resolved now,
+                // because the URL that comes back is signed and expires and no stored copy of it
+                // could be played later. Everything else about it is an ordinary station.
+                scope.launch {
+                    val stream = runCatching { graph.broadcast.resolve(videoId) }.getOrNull()
+                    if (stream == null) {
+                        playerState = PlayerBarState()
+                        broadcastFailure = station
+                    } else {
+                        controller?.let { active ->
+                            active.setMediaItem(
+                                station.copy(logoUrl = stream.artworkUrl ?: station.logoUrl)
+                                    .toMediaItem(context, mimeType = MimeTypes.APPLICATION_M3U8),
+                            )
+                            active.prepare()
+                            active.play()
+                        }
+                    }
                 }
             }
         }
@@ -693,7 +680,6 @@ private fun MawjaApp(
                                 onToggleLayout = toggleLayout,
                                 onFavorites = { nav.selectTab(Screen.Favorites) },
                                 onSettings = { nav.go(Screen.Settings) },
-                                onOpenBroadcast = { nav.go(Screen.Broadcast) },
                                 onCountrySelected = homeViewModel::selectCountry,
                                 onCollapseChange = { collapse ->
                                     heroCollapse.floatValue = collapse
@@ -966,21 +952,6 @@ private fun MawjaApp(
                             )
                         }
 
-                        Screen.Broadcast -> {
-                            val broadcastStation = playerState.station
-                                ?.takeIf { it.id == NmaBroadcast.STATION_ID }
-                            BroadcastScreen(
-                                phase = broadcastPhase,
-                                playing = broadcastStation != null && playerState.playing,
-                                buffering = broadcastStation != null && playerState.buffering,
-                                artworkUrl = broadcastStation?.logoUrl ?: NmaBroadcast.LOGO_URL,
-                                sleepRemaining = sleep.label,
-                                onPlayPause = playBroadcast,
-                                onSleepTimer = { sleep.sheetVisible = true },
-                                onBack = { nav.back() },
-                            )
-                        }
-
                         Screen.NowPlaying -> {
                             val station = nowPlaying
                             if (station == null) {
@@ -1039,10 +1010,6 @@ private fun MawjaApp(
                                     when {
                                         session.episode != null -> nav.go(Screen.EpisodePlayer)
                                         nowPlaying != null -> nav.go(Screen.NowPlaying)
-                                        // The broadcast is the app's player too, but it has no Now
-                                        // Playing: its own screen is where it was started from.
-                                        playerState.station?.id == NmaBroadcast.STATION_ID ->
-                                            nav.go(Screen.Broadcast)
                                     }
                                 },
                                 // The bar carries the system inset itself, so the player bar only needs
@@ -1064,6 +1031,36 @@ private fun MawjaApp(
                 }
             }
         }
+    }
+
+    // A broadcaster's station can fail to resolve; the station itself stays in the list, so this
+    // offers the two things that can actually help: try again, or open the broadcaster's own page.
+    broadcastFailure?.let { failed ->
+        AlertDialog(
+            onDismissRequest = { broadcastFailure = null },
+            title = { Text(stringResource(R.string.broadcast_unavailable_title)) },
+            text = { Text(stringResource(R.string.broadcast_unavailable_body, failed.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        broadcastFailure = null
+                        play(failed)
+                    },
+                ) {
+                    Text(stringResource(R.string.broadcast_retry))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        broadcastFailure = null
+                        openPage(context, failed.streamUrl)
+                    },
+                ) {
+                    Text(stringResource(R.string.broadcast_open_page))
+                }
+            },
+        )
     }
 
     SleepTimerSheetHost(sleep)
@@ -1092,7 +1089,9 @@ private fun PlayerBarHost(
             onOpen = onOpen,
             artworkModifier = artworkModifier,
             // Only Home has a card to hand over from; everywhere else the bar is simply there.
-            appear = if (onHome) heroCollapse.floatValue else 1f,
+            // Read while drawing, not during composition: Home's scroll moves the bar every frame
+            // and none of those frames has any reason to recompose this.
+            appear = { if (onHome) heroCollapse.floatValue else 1f },
             modifier = modifier,
         )
     }
@@ -1330,9 +1329,18 @@ private fun TranscriptEffect(session: EpisodeSession, graph: AppGraph) {
 @Composable
 private fun UpdatePrompt(graph: AppGraph) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var update by remember { mutableStateOf<UpdateResult.Available?>(null) }
+    // Non-null while the APK is arriving: the dialog then shows the download instead of its buttons.
+    var downloading by remember { mutableStateOf<Float?>(null) }
+
     LaunchedEffect(Unit) {
         val today = UpdateChecker.today()
+        // At most one network check a day. GitHub answers an unauthenticated caller sixty times an
+        // hour per address, and a carrier's address is shared by everyone behind it, so asking on
+        // every cold start would end in a rate-limited answer that reads as "no update".
+        if (graph.updatePromptStore.lastCheckedOn.first() == today) return@LaunchedEffect
+        graph.updatePromptStore.setLastCheckedOn(today)
         val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
         val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
         if (result is UpdateResult.Available &&
@@ -1347,38 +1355,108 @@ private fun UpdatePrompt(graph: AppGraph) {
         }
     }
 
+    val markPrompted: () -> Unit = {
+        scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
+    }
+
     update?.let { available ->
+        val progress = downloading
         AlertDialog(
+            // While the APK is arriving there is nothing to dismiss: closing the dialog would not
+            // stop the download, it would only hide what it is doing.
             onDismissRequest = {
-                update = null
-                scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
+                if (progress == null) {
+                    update = null
+                    markPrompted()
+                }
             },
-            title = { Text(stringResource(R.string.update_title)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (progress == null) R.string.update_title else R.string.update_downloading_title,
+                    ),
+                )
+            },
             text = {
-                Text(stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME))
+                if (progress == null) {
+                    Text(stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME))
+                } else {
+                    Column {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.update_downloading_body,
+                                (progress * 100f).toInt().coerceIn(0, 100),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val url = available.apkUrl
-                        update = null
-                        scope.launch {
-                            graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today())
-                            graph.updateChecker.downloadAndInstall(url)
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.update_now))
+                if (progress == null) {
+                    TextButton(
+                        onClick = {
+                            val url = available.apkUrl
+                            downloading = 0f
+                            scope.launch {
+                                val outcome = graph.updateChecker.downloadAndInstall(url) { fraction ->
+                                    // The download reports from its own thread; the dialog is drawn
+                                    // from the main one.
+                                    scope.launch { downloading = fraction }
+                                }
+                                downloading = null
+                                update = null
+                                when (outcome) {
+                                    // Marked as asked only once the installer has the APK: a
+                                    // download that failed or a permission that is missing must not
+                                    // cost the next prompt.
+                                    UpdateInstall.HandedToInstaller -> {
+                                        markPrompted()
+                                        Toast.makeText(
+                                            context,
+                                            R.string.update_handed_to_installer,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+
+                                    UpdateInstall.NeedsPermission -> {
+                                        graph.updateChecker.requestInstallPermission()
+                                        Toast.makeText(
+                                            context,
+                                            R.string.update_needs_permission,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+
+                                    UpdateInstall.Failed -> Toast.makeText(
+                                        context,
+                                        R.string.update_failed,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
+                        },
+                    ) {
+                        Text(stringResource(R.string.update_now))
+                    }
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        update = null
-                        scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
-                    },
-                ) {
-                    Text(stringResource(R.string.update_later))
+                if (progress == null) {
+                    TextButton(
+                        onClick = {
+                            update = null
+                            markPrompted()
+                        },
+                    ) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
             },
         )
@@ -1463,6 +1541,11 @@ private fun <T> StateFlow<T>.collectWhileStarted(): State<T> = collectWhileStart
 private fun <T> StateFlow<T>.Observed(content: @Composable (T) -> Unit) {
     val value by collectWhileStarted()
     content(value)
+}
+
+/** Hands a page to whatever the phone opens pages with; a phone with none simply does nothing. */
+private fun openPage(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
 /** The controller is the only way the UI touches playback; the player lives in the service. */

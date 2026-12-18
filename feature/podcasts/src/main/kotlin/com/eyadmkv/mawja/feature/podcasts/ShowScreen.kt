@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.podcast.PodcastEpisode
 import com.eyadmkv.mawja.core.podcast.PodcastShow
+import com.eyadmkv.mawja.core.ui.component.MawjaSheet
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.theme.Containers
@@ -355,11 +356,7 @@ private fun EpisodeSheet(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
-        containerColor = Containers.listFill(),
-    ) {
+    MawjaSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(bottom = 24.dp)) {
             Row(
                 modifier = Modifier.padding(horizontal = 24.dp),

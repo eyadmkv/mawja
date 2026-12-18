@@ -5,6 +5,7 @@ import com.eyadmkv.mawja.core.database.FavoriteEntity
 import com.eyadmkv.mawja.core.database.StationDao
 import com.eyadmkv.mawja.core.database.StationEntity
 import com.eyadmkv.mawja.core.model.StationOrder
+import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.eyadmkv.mawja.core.network.StationDirectory
 import com.eyadmkv.mawja.core.network.StationDto
 import java.io.IOException
@@ -169,6 +170,21 @@ class StationRepositoryTest {
         assertTrue(repository.refreshTopInCountry("EG"))
 
         val stations = repository.cachedTopInCountry("EG")
+        // The broadcaster's own stations sit in front of the directory's, which is the whole list
+        // for Egypt now: four of theirs, then the one the fake directory published.
+        assertEquals(BroadcastStations.stations().size + 1, stations.size)
+        assertEquals(BroadcastStations.stations().map { it.id }, stations.dropLast(1).map { it.id })
+        assertEquals("Radio 9090", stations.last().name)
+    }
+
+    @Test
+    fun aCountryThatIsNotTheirsHasNoBroadcastStations() = runTest {
+        val dao = FakeDao()
+        val repository = StationRepository(FakeClient(listOf(dto)), dao, clock = { 0L })
+
+        assertTrue(repository.refreshTopInCountry("SA"))
+
+        val stations = repository.cachedTopInCountry("SA")
         assertEquals(1, stations.size)
         assertEquals("Radio 9090", stations.single().name)
     }
@@ -181,7 +197,11 @@ class StationRepositoryTest {
         val offline = StationRepository(FakeClient(fails = true), dao, clock = { 1L })
         assertFalse(offline.refreshTopInCountry("EG", force = true))
 
-        assertEquals(1, offline.cachedTopInCountry("EG").size)
+        // The point is that the failed refresh did not clear what was there: the directory's
+        // station is still served, in front of the broadcaster's.
+        val stations = offline.cachedTopInCountry("EG")
+        assertEquals(BroadcastStations.stations().size + 1, stations.size)
+        assertEquals("Radio 9090", stations.last().name)
     }
 
     @Test
