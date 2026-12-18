@@ -42,4 +42,14 @@
     <string name="custom_stations_error_address">الرابط يجب أن يبدأ بـ http:// أو https:// وأن يحتوي عنوانًا.</string>
     <string name="custom_stations_error_duplicate">هذا الرابط مضاف بالفعل.</string>
     <string name="settings_cancel">إلغاء</string>
+    <string name="settings_section_backup">النسخ الاحتياطي</string>
+    <string name="settings_backup_export">صدّر نسخة احتياطية</string>
+    <string name="settings_backup_export_hint">المفضلة والمتابعات والتنزيلات والإعدادات في ملف واحد</string>
+    <string name="settings_backup_import">استعد من نسخة احتياطية</string>
+    <string name="settings_backup_import_hint">يقرأ الملف كاملًا أو يرفضه، ولا يطبّق نصفه</string>
+    <string name="settings_backup_done">تم حفظ النسخة الاحتياطية.</string>
+    <string name="settings_backup_failed">تعذّر حفظ الملف.</string>
+    <string name="settings_backup_restored">استُعيدت %1$d محطة و%2$d متابعة.</string>
+    <string name="settings_backup_refused">هذا الملف ليس نسخة احتياطية من موجة.</string>
+    <string name="settings_backup_read_failed">تعذّر قراءة الملف.</string>
 </resources>

@@ -10,6 +10,7 @@ import com.eyadmkv.mawja.core.datastore.CountryStore
 import com.eyadmkv.mawja.core.datastore.DownloadIndexStore
 import com.eyadmkv.mawja.core.datastore.DownloadsStore
 import com.eyadmkv.mawja.core.datastore.LayoutStore
+import com.eyadmkv.mawja.core.datastore.SettingsBackupStore
 import com.eyadmkv.mawja.core.datastore.ThemeStore
 import com.eyadmkv.mawja.core.datastore.UpdatePromptStore
 import com.eyadmkv.mawja.core.datastore.SubscriptionsStore
@@ -69,4 +70,14 @@ class AppGraph(context: Context) {
         client = directory,
         stationDao = database.stationDao(),
     )
+
+    /** One file for everything the app keeps, used by the two rows in settings. */
+    val backupService: com.eyadmkv.mawja.core.data.BackupService =
+        com.eyadmkv.mawja.core.data.BackupService(
+            stations = stationRepository,
+            podcasts = podcastRepository,
+            downloads = episodeDownloads,
+            settings = SettingsBackupStore(countryStore, themeStore, layoutStore, downloadsStore),
+            appVersionName = BuildConfig.VERSION_NAME,
+        )
 }

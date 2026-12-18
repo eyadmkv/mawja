@@ -57,6 +57,9 @@ fun SettingsScreen(
     onDownloadsOverMobileData: (Boolean) -> Unit,
     customStationsCount: Int,
     onCustomStations: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    backupMessage: String?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -138,6 +141,35 @@ fun SettingsScreen(
                     value = stringResource(themeMode.label()),
                     onClick = { themeSheet = true },
                 )
+            }
+
+            Section(stringResource(R.string.settings_section_backup)) {
+                SettingRow(
+                    title = stringResource(R.string.settings_backup_export),
+                    subtitle = stringResource(R.string.settings_backup_export_hint),
+                    value = "",
+                    onClick = onExportBackup,
+                )
+                SettingRow(
+                    title = stringResource(R.string.settings_backup_import),
+                    subtitle = stringResource(R.string.settings_backup_import_hint),
+                    value = "",
+                    onClick = onImportBackup,
+                )
+                // What the last export or restore did, right under the rows that did it.
+                backupMessage?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(
+                            start = MawjaSpacing.large,
+                            end = MawjaSpacing.large,
+                            top = MawjaSpacing.small,
+                            bottom = MawjaSpacing.medium,
+                        ),
+                    )
+                }
             }
 
             Section(stringResource(R.string.settings_section_about)) {

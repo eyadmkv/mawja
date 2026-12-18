@@ -192,6 +192,55 @@ private fun MawjaApp(
     var favoriteStations by remember { mutableStateOf<List<Station>>(emptyList()) }
     // How many stations were typed in by hand, for the settings row's count.
     var customStationCount by remember { mutableIntStateOf(0) }
+    // The backup rows in settings: one message under the screen, and the two file pickers.
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    val exportBackup = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = graph.backupService.export()
+            val written = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(text.toByteArray())
+                } ?: error("no stream")
+            }.isSuccess
+            backupMessage = context.getString(
+                if (written) {
+                    com.eyadmkv.mawja.feature.settings.R.string.settings_backup_done
+                } else {
+                    com.eyadmkv.mawja.feature.settings.R.string.settings_backup_failed
+                },
+            )
+        }
+    }
+    val importBackup = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+            }.getOrNull()
+            if (text == null) {
+                backupMessage = context.getString(com.eyadmkv.mawja.feature.settings.R.string.settings_backup_read_failed)
+                return@launch
+            }
+            backupMessage = when (val outcome = graph.backupService.restore(text)) {
+                is com.eyadmkv.mawja.core.data.RestoreOutcome.Refused ->
+                    context.getString(com.eyadmkv.mawja.feature.settings.R.string.settings_backup_refused)
+                is com.eyadmkv.mawja.core.data.RestoreOutcome.Restored ->
+                    context.getString(
+                        com.eyadmkv.mawja.feature.settings.R.string.settings_backup_restored,
+                        outcome.report.favorites,
+                        outcome.report.subscriptions,
+                    )
+            }
+            favorites = repository.favoriteIds()
+            favoriteStations = repository.favorites()
+            customStationCount = graph.stationRepository.customStations().size
+        }
+    }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     var heroCollapse by remember { mutableFloatStateOf(0f) }
@@ -825,6 +874,9 @@ private fun MawjaApp(
                         },
                         customStationsCount = customStationCount,
                         onCustomStations = { screen = Screen.CustomStations },
+                        onExportBackup = { exportBackup.launch("mawja-backup.json") },
+                        onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        backupMessage = backupMessage,
                         onBack = { screen = Screen.Home },
                     )
                 }
