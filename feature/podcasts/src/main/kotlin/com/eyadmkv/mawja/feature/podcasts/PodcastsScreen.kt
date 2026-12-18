@@ -41,6 +41,7 @@ import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 
 /**
  * The podcasts tab root: what is on the chart, a search field that replaces it once something is
@@ -272,7 +273,7 @@ private fun ShowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(Containers.listFill())
             .clickable(onClick = onClick)
             .padding(start = 8.dp, end = 4.dp)
             .height(70.dp),

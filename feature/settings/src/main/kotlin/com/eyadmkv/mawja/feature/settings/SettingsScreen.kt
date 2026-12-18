@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.ui.component.CountryFlag
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 
 /**
@@ -226,7 +227,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
                 .fillMaxWidth()
                 .padding(horizontal = MawjaSpacing.large)
                 .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                .background(Containers.listFill()),
         ) {
             content()
         }
@@ -244,7 +245,7 @@ private fun SettingSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(Containers.listFill())
             // The whole row toggles, so the switch is not the only place a thumb can land.
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.medium),

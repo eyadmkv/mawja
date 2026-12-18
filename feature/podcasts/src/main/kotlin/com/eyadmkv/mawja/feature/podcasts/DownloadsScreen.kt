@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.data.DownloadedEpisode
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 
 /**
  * What is on the phone: every downloaded episode, what it takes, and a way to delete it.
@@ -123,7 +124,7 @@ fun DownloadsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.large)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .background(Containers.listFill())
                             .clickable { onPlay(episode) }
                             .height(70.dp)
                             .padding(start = 12.dp, end = 4.dp),
