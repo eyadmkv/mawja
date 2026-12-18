@@ -49,6 +49,8 @@ import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.model.StationOrder
 import com.eyadmkv.mawja.core.ui.component.StationListItem
+import com.eyadmkv.mawja.core.ui.component.StationSheet
+import com.eyadmkv.mawja.core.ui.component.stationMeta
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 
 /** One filter value: what the directory is asked for, and what the row and the chip call it. */
@@ -219,7 +221,7 @@ fun ExploreScreen(
                             station = station,
                             saved = station.id in favorites,
                             shape = MaterialTheme.shapes.large,
-                            subtitle = stationMetaLine(station),
+                            subtitle = stationMeta(station),
                             onClick = { onPlay(station) },
                             onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
                             onLongClick = { sheetStation = station },
@@ -332,13 +334,6 @@ private fun orderLabel(order: StationOrder): String = stringResource(
         StationOrder.Name -> R.string.explore_sort_name
     },
 )
-
-/** The second line of a row: what the directory said, and nothing invented. */
-private fun stationMetaLine(station: Station): String = buildList {
-    station.codec?.let { add(it.uppercase()) }
-    station.bitrateKbps?.let { add("$it kbps") }
-    station.countryCode?.let { add(it) }
-}.joinToString(" \u00B7 ")
 
 @Composable
 private fun PickerChip(dimension: String, value: String, active: Boolean, onClick: () -> Unit) {
@@ -479,81 +474,3 @@ private fun FilterSheet(
     }
 }
 
-/** The sheet a long press opens: play, favourite and share, and nothing else. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StationSheet(
-    station: Station,
-    saved: Boolean,
-    onPlay: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
-            Text(
-                text = station.name,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-            Text(
-                text = stationMetaLine(station),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-            )
-            SheetAction(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_play,
-                label = stringResource(R.string.station_play),
-                onClick = onPlay,
-            )
-            SheetAction(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite,
-                label = stringResource(
-                    if (saved) R.string.station_remove_favorite else R.string.station_add_favorite,
-                ),
-                onClick = onToggleFavorite,
-            )
-            val context = LocalContext.current
-            SheetAction(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_share,
-                label = stringResource(com.eyadmkv.mawja.core.ui.R.string.station_share),
-                onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "${station.name}\n${station.streamUrl}")
-                    }
-                    context.startActivity(Intent.createChooser(send, null))
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SheetAction(icon: Int, label: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick)
-            .height(56.dp)
-            .padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MawjaIcon(
-            icon = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
