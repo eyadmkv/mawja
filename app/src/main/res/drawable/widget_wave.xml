@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- core/ui ic_wave, the app's own mark, at 32dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:pathData="M 2 12.5 c 3 0 3 -7 6 -7 s 3 13 6 13 3 -10 6 -10 2.5 4 3 4"
+        android:strokeColor="#FFC9C5D0"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+</vector>

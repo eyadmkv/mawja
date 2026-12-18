@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="mawja_window_background">#141318</color>
+    <!-- The dark scheme's surfaceContainerHigh and onSurface, so the widget sits on the same step
+         as the app's rows in dark as well as in light. -->
+    <color name="widget_surface">#2A292F</color>
+    <color name="widget_text">#E5E1E9</color>
+    <color name="widget_text_dim">#C9C5D0</color>
+    <color name="widget_button">#C7BFFF</color>
+    <color name="widget_on_button">#2F295F</color>
+    <color name="widget_artwork_tile">#35343A</color>
 </resources>

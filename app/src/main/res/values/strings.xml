@@ -14,4 +14,10 @@
     <string name="update_body">الإصدار %1$s متاح. أنت على %2$s.</string>
     <string name="update_now">تحديث</string>
     <string name="update_later">لاحقًا</string>
+    <string name="widget_label">موجة</string>
+    <string name="widget_description">ما يعمل الآن، مع زر التشغيل</string>
+    <string name="widget_play">تشغيل</string>
+    <string name="widget_pause">إيقاف مؤقت</string>
+    <string name="widget_idle_title">موجة</string>
+    <string name="widget_idle_body">لا شيء يعمل الآن</string>
 </resources>

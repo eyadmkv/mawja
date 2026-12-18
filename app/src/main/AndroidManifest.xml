@@ -54,6 +54,35 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!--
+          The home screen widgets. Two providers rather than one with two infos, because a widget's
+          identity is its provider component: one class cannot carry two sizes' worth of metadata.
+          updatePeriodMillis is 0 on purpose: the widget is refreshed by the app and by the service
+          when playback changes, not by a timer the system would round to half an hour.
+        -->
+        <receiver
+            android:name=".widget.MawjaWidgetWide"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wide_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.MawjaWidgetSmall"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small_info" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
