@@ -68,6 +68,7 @@ import com.eyadmkv.mawja.core.ui.component.StationWave
 import com.eyadmkv.mawja.core.ui.component.WaveMark
 import com.eyadmkv.mawja.core.ui.component.stationMeta
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.component.stationRowShape
 import kotlinx.coroutines.launch
 
 /**
@@ -225,10 +226,8 @@ fun HomeScreen(
                 StationListItem(
                     station = station,
                     saved = station.id in favorites,
-                    shape = rowShape(index, state.stations.size),
-                    subtitle = listOfNotNull(station.codec, station.bitrateKbps?.let { "$it kbps" })
-                        .joinToString(" · ")
-                        .ifEmpty { station.city },
+                    shape = stationRowShape(index, state.stations.size),
+                    subtitle = stationMeta(station).ifEmpty { station.city },
                     onClick = { onPlay(station) },
                     onToggleFavorite = {
                         val nowSaved = station.id !in favorites
@@ -436,12 +435,6 @@ private fun PlayingCard(
 }
 
 /** The list is one container: only the first and last rows get the rounded ends. */
-private fun rowShape(index: Int, count: Int): Shape {
-    val top = if (index == 0) 16.dp else 0.dp
-    val bottom = if (index == count - 1) 16.dp else 0.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
-
 /** How far the card has to travel before it counts as gone. */
 private val HERO_COLLAPSE_PX = 220f
 

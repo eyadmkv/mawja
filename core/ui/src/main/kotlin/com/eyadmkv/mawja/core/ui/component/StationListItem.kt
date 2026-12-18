@@ -27,9 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
+
+/**
+ * The shape of a row in a station list: square where rows meet, 16dp at the two ends, so the list
+ * reads as one container rather than as a stack of cards. Home, Search and Explore all use it,
+ * because the same row must not be drawn two ways in one app.
+ */
+fun stationRowShape(index: Int, count: Int): Shape {
+    val top = if (index == 0) 16.dp else 0.dp
+    val bottom = if (index == count - 1) 16.dp else 0.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
 
 /**
  * One station in the stream: 56dp artwork, name, what the directory knows, and the star.
