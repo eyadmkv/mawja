@@ -29,7 +29,10 @@ class AppGraph(context: Context) {
         context.applicationContext,
         MawjaDatabase::class.java,
         MawjaDatabase.NAME,
-    ).fallbackToDestructiveMigration(dropAllTables = true).build()
+    )
+        .addMigrations(*com.eyadmkv.mawja.core.database.MawjaMigrations.all)
+        .fallbackToDestructiveMigration(dropAllTables = true)
+        .build()
 
     private val directory = RadioBrowserClient(userAgent = "Mawja/${BuildConfig.VERSION_NAME}")
 

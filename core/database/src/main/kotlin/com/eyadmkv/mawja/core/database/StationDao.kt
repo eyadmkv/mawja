@@ -22,6 +22,12 @@ interface StationDao {
     @Upsert
     suspend fun upsertAll(stations: List<StationEntity>)
 
+    @Query("SELECT * FROM stations WHERE isCustom = 1 ORDER BY name ASC")
+    suspend fun customStations(): List<StationEntity>
+
+    @Query("DELETE FROM stations WHERE id = :id AND isCustom = 1")
+    suspend fun deleteCustomStation(id: String)
+
     @Query("DELETE FROM stations WHERE cachedCountry = :country")
     suspend fun clearCountry(country: String)
 

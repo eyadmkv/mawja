@@ -21,6 +21,8 @@ data class StationEntity(
     val clickCount: Int,
     val cachedCountry: String?,
     val city: String?,
+    /** True for a station the user typed in, which no refresh may delete. */
+    val isCustom: Boolean = false,
 )
 
 fun StationEntity.toStation(): Station = Station(
@@ -30,6 +32,7 @@ fun StationEntity.toStation(): Station = Station(
     countryCode = countryCode,
     logoUrl = logoUrl,
     city = city,
+    isCustom = isCustom,
 )
 
 fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
@@ -41,4 +44,5 @@ fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
     clickCount = 0,
     cachedCountry = cachedCountry,
     city = city,
+    isCustom = isCustom,
 )
