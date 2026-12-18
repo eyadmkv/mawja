@@ -91,6 +91,8 @@ import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.model.Update as UpdatePolicy
+import androidx.media3.common.MimeTypes
+import com.eyadmkv.mawja.core.playback.NmaBroadcast
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
@@ -105,9 +107,11 @@ import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.feature.explore.ExploreScreen
 import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
+import com.eyadmkv.mawja.feature.home.BroadcastPhase
 import com.eyadmkv.mawja.feature.home.BroadcastScreen
 import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
+import com.eyadmkv.mawja.feature.home.R as HomeR
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
@@ -434,6 +438,9 @@ private fun MawjaApp(
     }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
+    // البرنامج العام's own state: whether its stream has been resolved yet. Everything else about
+    // it is the player's state, exactly as for a station.
+    var broadcastPhase by remember { mutableStateOf(BroadcastPhase.Idle) }
     // Home's scroll writes the collapse every frame. Nothing here reads it: the bar reads it for its
     // own fade-in, and the app only keeps the one fact it needs, who owns the shared artwork.
     val heroCollapse = remember { mutableFloatStateOf(0f) }
@@ -449,6 +456,9 @@ private fun MawjaApp(
     val hasPlayerBar by remember { derivedStateOf { playerState.station != null } }
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val tabHome = stringResource(R.string.tab_home)
+    // The broadcast's name is the app's, not the broadcaster's metadata, so it is read here where
+    // the station is built and again by the screen.
+    val broadcastName = stringResource(HomeR.string.broadcast_title)
     val tabExplore = stringResource(R.string.tab_explore)
     val tabFavorites = stringResource(R.string.tab_favorites)
     val tabPodcasts = stringResource(R.string.tab_podcasts)
@@ -488,7 +498,15 @@ private fun MawjaApp(
             // A stream that fails must stop looking like it is playing: the bar and the play
             // control are the only place the user can see what the player actually thinks.
             override fun onPlayerError(error: PlaybackException) {
-                playerState = playerState.copy(playing = false, buffering = false)
+                if (playerState.station?.id == NmaBroadcast.STATION_ID) {
+                    // The broadcast's stream URL is signed and expires, so replaying the same one
+                    // can only fail again: the item is dropped and the screen resolves a fresh one.
+                    playerState = PlayerBarState()
+                    broadcastPhase = BroadcastPhase.Idle
+                    active.stop()
+                } else {
+                    playerState = playerState.copy(playing = false, buffering = false)
+                }
             }
         }
         active.addListener(listener)
@@ -521,6 +539,42 @@ private fun MawjaApp(
                 active.play()
             }
             scope.launch { repository.reportPlay(station) }
+        }
+    }
+
+    // البرنامج العام, resolved when it is asked for and then played like any station: the session,
+    // the notification, the lock screen, the sleep timer and the wave all come from the one player,
+    // which is what makes it survive the screen going off.
+    val playBroadcast: () -> Unit = {
+        val active = controller
+        if (active == null) {
+            Unit
+        } else if (playerState.station?.id == NmaBroadcast.STATION_ID) {
+            if (active.isPlaying) active.pause() else active.play()
+        } else {
+            broadcastPhase = BroadcastPhase.Resolving
+            scope.launch {
+                val stream = runCatching { graph.broadcast.resolve() }.getOrNull()
+                if (stream == null) {
+                    broadcastPhase = BroadcastPhase.Unavailable
+                } else {
+                    val station = NmaBroadcast.station(
+                        streamUrl = stream.url,
+                        name = broadcastName,
+                        artworkUrl = stream.artworkUrl,
+                    )
+                    // Nothing is reported as played and nothing can be favourited: the URL it was
+                    // resolved to expires, so a saved copy would fail the next day.
+                    nowPlaying = null
+                    playerState = PlayerBarState(station = station, playing = true, buffering = true)
+                    active.setMediaItem(
+                        station.toMediaItem(context, mimeType = MimeTypes.APPLICATION_M3U8),
+                    )
+                    active.prepare()
+                    active.play()
+                    broadcastPhase = BroadcastPhase.Ready
+                }
+            }
         }
     }
 
@@ -913,11 +967,18 @@ private fun MawjaApp(
                         }
 
                         Screen.Broadcast -> {
-                            // The broadcaster's own player is not the app's player: the app's
-                            // playback is stopped first, so two things are never playing at once and
-                            // the bar does not claim a station that is not what is being heard.
-                            LaunchedEffect(Unit) { controller?.pause() }
-                            BroadcastScreen(onBack = { nav.back() })
+                            val broadcastStation = playerState.station
+                                ?.takeIf { it.id == NmaBroadcast.STATION_ID }
+                            BroadcastScreen(
+                                phase = broadcastPhase,
+                                playing = broadcastStation != null && playerState.playing,
+                                buffering = broadcastStation != null && playerState.buffering,
+                                artworkUrl = broadcastStation?.logoUrl ?: NmaBroadcast.LOGO_URL,
+                                sleepRemaining = sleep.label,
+                                onPlayPause = playBroadcast,
+                                onSleepTimer = { sleep.sheetVisible = true },
+                                onBack = { nav.back() },
+                            )
                         }
 
                         Screen.NowPlaying -> {
@@ -978,6 +1039,10 @@ private fun MawjaApp(
                                     when {
                                         session.episode != null -> nav.go(Screen.EpisodePlayer)
                                         nowPlaying != null -> nav.go(Screen.NowPlaying)
+                                        // The broadcast is the app's player too, but it has no Now
+                                        // Playing: its own screen is where it was started from.
+                                        playerState.station?.id == NmaBroadcast.STATION_ID ->
+                                            nav.go(Screen.Broadcast)
                                     }
                                 },
                                 // The bar carries the system inset itself, so the player bar only needs

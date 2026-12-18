@@ -19,7 +19,7 @@ import java.io.ByteArrayOutputStream
  * is drawn into a bitmap here, because a notification cannot load a Compose vector: the provider
  * needs bytes or a URI it can fetch, not a composable.
  */
-fun Station.toMediaItem(context: Context? = null): MediaItem {
+fun Station.toMediaItem(context: Context? = null, mimeType: String? = null): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(name)
         .setArtist(artistLine())
@@ -36,6 +36,9 @@ fun Station.toMediaItem(context: Context? = null): MediaItem {
     return MediaItem.Builder()
         .setMediaId(id)
         .setUri(streamUrl)
+        // A station's URL usually says what it is, but not always: the broadcast's HLS rendition is
+        // named in a way the player should not have to guess from, so the caller can say it.
+        .apply { if (mimeType != null) setMimeType(mimeType) }
         .setMediaMetadata(metadata.build())
         .build()
 }
