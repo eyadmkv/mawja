@@ -1,11 +1,13 @@
 package com.eyadmkv.mawja.core.playback
-
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
@@ -13,14 +15,25 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+
 
 /**
  * The playback service (docs/ARCHITECTURE.md).
@@ -125,6 +138,20 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** A browse node as the car's media3 session needs it. */
+    private fun BrowseNode.toMediaItem(): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(subtitle)
+            .setIsBrowsable(browsable)
+            .setIsPlayable(playable)
+        artworkUrl?.let { metadata.setArtworkUri(Uri.parse(it)) }
+        return MediaItem.Builder()
+            .setMediaId(id)
+            .setMediaMetadata(metadata.build())
+            .build()
+    }
+
     /**
      * Radio streams are the awkward half of the internet: many answer http and redirect to https,
      * a few refuse a request that has no browser user agent, and the default data source follows
@@ -173,7 +200,112 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** No browsing yet: M2 fills this in with the Radio Browser tree. */
-    private class LibraryCallback : MediaLibraryService.MediaLibrarySession.Callback
+    /**
+     * The car's half of the session: a browse tree of the stations and the favourites.
+     *
+     * It answers from [CarLibrary.source], which the app fills in at startup, and it answers even
+     * when nothing is cached — the two categories are always there, and empty ones say so. Nothing
+     * here touches the phone app's screens or its player.
+     */
+    private inner class LibraryCallback : MediaLibraryService.MediaLibrarySession.Callback {
+
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        override fun onGetLibraryRoot(
+            session: MediaLibraryService.MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> = answerItem {
+            LibraryResult.ofItem(CarBrowseTree.root().toMediaItem(), params)
+        }
+
+        override fun onGetChildren(
+            session: MediaLibraryService.MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answerItems {
+            val tree = tree()
+            LibraryResult.ofItemList(
+                CarBrowseTree.childrenOf(tree, parentId).map { it.toMediaItem() },
+                params,
+            )
+        }
+
+        override fun onGetItem(
+            session: MediaLibraryService.MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = answerItem {
+            val node = CarBrowseTree.nodeOf(tree(), mediaId)
+            if (node == null) {
+                LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            } else {
+                LibraryResult.ofItem(node.toMediaItem(), null)
+            }
+        }
+
+        /**
+         * A browsed station comes back to the session with an id and nothing else; this is where
+         * it becomes something the player can actually open, with its stream URL.
+         */
+        override fun onAddMediaItems(
+            session: MediaSession,
+            browser: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = future {
+            val stations = CarLibrary.source?.let { runBlocking { it.stations() + it.favorites() } }
+                .orEmpty()
+                .associateBy { it.id }
+            mediaItems.map { item ->
+                stations[item.mediaId]?.toMediaItem(this@PlaybackService) ?: item
+            }.toMutableList()
+        }
+
+        private fun tree(): BrowseNode = runBlocking {
+            val source = CarLibrary.source
+            if (source == null) {
+                CarBrowseTree.build(emptyList(), emptyList())
+            } else {
+                CarBrowseTree.build(source.stations(), source.favorites())
+            }
+        }
+
+        /** Run the work off the main thread and answer the car with whatever it produced. */
+        private fun answerItem(
+            block: () -> LibraryResult<MediaItem>,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val future = SettableFuture.create<LibraryResult<MediaItem>>()
+            scope.launch {
+                future.set(
+                    runCatching { block() }.getOrNull()
+                        ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN),
+                )
+            }
+            return future
+        }
+
+        private fun answerItems(
+            block: () -> LibraryResult<ImmutableList<MediaItem>>,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
+            scope.launch {
+                future.set(
+                    runCatching { block() }.getOrNull()
+                        ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN),
+                )
+            }
+            return future
+        }
+
+        private fun <T> future(block: () -> T): ListenableFuture<T> {
+            val future = SettableFuture.create<T>()
+            scope.launch { future.set(block()) }
+            return future
+        }
+    }
 
     private companion object {
         const val NOTIFICATION_CHANNEL_ID = "mawja_playback"

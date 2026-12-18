@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What this app is to Android Auto. Only media: the browse tree and playback come from the same
+  MediaLibraryService the phone uses, so the car has no separate app and no separate player.
+-->
+<automotiveApp xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses name="media" />
+</automotiveApp>
