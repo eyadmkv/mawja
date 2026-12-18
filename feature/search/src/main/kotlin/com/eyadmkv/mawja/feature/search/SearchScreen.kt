@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.StationListItem
+import com.eyadmkv.mawja.core.ui.component.stationMeta
+import com.eyadmkv.mawja.core.ui.component.stationRowShape
 import com.eyadmkv.mawja.core.ui.component.StationTile
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 
@@ -161,8 +163,8 @@ fun SearchScreen(
                 StationListItem(
                     station = station,
                     saved = station.id in favorites,
-                    shape = rowShape(index, state.results.size),
-                    subtitle = if (showCity) station.city else null,
+                    shape = stationRowShape(index, state.results.size),
+                    subtitle = stationMeta(station, withCity = showCity).ifEmpty { null },
                     onClick = { onPlay(station) },
                     onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
                     modifier = Modifier

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -51,6 +52,7 @@ import com.eyadmkv.mawja.core.model.StationOrder
 import com.eyadmkv.mawja.core.ui.component.StationListItem
 import com.eyadmkv.mawja.core.ui.component.StationSheet
 import com.eyadmkv.mawja.core.ui.component.stationMeta
+import com.eyadmkv.mawja.core.ui.component.stationRowShape
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.theme.Containers
 
@@ -171,11 +173,10 @@ fun ExploreScreen(
             )
             // The list is never blanked while a filter changes, so the waiting is said here.
             if (state.loading && state.stations.isNotEmpty()) {
+                // The M3 loading indicator at its own size and stroke: a control the design system
+                // defines, not a spinner shrunk until it can be missed.
                 CircularProgressIndicator(
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(14.dp),
-                    strokeWidth = 2.dp,
+                    modifier = Modifier.padding(start = 8.dp),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -184,7 +185,7 @@ fun ExploreScreen(
                 TextButton(onClick = { sortOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
                         text = orderLabel(state.order),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     MawjaIcon(
@@ -217,11 +218,11 @@ fun ExploreScreen(
                     if (state.offline) {
                         item { OfflineBanner(onRetry = onRetry) }
                     }
-                    items(state.stations, key = { it.id }) { station ->
+                    itemsIndexed(state.stations, key = { _, station -> station.id }) { index, station ->
                         StationListItem(
                             station = station,
                             saved = station.id in favorites,
-                            shape = MaterialTheme.shapes.large,
+                            shape = stationRowShape(index, state.stations.size),
                             subtitle = stationMeta(station),
                             onClick = { onPlay(station) },
                             onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
@@ -244,11 +245,7 @@ fun ExploreScreen(
                         .padding(bottom = bottomBarHeight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 3.dp,
-                    )
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
 
                 state.loaded -> Message(
@@ -355,7 +352,7 @@ private fun PickerChip(dimension: String, value: String, active: Boolean, onClic
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "$dimension: $value",
+                text = if (active) value else dimension,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
