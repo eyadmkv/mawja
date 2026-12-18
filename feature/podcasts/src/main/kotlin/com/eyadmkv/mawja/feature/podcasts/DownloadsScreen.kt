@@ -17,10 +17,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,11 +47,18 @@ fun DownloadsScreen(
     state: DownloadsUiState,
     onPlay: (DownloadedEpisode) -> Unit,
     onDelete: (DownloadedEpisode) -> Unit,
+    onRestore: (DownloadedEpisode) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val deletedMessage = stringResource(R.string.podcasts_download_deleted)
+    val undoLabel = stringResource(R.string.podcasts_undo)
+
+    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -56,12 +70,15 @@ fun DownloadsScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
+                    // the glyph points left; RTL needs it pointing right
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer { scaleX = -1f },
                 )
             }
             Text(
                 text = stringResource(R.string.podcasts_downloads_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 8.dp),
             )
@@ -129,11 +146,21 @@ fun DownloadsScreen(
                             )
                         }
                         Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            IconButton(onClick = { onDelete(episode) }) {
+                            IconButton(onClick = {
+                                onDelete(episode)
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = deletedMessage,
+                                        actionLabel = undoLabel,
+                                        withDismissAction = true,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) onRestore(episode)
+                                }
+                            }) {
                                 MawjaIcon(
-                                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
+                                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_delete,
                                     contentDescription = stringResource(R.string.podcasts_delete_download),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -142,6 +169,14 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomBarHeight + 8.dp),
+        )
     }
 }
 

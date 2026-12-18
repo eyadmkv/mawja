@@ -527,6 +527,7 @@ private fun MawjaApp(
                             screen = Screen.EpisodePlayer
                         },
                         onDelete = { downloadsViewModel.delete(it.episodeId) },
+                        onRestore = { downloadsViewModel.restore(it) },
                         onBack = { screen = Screen.Podcasts },
                         bottomBarHeight = bottomBarHeight,
                     )

@@ -132,6 +132,33 @@ class EpisodeDownloads(
     }
 
     /**
+     * Puts a deleted download back, which is what the Undo on the delete snackbar means. The file is
+     * fetched again from the feed's own address, because deleting it really did free the space.
+     */
+    suspend fun restore(episode: DownloadedEpisode): Boolean = withContext(io) {
+        if (episode.audioUrl.isBlank()) return@withContext false
+        val extension = episode.audioUrl.substringBefore('?').substringAfterLast('.', "")
+        val safe = extension.lowercase().takeIf { it in AUDIO_EXTENSIONS } ?: "audio"
+        val target = File(directory, "${episode.episodeId}.$safe")
+        val part = File(directory, "${episode.episodeId}.part")
+        part.delete()
+        val ok = runCatching { source.download(episode.audioUrl, part) { _, _ -> } }.isSuccess
+        if (!ok || !part.exists() || part.length() == 0L) {
+            part.delete()
+            return@withContext false
+        }
+        if (!part.renameTo(target)) {
+            part.delete()
+            return@withContext false
+        }
+        index.save(
+            index.load().filterNot { it.episodeId == episode.episodeId } +
+                episode.copy(path = target.absolutePath),
+        )
+        true
+    }
+
+    /**
      * What is on the phone now, with sizes read from the files. An entry whose file has gone is
      * dropped rather than shown as a download that is not there.
      */
