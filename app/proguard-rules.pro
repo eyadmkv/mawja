@@ -33,3 +33,8 @@
 # source file name so the mapping is easier to read.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# HLS. DefaultMediaSourceFactory finds the HLS source by name, so the class has to survive shrinking
+# even though nothing in the app's own code names it.
+-keep class androidx.media3.exoplayer.hls.HlsMediaSource { *; }
+-keep class androidx.media3.exoplayer.hls.HlsMediaSource$Factory { *; }
