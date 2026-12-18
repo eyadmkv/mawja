@@ -45,6 +45,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.flow.collect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
@@ -144,14 +147,31 @@ fun HomeScreen(
     // padding is part of the scrolling content, so the card is moved by the same amount: it travels
     // with the space it was given and simply leaves the top of the screen, instead of staying put
     // while the list slides out from under it.
+    // Where the list puts its first item when it is at rest, measured rather than assumed.
+    //
+    // The previous version computed the travel as "content padding minus the first item's offset",
+    // which quietly assumed the reported item offset includes the top padding. It does not: at rest
+    // the first item reports an offset at or above zero, so the subtraction produced the whole card
+    // height and the card was translated off the screen the moment playback started, leaving the
+    // space reserved and empty. Measuring the resting offset and travelling by the difference is
+    // true whatever the layout reports, and it survives a rotation or a padding change because it is
+    // re-measured every time the list is at rest.
+    var restFirstOffsetPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val atRest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            atRest to listState.layoutInfo.visibleItemsInfo.firstOrNull()?.offset?.y
+        }.collect { (atRest, offset) ->
+            if (atRest && offset != null) restFirstOffsetPx = offset
+        }
+    }
     val cardTravelPx by remember(density) {
         derivedStateOf {
-            val paddingPx = with(density) { (APP_BAR_HEIGHT + reservedForCard).toPx() }
             // A grid item's offset is a point; only the vertical part matters here.
             val firstOffset = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.offset?.y
                 ?: return@derivedStateOf 0f
             val cardPx = with(density) { playingCardHeight.toPx() }
-            (paddingPx - firstOffset).coerceIn(0f, cardPx)
+            cardTravel(restFirstOffsetPx, firstOffset, cardPx)
         }
     }
 
@@ -478,6 +498,18 @@ private fun PlayingCard(
 
 /** The list is one container: only the first and last rows get the rounded ends. */
 /** How far the card has to travel before it counts as gone. */
+/**
+ * How far the playing card has travelled, in pixels.
+ *
+ * The card is drawn over the list, so it has to move exactly as far as the list has scrolled past
+ * the space it reserved. That distance is the difference between where the list puts its first item
+ * at rest and where it is now, not the content padding: the padding and the item offset do not
+ * measure the same thing, and treating one as the other is what once translated the card off the
+ * screen at rest. Clamped to the card's own height, because past that the card is gone.
+ */
+internal fun cardTravel(restFirstOffsetPx: Int, firstOffsetPx: Int, cardHeightPx: Float): Float =
+    (restFirstOffsetPx - firstOffsetPx).toFloat().coerceIn(0f, cardHeightPx.coerceAtLeast(0f))
+
 private val HERO_COLLAPSE_PX = 220f
 
 /** How long the card takes to arrive, and how long the list takes to make room for it. */
