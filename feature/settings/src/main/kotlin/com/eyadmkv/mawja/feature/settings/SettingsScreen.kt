@@ -1,7 +1,5 @@
 package com.eyadmkv.mawja.feature.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,35 +11,32 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.ui.R as UiR
 import com.eyadmkv.mawja.core.ui.component.ChoiceSheet
+import com.eyadmkv.mawja.core.ui.component.SettingsRow
+import com.eyadmkv.mawja.core.ui.component.SettingsSection
+import com.eyadmkv.mawja.core.ui.component.SettingsSwitchRow
 import com.eyadmkv.mawja.core.ui.component.CountryFlag
 import com.eyadmkv.mawja.core.ui.component.CountrySheet
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
-import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 
 /**
@@ -104,8 +99,8 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Section(stringResource(R.string.settings_section_playback)) {
-                SettingRow(
+            SettingsSection(stringResource(R.string.settings_section_playback)) {
+                SettingsRow(
                     title = stringResource(R.string.settings_sleep_timer),
                     subtitle = stringResource(R.string.settings_sleep_timer_hint),
                     value = sleepTimerValue,
@@ -113,20 +108,20 @@ fun SettingsScreen(
                 )
             }
 
-            Section(stringResource(R.string.settings_section_content)) {
-                SettingRow(
+            SettingsSection(stringResource(R.string.settings_section_content)) {
+                SettingsRow(
                     title = stringResource(R.string.settings_country),
                     subtitle = stringResource(R.string.settings_country_hint),
                     value = countryLabel,
                     leading = { CountryFlag(countryCode = countryCode) },
                     onClick = { countrySheet = true },
                 )
-                SettingRow(
+                SettingsRow(
                     title = stringResource(R.string.settings_favorites),
                     value = stringResource(R.string.settings_favorites_count, favoritesCount),
                     onClick = onFavorites,
                 )
-                SettingRow(
+                SettingsRow(
                     title = stringResource(R.string.settings_custom_stations),
                     subtitle = stringResource(R.string.settings_custom_stations_hint),
                     value = stringResource(R.string.settings_favorites_count, customStationsCount),
@@ -134,8 +129,8 @@ fun SettingsScreen(
                 )
             }
 
-            Section(stringResource(R.string.settings_section_downloads)) {
-                SettingSwitchRow(
+            SettingsSection(stringResource(R.string.settings_section_downloads)) {
+                SettingsSwitchRow(
                     title = stringResource(R.string.settings_downloads_mobile_data),
                     subtitle = stringResource(R.string.settings_downloads_mobile_data_hint),
                     checked = downloadsOverMobileData,
@@ -143,21 +138,21 @@ fun SettingsScreen(
                 )
             }
 
-            Section(stringResource(R.string.settings_section_look)) {
-                SettingRow(
+            SettingsSection(stringResource(R.string.settings_section_look)) {
+                SettingsRow(
                     title = stringResource(R.string.settings_theme),
                     value = stringResource(themeMode.label()),
                     onClick = { themeSheet = true },
                 )
             }
 
-            Section(stringResource(R.string.settings_section_backup)) {
-                SettingRow(
+            SettingsSection(stringResource(R.string.settings_section_backup)) {
+                SettingsRow(
                     title = stringResource(R.string.settings_backup_export),
                     subtitle = stringResource(R.string.settings_backup_export_hint),
                     onClick = onExportBackup,
                 )
-                SettingRow(
+                SettingsRow(
                     title = stringResource(R.string.settings_backup_import),
                     subtitle = stringResource(R.string.settings_backup_import_hint),
                     onClick = onImportBackup,
@@ -181,8 +176,8 @@ fun SettingsScreen(
                 }
             }
 
-            Section(stringResource(R.string.settings_section_about)) {
-                SettingRow(
+            SettingsSection(stringResource(R.string.settings_section_about)) {
+                SettingsRow(
                     title = stringResource(R.string.settings_app_name),
                     subtitle = stringResource(R.string.settings_app_hint),
                     value = versionName,
@@ -219,120 +214,6 @@ fun SettingsScreen(
             onSelect = onCountrySelected,
             onDismiss = { countrySheet = false },
         )
-    }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.padding(top = MawjaSpacing.large)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.small)
-                .semantics { heading() },
-        )
-        // One container per group: related settings read as one thing rather than a stack of cards.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MawjaSpacing.large)
-                .clip(MaterialTheme.shapes.large)
-                .background(Containers.listFill()),
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingSwitchRow(
-    title: String,
-    subtitle: String? = null,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // The whole row is the switch, to the thumb and to TalkBack alike: one control that
-            // says what it is and whether it is on, not a row and a switch announced separately.
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!subtitle.isNullOrEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = null, modifier = Modifier.padding(start = MawjaSpacing.medium))
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    value: String = "",
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = MawjaSpacing.large, vertical = MawjaSpacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!subtitle.isNullOrEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (leading != null) {
-            leading()
-        }
-        // A row with nothing to report (the backup actions) has no value, so no gap is left for one.
-        if (value.isNotEmpty()) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                modifier = Modifier.padding(start = MawjaSpacing.medium),
-            )
-        }
-        if (onClick != null) {
-            MawjaIcon(
-                icon = UiR.drawable.ic_chevron_down,
-                contentDescription = null,
-                // points the way the app reads: left, because RTL reads right to left
-                modifier = Modifier
-                    .padding(start = MawjaSpacing.small)
-                    .graphicsLayer { rotationZ = 90f },
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

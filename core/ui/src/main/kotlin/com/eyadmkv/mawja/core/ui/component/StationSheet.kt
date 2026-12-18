@@ -47,12 +47,8 @@ fun StationSheet(
     /** What share does. Left out, the sheet shares the stream address, as it always has. */
     onShare: (() -> Unit)? = null,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // Three rows fit without a half-open state, which only left the sheet at an awkward height.
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Containers.listFill(),
-    ) {
+    // Three rows fit without a half-open state, which only left the sheet at an awkward height.
+    MawjaSheet(onDismissRequest = onDismiss, skipPartiallyExpanded = true) {
         Column(modifier = Modifier.padding(bottom = 24.dp)) {
             // Which station this is, with its picture, so the actions below have a subject.
             Row(
