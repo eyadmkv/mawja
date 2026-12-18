@@ -138,6 +138,21 @@ fun HomeScreen(
         label = "playing-card-space",
     )
 
+    // How far the list has scrolled past the card's own reserved space, in pixels. The reserved
+    // padding is part of the scrolling content, so the card is moved by the same amount: it travels
+    // with the space it was given and simply leaves the top of the screen, instead of staying put
+    // while the list slides out from under it.
+    val cardTravelPx by remember(density) {
+        derivedStateOf {
+            val paddingPx = with(density) { (APP_BAR_HEIGHT + reservedForCard).toPx() }
+            // A grid item's offset is a point; only the vertical part matters here.
+            val firstOffset = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.offset?.y
+                ?: return@derivedStateOf 0f
+            val cardPx = with(density) { playingCardHeight.toPx() }
+            (paddingPx - firstOffset).coerceIn(0f, cardPx)
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
@@ -255,9 +270,8 @@ fun HomeScreen(
         // arrives, and the rows stay exactly where they were. It still fades and lifts away with the
         // scroll, through the same collapse value, and it is dropped entirely once it has faded so
         // it can never sit there swallowing taps.
-        if (playing != null && collapse < 1f) {
+        if (playing != null) {
             PlayingCard(
-                collapse = collapse,
                 station = playing,
                 playing = isPlaying,
                 buffering = buffering,
@@ -269,7 +283,8 @@ fun HomeScreen(
                     .align(Alignment.TopCenter)
                     .padding(top = APP_BAR_HEIGHT)
                     .padding(horizontal = 24.dp)
-                    .onSizeChanged { size -> playingCardHeight = with(density) { size.height.toDp() } },
+                    .onSizeChanged { size -> playingCardHeight = with(density) { size.height.toDp() } }
+                    .graphicsLayer { translationY = -cardTravelPx },
             )
         }
 
@@ -376,7 +391,6 @@ private fun TopBar(
 
 @Composable
 private fun PlayingCard(
-    collapse: Float,
     station: Station,
     playing: Boolean,
     buffering: Boolean,
@@ -386,18 +400,11 @@ private fun PlayingCard(
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
-    // The card hands over to the bar as it scrolls away: it settles down and fades while the
-    // artwork travels, rather than two cards swapping places.
+    // The card does not fade as the list moves: it travels up with the space it was given, so the
+    // list sliding under it is the only motion on screen.
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                alpha = 1f - collapse
-                val shrink = 1f - 0.04f * collapse
-                scaleX = shrink
-                scaleY = shrink
-                translationY = -12.dp.toPx() * collapse
-            }
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onOpen)
