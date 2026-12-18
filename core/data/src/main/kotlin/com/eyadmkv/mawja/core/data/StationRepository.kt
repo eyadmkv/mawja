@@ -161,6 +161,14 @@ class StationRepository(
         return null
     }
 
+    /**
+     * Put a station into the cache from somewhere other than the directory, which is how a restored
+     * favourite gets its row back. A custom station is stored with no country, like one typed in.
+     */
+    suspend fun importStation(station: Station) {
+        stationDao.upsertAll(listOf(station.toEntity(cachedCountry = if (station.isCustom) null else station.countryCode)))
+    }
+
     /** Remove a station the user added. A directory station cannot be removed this way. */
     suspend fun removeCustomStation(id: String) {
         stationDao.deleteCustomStation(id)

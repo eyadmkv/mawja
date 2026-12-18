@@ -162,6 +162,29 @@ class EpisodeDownloads(
      * What is on the phone now, with sizes read from the files. An entry whose file has gone is
      * dropped rather than shown as a download that is not there.
      */
+    /**
+     * Re-index the entries of an imported backup.
+     *
+     * Only entries whose audio file is actually on this phone are kept: an index row pointing at a
+     * file that is not there is a download the list would offer to play and then fail. The number
+     * kept and the number skipped are returned so the screen can say what happened.
+     */
+    suspend fun adopt(entries: List<DownloadedEpisode>): Pair<Int, Int> = withContext(io) {
+        val current = index.load().associateBy { it.episodeId }.toMutableMap()
+        var kept = 0
+        var skipped = 0
+        entries.forEach { entry ->
+            if (File(entry.path).exists()) {
+                current[entry.episodeId] = entry
+                kept++
+            } else {
+                skipped++
+            }
+        }
+        index.save(current.values.toList())
+        kept to skipped
+    }
+
     suspend fun downloaded(): List<DownloadedEpisode> = withContext(io) {
         val entries = index.load()
         val present = entries.filter { File(it.path).exists() }
