@@ -1,5 +1,10 @@
 package com.eyadmkv.mawja.feature.podcasts
 
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -48,10 +55,12 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.podcast.PodcastEpisode
 import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.podcast.Transcript
+import com.eyadmkv.mawja.core.ui.component.Odometer
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.palette.ArtworkPalette
 import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
+import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 
 /** What the Transcript tab has to show. Absent and unreadable are different sentences. */
 sealed interface TranscriptUi {
@@ -303,10 +312,10 @@ private fun ListenTab(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                Text(
-                    text = stringResource(R.string.player_position, position.index, position.total),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.onSurface.copy(alpha = 0.75f),
+                PositionIndicator(
+                    index = position.index,
+                    total = position.total,
+                    palette = palette,
                 )
                 IconButton(onClick = onNext, enabled = position.index < position.total, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
@@ -416,6 +425,39 @@ private fun Scrubber(
                 color = palette.onSurface.copy(alpha = 0.75f),
             )
         }
+    }
+}
+
+/**
+ * Which episode of how many, with the number rolling the way the sleep dial's does when the player
+ * steps to the next one. Only the index rolls: the total never changes while the player is open,
+ * and elapsed and remaining time are plain text on purpose, because a clock that rolls is a clock
+ * that lies about the second it is showing.
+ */
+@Composable
+private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
+    val motionReduced = rememberMotionReduced()
+    val rolled by animateFloatAsState(
+        targetValue = index.toFloat(),
+        animationSpec = if (motionReduced) snap() else tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        label = "episode position",
+    )
+    val spoken = stringResource(R.string.player_position, index, total)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Odometer(
+            value = rolled,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.onSurface.copy(alpha = 0.75f),
+        )
+        Text(
+            text = stringResource(R.string.player_position_of, total),
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.onSurface.copy(alpha = 0.75f),
+            modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 

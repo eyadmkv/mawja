@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,31 +23,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.ui.R
 import kotlin.math.atan2
@@ -226,64 +215,6 @@ fun SleepDial(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 2.dp),
             )
-        }
-    }
-}
-
-/**
- * The value as digit columns driven by a continuous number, the way a mechanical counter reads:
- * the ones column rolls with the value, a higher column only turns while the column under it is
- * wrapping. Hidden from TalkBack, which hears the snapped value from the dial instead of every
- * number passed through on the way.
- */
-@Composable
-private fun Odometer(value: Float, style: TextStyle, color: Color) {
-    val density = LocalDensity.current
-    val digitHeight: Dp = with(density) { (style.fontSize * 1.25f).toDp() }
-    val columnWidth: Dp = with(density) { (style.fontSize * 0.62f).toDp() }
-    val digits = if (value >= 100f) 3 else if (value >= 10f) 2 else 1
-
-    // Numbers read left to right even in an RTL app.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(modifier = Modifier.clearAndSetSemantics { }) {
-            for (column in digits - 1 downTo 0) {
-                DigitColumn(
-                    offset = SleepDialMath.columnOffset(value, column),
-                    height = digitHeight,
-                    width = columnWidth,
-                    style = style,
-                    color = color,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DigitColumn(offset: Float, height: Dp, width: Dp, style: TextStyle, color: Color) {
-    val heightPx = with(LocalDensity.current) { height.toPx() }
-    Box(
-        modifier = Modifier
-            .width(width)
-            .height(height)
-            .clipToBounds(),
-    ) {
-        Column(
-            modifier = Modifier.graphicsLayer { translationY = -offset * heightPx },
-        ) {
-            // Eleven entries so a column turning from nine to zero has the zero waiting above it.
-            for (digit in 0..10) {
-                Text(
-                    text = (digit % 10).toString(),
-                    style = style.copy(fontFeatureSettings = "tnum"),
-                    color = color,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .width(width)
-                        .height(height),
-                )
-            }
         }
     }
 }
