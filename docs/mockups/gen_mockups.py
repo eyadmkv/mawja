@@ -244,7 +244,6 @@ screen2 = '''<!DOCTYPE html>
 
   <div class="section">
     <div class="label">الحلقات</div>
-    <div class="sort">الأحدث أولًا %s</div>
   </div>
 
   <div class="eps">%s
@@ -252,7 +251,7 @@ screen2 = '''<!DOCTYPE html>
 %s
 %s
 </div></body></html>''' % (statusbar(), ICONS['back'], ICONS['share'], ICONS['check'],
-                            ICONS['chevron'], ''.join(ep_row(*e) for e in EPISODES),
+                            ''.join(ep_row(*e) for e in EPISODES),
                             bar('لماذا تخلّى علماء الإسلام عن عروبتهم', 'art/finjan.jpg', True),
                             navbar())
 

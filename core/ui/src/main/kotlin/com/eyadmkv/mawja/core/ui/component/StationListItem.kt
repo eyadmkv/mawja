@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
 
 /**
  * The shape of a row in a station list: square where rows meet, 16dp at the two ends, so the list
@@ -62,6 +64,9 @@ fun StationListItem(
     /** A long press opens the station sheet where a screen has one; Home and Search pass nothing. */
     onLongClick: (() -> Unit)? = null,
 ) {
+    // A minimum rather than a fixed height: at normal scale the content is 56dp and the row is the
+    // 70dp it was approved at, and at large text the row grows instead of cutting the name.
+    val largeText = rememberLargeText()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -69,7 +74,8 @@ fun StationListItem(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 8.dp, end = 4.dp)
-            .height(70.dp),
+            .heightIn(min = 70.dp)
+            .padding(vertical = if (largeText) 8.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StationArtwork(
@@ -87,7 +93,9 @@ fun StationListItem(
                 text = station.name,
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                // One line at the scale he approved; two once the text is large, because a name cut
+                // to "…goum FM" is not a name.
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrEmpty()) {

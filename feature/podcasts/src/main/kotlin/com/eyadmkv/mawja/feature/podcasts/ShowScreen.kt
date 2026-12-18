@@ -61,6 +61,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
 
 /**
  * A show: its artwork and publisher, one subscribe control, and its episodes newest first.
@@ -125,7 +126,8 @@ fun ShowScreen(
                     text = state.show.title,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3,
+                    // Capped so it can never push the author and the count out of the header.
+                    maxLines = if (rememberLargeText()) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 state.show.author?.takeIf { it.isNotBlank() }?.let { author ->
