@@ -7,11 +7,13 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import androidx.compose.ui.text.style.TextOverflow
+import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 
 /** One destination in the bottom bar: a label the caller owns and one of the app's own icons. */
+@Immutable
 data class MawjaNavItem(
     val label: String,
     @DrawableRes val icon: Int,
