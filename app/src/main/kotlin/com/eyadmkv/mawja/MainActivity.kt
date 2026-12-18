@@ -207,7 +207,9 @@ private fun MawjaApp(
     val showBar = screen in BAR_SCREENS
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Room for the bar where it shows, so the last row of a list is never trapped under it.
-    val bottomBarHeight = if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp
+    // Room for the tab bar, and for the floating player bar when one is showing.
+    val bottomBarHeight = (if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp) +
+        (if (playerState.station != null) PLAYER_BAR_HEIGHT else 0.dp)
     val navItems = listOf(
         MawjaNavItem(stringResource(R.string.tab_home), com.eyadmkv.mawja.core.ui.R.drawable.ic_home),
         MawjaNavItem(
@@ -656,6 +658,7 @@ private fun MawjaApp(
                         onPlay = play,
                         onToggleFavorite = toggleFavorite,
                         onBack = { screen = Screen.Home },
+                        bottomBarHeight = bottomBarHeight,
                     )
                 }
 
@@ -896,6 +899,9 @@ private fun formatRemaining(ms: Long): String {
 }
 
 private const val SLEEP_FADE_MS = 10_000L
+
+/** The floating bar's height, so a list's last row can clear it. */
+private val PLAYER_BAR_HEIGHT = 88.dp
 private const val TRANSITION_MS = 260
 private const val PLAYING_ART_KEY = "playingArt"
 

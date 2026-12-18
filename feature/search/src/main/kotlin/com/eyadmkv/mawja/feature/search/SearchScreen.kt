@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
@@ -50,6 +53,8 @@ fun SearchScreen(
     onToggleFavorite: (Station, Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Room for the floating player bar, so the last result is reachable. */
+    bottomBarHeight: Dp = 0.dp,
 ) {
     val showCity = remember(state.results) {
         val names = state.results.map { it.name }
@@ -80,6 +85,23 @@ fun SearchScreen(
                     .weight(1f)
                     .padding(start = 4.dp),
                 placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                trailingIcon = {
+                    if (state.query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            MawjaIcon(
+                                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_close,
+                                contentDescription = stringResource(R.string.search_clear),
+                            )
+                        }
+                    } else if (state.isSearching) {
+                        // Progress lives in the field that was typed into, not in a corner.
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -111,8 +133,11 @@ fun SearchScreen(
         }
 
         LazyVerticalGrid(
+            // While a new search is in flight the old results stay, dimmed, so they read as stale
+            // rather than as the answer to what was just typed.
+            modifier = Modifier.graphicsLayer { alpha = if (state.isSearching) 0.45f else 1f },
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp + bottomBarHeight),
         ) {
             itemsIndexed(
                 items = state.results,
@@ -142,7 +167,7 @@ fun SearchScreen(
                     onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
                     modifier = Modifier
                         .animateItem()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 8.dp),
                 )
             }
         }
