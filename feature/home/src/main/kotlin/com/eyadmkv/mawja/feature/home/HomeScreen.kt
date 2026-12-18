@@ -2,7 +2,6 @@ package com.eyadmkv.mawja.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,25 +9,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -45,7 +39,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.flow.collect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onSizeChanged
@@ -55,24 +49,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.eyadmkv.mawja.core.model.Countries
-import com.eyadmkv.mawja.core.model.Country
 import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
-import com.eyadmkv.mawja.core.ui.component.CountryFlag
-import com.eyadmkv.mawja.core.ui.component.LiveChip
+import com.eyadmkv.mawja.core.ui.component.CountrySheet
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.component.StationListItem
 import com.eyadmkv.mawja.core.ui.component.StationTile
-import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.component.StationWave
 import com.eyadmkv.mawja.core.ui.component.WaveMark
 import com.eyadmkv.mawja.core.ui.component.stationMeta
@@ -122,21 +114,36 @@ fun HomeScreen(
     val removedMessage = stringResource(R.string.home_removed_from_favorites)
     val undoLabel = stringResource(R.string.action_undo)
 
-    val collapse by remember {
+    val density = LocalDensity.current
+    // The scroll distance that counts as the card being gone, in dp so it feels the same on every
+    // density; it was a fixed 220 pixels, which is half the distance on a denser screen.
+    val heroCollapsePx = with(density) { HERO_COLLAPSE.toPx() }
+    val collapse by remember(heroCollapsePx) {
         derivedStateOf {
             when {
                 listState.firstVisibleItemIndex > 0 -> 1f
-                else -> (listState.firstVisibleItemScrollOffset / HERO_COLLAPSE_PX).coerceIn(0f, 1f)
+                else -> (listState.firstVisibleItemScrollOffset / heroCollapsePx).coerceIn(0f, 1f)
             }
         }
     }
-    LaunchedEffect(collapse) { onCollapseChange(collapse) }
+    // Reported from outside composition: a scroll frame moves the top bar and the card in the draw
+    // phase and tells the caller, and nothing here is recomposed for it.
+    val latestOnCollapseChange by rememberUpdatedState(onCollapseChange)
+    LaunchedEffect(listState) {
+        snapshotFlow { collapse }.collect { latestOnCollapseChange(it) }
+    }
+
+    // The app bar is the row's own 64dp plus whatever the status bar is on this phone. A fixed 88dp
+    // assumed a 24dp status bar, so a taller one (a camera cutout) let the first row slide under it.
+    val appBarHeight = 64.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Only the station that is playing draws the wave; every other row gets the same quiet array, so
+    // a level update does not recompose the whole visible list.
+    val quietLevels = remember(levels.size) { FloatArray(levels.size) }
 
     // The card is drawn over the list, so the list has to make room for it by itself: the grid's
     // top padding grows by exactly the card's measured height, over the same beat as the card
     // arriving, so nothing is ever covered and nothing jumps.
     var playingCardHeight by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
     val reservedForCard by animateDpAsState(
         targetValue = if (playing != null) playingCardHeight else 0.dp,
         animationSpec = tween(durationMillis = CARD_APPEAR_MS),
@@ -157,6 +164,23 @@ fun HomeScreen(
     // true whatever the layout reports, and it survives a rotation or a padding change because it is
     // re-measured every time the list is at rest.
     var restFirstOffsetPx by remember { mutableIntStateOf(0) }
+    // Saving or removing from either layout says so and offers to take it back. Only one message
+    // is ever up: a second tap replaces the first rather than queueing behind it.
+    val toggleWithUndo: (Station) -> Unit = { station ->
+        val nowSaved = station.id !in favorites
+        onToggleFavorite(station, nowSaved)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = if (nowSaved) savedMessage else removedMessage,
+                actionLabel = undoLabel,
+                withDismissAction = true,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onToggleFavorite(station, !nowSaved)
+            }
+        }
+    }
     LaunchedEffect(listState) {
         snapshotFlow {
             val atRest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
@@ -182,7 +206,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
-                top = APP_BAR_HEIGHT + reservedForCard,
+                top = appBarHeight + reservedForCard,
                 bottom = 8.dp + bottomBarHeight,
             ),
         ) {
@@ -197,7 +221,9 @@ fun HomeScreen(
                         text = stringResource(R.string.home_top_heading),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                     )
                     IconButton(onClick = onSettings) {
                         MawjaIcon(
@@ -248,9 +274,9 @@ fun HomeScreen(
                         saved = station.id in favorites,
                         playing = playing?.id == station.id && isPlaying,
                         buffering = buffering,
-                        levels = levels,
+                        levels = if (playing?.id == station.id) levels else quietLevels,
                         onClick = { onPlay(station) },
-                        onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
+                        onToggleFavorite = { toggleWithUndo(station) },
                         modifier = Modifier
                             .animateItem()
                             .padding(horizontal = 8.dp),
@@ -263,20 +289,7 @@ fun HomeScreen(
                     shape = stationRowShape(index, state.stations.size),
                     subtitle = stationMeta(station).ifEmpty { station.city },
                     onClick = { onPlay(station) },
-                    onToggleFavorite = {
-                        val nowSaved = station.id !in favorites
-                        onToggleFavorite(station, nowSaved)
-                        scope.launch {
-                            val result = snackbarHostState.showSnackbar(
-                                message = if (nowSaved) savedMessage else removedMessage,
-                                actionLabel = undoLabel,
-                                withDismissAction = true,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                onToggleFavorite(station, !nowSaved)
-                            }
-                        }
-                    },
+                    onToggleFavorite = { toggleWithUndo(station) },
                     modifier = Modifier
                         .animateItem()
                         .padding(horizontal = 16.dp),
@@ -300,7 +313,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = APP_BAR_HEIGHT)
+                    .padding(top = appBarHeight)
                     .clipToBounds(),
             ) {
                 PlayingCard(
@@ -321,7 +334,7 @@ fun HomeScreen(
         }
 
         TopBar(
-            collapse = collapse,
+            collapse = { collapse },
             playing = isPlaying,
             levels = levels,
             onSearch = onSearch,
@@ -330,18 +343,20 @@ fun HomeScreen(
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
+        // Above the bars: the tab bar and the player bar are drawn over this screen, and a message
+        // at its bottom edge was underneath them where nobody could read it or tap undo.
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomBarHeight),
         )
 
         if (countrySheet) {
             CountrySheet(
+                title = stringResource(R.string.home_choose_country),
                 selected = state.countryCode,
-                onSelect = { code ->
-                    countrySheet = false
-                    onCountrySelected(code)
-                },
+                onSelect = onCountrySelected,
                 onDismiss = { countrySheet = false },
             )
         }
@@ -350,7 +365,7 @@ fun HomeScreen(
 
 @Composable
 private fun TopBar(
-    collapse: Float,
+    collapse: () -> Float,
     playing: Boolean,
     levels: FloatArray,
     onSearch: () -> Unit,
@@ -359,8 +374,6 @@ private fun TopBar(
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.background
-    val appBarAlpha = (1f - collapse * 1.6f).coerceIn(0f, 1f)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -376,7 +389,7 @@ private fun TopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .graphicsLayer { alpha = appBarAlpha }
+                .graphicsLayer { alpha = (1f - collapse() * 1.6f).coerceIn(0f, 1f) }
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -439,9 +452,11 @@ private fun PlayingCard(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onOpen)
+            .clickable(role = Role.Button, onClick = onOpen)
             .padding(16.dp),
     ) {
+        // The play control sits beside the name, where the thumb already is, instead of in a row of
+        // its own: the card is a row shorter and the main control is one tap from the title.
         Row(verticalAlignment = Alignment.CenterVertically) {
             StationArtwork(
                 logoUrl = station.logoUrl,
@@ -450,14 +465,17 @@ private fun PlayingCard(
                 contentDescription = null,
                 modifier = artworkModifier,
             )
-            Column(modifier = Modifier.padding(start = 12.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+            ) {
                 Text(
                     text = station.name,
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
                 val meta = stationMeta(station)
                 if (meta.isNotEmpty()) {
@@ -465,9 +483,17 @@ private fun PlayingCard(
                         text = meta,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            PlayPauseButton(
+                playing = playing,
+                buffering = buffering,
+                onClick = onTogglePlay,
+                size = 56.dp,
+            )
         }
 
         StationWave(
@@ -478,26 +504,9 @@ private fun PlayingCard(
                 .padding(top = 12.dp)
                 .height(36.dp),
         )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PlayPauseButton(
-                playing = playing,
-                buffering = buffering,
-                onClick = onTogglePlay,
-                size = 56.dp,
-            )
-        }
     }
 }
 
-/** The list is one container: only the first and last rows get the rounded ends. */
-/** How far the card has to travel before it counts as gone. */
 /**
  * How far the playing card has travelled, in pixels.
  *
@@ -510,23 +519,12 @@ private fun PlayingCard(
 internal fun cardTravel(restFirstOffsetPx: Int, firstOffsetPx: Int, cardHeightPx: Float): Float =
     (restFirstOffsetPx - firstOffsetPx).toFloat().coerceIn(0f, cardHeightPx.coerceAtLeast(0f))
 
-private val HERO_COLLAPSE_PX = 220f
+/** How far the list scrolls before the playing card counts as gone. */
+private val HERO_COLLAPSE = 84.dp
 
 /** How long the card takes to arrive, and how long the list takes to make room for it. */
 private const val CARD_APPEAR_MS = 220
 
-// The bar's real height: the 48dp row plus 8dp above and below it, plus the status bar inset the
-// row adds itself. A smaller number lets the first card slide under the scrim.
-private val APP_BAR_HEIGHT = 88.dp
-
-/**
- * A flag is only drawn when the device's emoji font actually has the glyph, so a phone with a
- * cut-down emoji set shows the country name alone rather than an empty box.
- */
-/**
- * The market switcher. The section header is the control, so there is no extra chrome: tapping
- * "الأكثر استماعًا في مصر" opens this list, and the current market is marked.
- */
 /**
  * The market control. It looks like a control on purpose: the heading alone was tappable before
  * and nothing said so, which is how a switcher goes unfound. The pill is the only target, 48dp
@@ -543,7 +541,7 @@ private fun CountryPill(
             .height(48.dp)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 14.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -560,59 +558,5 @@ private fun CountryPill(
                 .padding(start = 6.dp)
                 .size(18.dp),
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CountrySheet(
-    selected: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // Same plane as every other sheet and every list row: Low measures 1.051:1 against the page
-        // in light and 1.080:1 in dark, which is the page with a seam around it.
-        containerColor = Containers.listFill(),
-    ) {
-        Text(
-            text = stringResource(R.string.home_choose_country),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-        )
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            items(Countries.all, key = { it.code }) { country: Country ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable { onSelect(country.code) }
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // The flag leads on the right in RTL; the name runs away from it.
-                    CountryFlag(
-                        countryCode = country.code,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
-                    Text(
-                        text = country.arabicName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (country.code == selected) {
-                        MawjaIcon(
-                            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-        }
     }
 }
