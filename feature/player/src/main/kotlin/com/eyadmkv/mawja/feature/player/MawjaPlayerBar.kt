@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,18 +47,26 @@ fun MawjaPlayerBar(
     onToggle: () -> Unit,
     onOpen: () -> Unit,
     artworkModifier: Modifier = Modifier,
-    /** How far the playing card has scrolled away: the bar rises in as the card gives way. */
-    appear: Float = 1f,
+    /**
+     * How far the playing card has scrolled away: the bar rises in as the card gives way. A lambda,
+     * because the scroll changes it every frame: it is read while drawing, so a frame moves the bar
+     * without recomposing it.
+     */
+    appear: () -> Float = { 1f },
     modifier: Modifier = Modifier,
 ) {
     val station = state.station ?: return
+    val currentAppear by rememberUpdatedState(appear)
+    // Only the crossing of the threshold recomposes, not every frame on the way to it.
+    val interactive by remember { derivedStateOf { currentAppear() > 0.5f } }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
-                alpha = appear.coerceIn(0f, 1f)
-                translationY = (1f - appear.coerceIn(0f, 1f)) * 24.dp.toPx()
+                val shown = appear().coerceIn(0f, 1f)
+                alpha = shown
+                translationY = (1f - shown) * 24.dp.toPx()
             }
             // A floating bar: inset from the edges, lifted off the content, and translucent enough
             // that the list passing underneath still reads as underneath rather than as a new screen.
@@ -64,7 +76,7 @@ fun MawjaPlayerBar(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f))
             // While the card still owns the screen the bar is invisible; an invisible control must
             // not swallow the tap that was meant for the row underneath it.
-            .clickable(enabled = appear > 0.5f, onClick = onOpen)
+            .clickable(enabled = interactive, onClick = onOpen)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -112,7 +124,7 @@ fun MawjaPlayerBar(
             buffering = state.buffering,
             onClick = onToggle,
             // Same rule as the bar itself: invisible is not tappable.
-            enabled = appear > 0.5f,
+            enabled = interactive,
             size = 44.dp,
             modifier = Modifier.padding(start = 8.dp),
         )
