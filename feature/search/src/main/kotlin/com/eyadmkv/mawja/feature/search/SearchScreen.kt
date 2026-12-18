@@ -1,5 +1,6 @@
 package com.eyadmkv.mawja.feature.search
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,8 +13,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -22,13 +22,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.LayoutMode
@@ -65,6 +71,18 @@ fun SearchScreen(
         duplicateNames || cities.size > 1
     }
 
+    // Search opens with the keyboard up and the cursor in the field: nobody comes here to do
+    // anything else first. A query that is already there (coming back) is left alone.
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(Unit) {
+        if (state.query.isEmpty()) focusRequester.requestFocus()
+    }
+    // Only the playing station draws the wave; the rest get a quiet array, so a level update does
+    // not recompose every visible tile.
+    val quietLevels = remember(levels.size) { FloatArray(levels.size) }
+    val dim by animateFloatAsState(if (state.isSearching) 0.45f else 1f, label = "search-dim")
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -85,7 +103,8 @@ fun SearchScreen(
                 onValueChange = onQueryChange,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 4.dp),
+                    .padding(start = 4.dp)
+                    .focusRequester(focusRequester),
                 placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
@@ -107,37 +126,38 @@ fun SearchScreen(
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                // Search is the keyboard's own button: pressing it puts the keyboard away so the
+                // results are all that is on screen.
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
         }
 
-        when {
-            state.isSearching -> Unit
-
-            state.query.isNotBlank() && !state.isSearching && state.results.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 32.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.search_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        if (state.query.isNotBlank() && !state.isSearching && state.results.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp, vertical = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.search_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
 
         LazyVerticalGrid(
             // While a new search is in flight the old results stay, dimmed, so they read as stale
             // rather than as the answer to what was just typed.
-            modifier = Modifier.graphicsLayer { alpha = if (state.isSearching) 0.45f else 1f },
+            modifier = Modifier.graphicsLayer { alpha = dim },
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp + bottomBarHeight),
         ) {
@@ -151,7 +171,7 @@ fun SearchScreen(
                         station = station,
                         saved = station.id in favorites,
                         playing = playingId == station.id,
-                        levels = levels,
+                        levels = if (playingId == station.id) levels else quietLevels,
                         onClick = { onPlay(station) },
                         onToggleFavorite = { onToggleFavorite(station, station.id !in favorites) },
                         modifier = Modifier
@@ -174,10 +194,4 @@ fun SearchScreen(
             }
         }
     }
-}
-
-private fun rowShape(index: Int, count: Int): Shape {
-    val top = if (index == 0) 16.dp else 0.dp
-    val bottom = if (index == count - 1) 16.dp else 0.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }

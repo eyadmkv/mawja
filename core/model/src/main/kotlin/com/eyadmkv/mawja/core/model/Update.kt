@@ -48,4 +48,25 @@ object Update {
     /** The one asset worth offering: a signed APK attached to a real release. */
     fun isInstallableAsset(name: String?): Boolean =
         name?.endsWith(".apk", ignoreCase = true) == true
+
+    /** One file attached to a release, as the API reports it. */
+    data class Asset(val name: String, val sizeBytes: Long, val url: String)
+
+    /**
+     * The asset to install, out of everything a release carries.
+     *
+     * The first `.apk` was the old rule, and it was the wrong one: a release can carry anything, and
+     * the app should never offer a file that is merely apk-shaped. This one is named the way this
+     * app names its own build, `mawja-*.apk`, and when a release has no such file the largest `.apk`
+     * is the fallback rather than whichever happened to be listed first.
+     */
+    fun apkToInstall(assets: List<Asset>): Asset? {
+        val apks = assets.filter { isInstallableAsset(it.name) }
+        if (apks.isEmpty()) return null
+        val named = apks.filter { it.name.startsWith(APP_ASSET_PREFIX, ignoreCase = true) }
+        return (named.ifEmpty { apks }).maxByOrNull { it.sizeBytes }
+    }
+
+    /** The prefix every build of this app is published under. */
+    private const val APP_ASSET_PREFIX = "mawja"
 }

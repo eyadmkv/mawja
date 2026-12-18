@@ -7,6 +7,7 @@ import com.eyadmkv.mawja.core.database.StationEntity
 import com.eyadmkv.mawja.core.database.toEntity
 import com.eyadmkv.mawja.core.database.toStation
 import com.eyadmkv.mawja.core.model.ArabicText
+import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.model.StationOrder
 import com.eyadmkv.mawja.core.network.StationDirectory
@@ -26,8 +27,29 @@ class StationRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 
-    suspend fun cachedTopInCountry(countryCode: String): List<Station> =
-        stationDao.stationsInCountry(countryCode).map(StationEntity::toStation)
+    /**
+     * The country's list, with the broadcaster's own stations first when the country is theirs.
+     *
+     * They are prepended rather than stored into the country's cache, so a refresh of that cache
+     * can never drop them and they never depend on a directory that does not know they exist.
+     */
+    suspend fun cachedTopInCountry(countryCode: String): List<Station> {
+        val cached = stationDao.stationsInCountry(countryCode).map(StationEntity::toStation)
+        if (countryCode != BroadcastStations.COUNTRY) return cached
+        val broadcast = BroadcastStations.stations()
+        val broadcastIds = broadcast.mapTo(mutableSetOf()) { it.id }
+        return broadcast + cached.filterNot { it.id in broadcastIds }
+    }
+
+    /**
+     * Writes the broadcaster's stations into the table, once per launch, so that a favourite or a
+     * bar row can be read back by id like any other station. They carry no country of their own, so
+     * a country refresh never deletes them, and they are not custom stations, so the user cannot
+     * remove them by mistake.
+     */
+    suspend fun installBroadcastStations() {
+        stationDao.upsertAll(BroadcastStations.stations().map { it.toEntity(cachedCountry = null) })
+    }
 
     suspend fun cachedStation(id: String): Station? = stationDao.station(id)?.toStation()
 

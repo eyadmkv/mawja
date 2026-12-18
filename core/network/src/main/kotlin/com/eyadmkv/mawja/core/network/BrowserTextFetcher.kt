@@ -15,7 +15,7 @@ import kotlin.coroutines.resume
  * One request, made by the phone's browser instead of by the app.
  *
  * Dailymotion's manifest host refuses the TLS fingerprint of most non-browser clients (see
- * [NmaBroadcastSource.fetchMaster]) and serves the same request to a browser. A WebView is the
+ * [BroadcastSource.fetchMaster]) and serves the same request to a browser. A WebView is the
  * browser the phone already has, so this loads a page the app wrote itself, on Dailymotion's own
  * origin so the request is the same one a browser makes, and reads the answer back through a
  * one-method bridge. Only that page's script can reach the bridge: nothing from the network is

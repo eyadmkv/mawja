@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -48,11 +49,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import com.eyadmkv.mawja.core.podcast.PodcastEpisode
 import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.podcast.Transcript
@@ -64,6 +68,8 @@ import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 
 /** What the Transcript tab has to show. Absent and unreadable are different sentences. */
@@ -228,11 +234,15 @@ private fun DownloadControl(
     onDownload: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val cancelLabel = stringResource(R.string.podcasts_cancel)
     when (state) {
         is EpisodeDownloadState.Downloading -> Box(
+            // A ring with nothing to read: it is said to be the cancel button, because that is what
+            // pressing it does.
             modifier = Modifier
                 .size(48.dp)
-                .clickable(onClick = onCancel),
+                .semantics { contentDescription = cancelLabel }
+                .clickable(role = Role.Button, onClick = onCancel),
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(
@@ -282,7 +292,8 @@ private fun Tabs(selected: PlayerTab, palette: ArtworkPalette, onSelect: (Player
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(3.dp),
+            .padding(3.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         labels.forEach { (value, label) ->
@@ -292,7 +303,7 @@ private fun Tabs(selected: PlayerTab, palette: ArtworkPalette, onSelect: (Player
                     .weight(1f)
                     .clip(CircleShape)
                     .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                    .clickable { onSelect(value) }
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(value) })
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -331,16 +342,19 @@ private fun ListenTab(
     onNext: () -> Unit,
 ) {
     val largeText = rememberLargeText()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    // The artwork is as big as ever when there is room and gives way when there is not, and the
+    // player always scrolls: at large text or on a short screen it is taller than the screen, and
+    // scrolling beats pushing the transport and the action pill off the bottom edge.
+    val artSize = minOf(248.dp, maxHeight * 0.34f).coerceAtLeast(112.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // At large text the player is taller than the screen, so it scrolls rather than
-            // pushing the transport and the action pill off the bottom edge.
-            .then(if (largeText) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            .verticalScroll(rememberScrollState()),
     ) {
         StationArtwork(
             logoUrl = episode.imageUrl ?: show.imageUrl,
-            size = 248.dp,
+            size = artSize,
             shape = MaterialTheme.shapes.extraLarge,
             contentDescription = null,
             modifier = Modifier
@@ -366,7 +380,7 @@ private fun ListenTab(
             textAlign = TextAlign.Center,
             // Three lines at normal scale, two once the text is large: the title must never reach
             // the tab row, and it is the tabs that lose when it does.
-            maxLines = if (rememberLargeText()) 2 else 3,
+            maxLines = if (largeText) 2 else 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
@@ -382,11 +396,12 @@ private fun ListenTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                IconButton(onClick = onPrevious, enabled = position.index > 0, modifier = Modifier.heightIn(min = 48.dp)) {
+                // The index counts from one, so the first episode is index 1 and has nothing before it.
+                IconButton(onClick = onPrevious, enabled = position.index > 1, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
                         icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
                         contentDescription = stringResource(R.string.player_previous_episode),
-                        tint = palette.onSurface.copy(alpha = if (position.index > 0) 0.8f else 0.3f),
+                        tint = palette.onSurface.copy(alpha = if (position.index > 1) 0.8f else 0.3f),
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -459,6 +474,7 @@ private fun ListenTab(
                 onClick = onShare,
             )
         }
+    }
     }
 }
 
@@ -564,7 +580,7 @@ private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onCli
             .background(
                 if (pressed) palette.onSurface.copy(alpha = 0.12f) else Color.Transparent,
             )
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         MawjaIcon(
@@ -578,14 +594,17 @@ private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onCli
 
 @Composable
 private fun PlayControl(playing: Boolean, buffering: Boolean, onClick: () -> Unit) {
-    // The one signal object on the screen, and a rounded square while it is playing.
+    // The one signal object on the screen, and a rounded square while it is playing. It is named
+    // whether it shows the glyph or the spinner, so buffering does not leave it nameless.
+    val label = stringResource(if (playing) R.string.player_pause else R.string.player_play)
     Box(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .size(76.dp)
             .clip(if (playing) MaterialTheme.shapes.large else CircleShape)
             .background(SignalColor)
-            .clickable(onClick = onClick),
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (buffering) {
@@ -601,9 +620,7 @@ private fun PlayControl(playing: Boolean, buffering: Boolean, onClick: () -> Uni
                 } else {
                     com.eyadmkv.mawja.core.ui.R.drawable.ic_play
                 },
-                contentDescription = stringResource(
-                    if (playing) R.string.player_pause else R.string.player_play,
-                ),
+                contentDescription = null,
                 tint = Color(0xFF1C1B20),
                 modifier = Modifier.size(34.dp),
             )
@@ -725,8 +742,13 @@ private fun TranscriptTab(
             }
             val active = remember(all, positionMs) { activeCue(all, positionMs) }
             val state: LazyListState = rememberLazyListState()
-            LaunchedEffect(active) {
-                if (active >= 0) state.animateScrollToItem(active.coerceAtLeast(0))
+            // The list follows the spoken line, but not while the user is searching (the index is
+            // then into the filtered list) and not out from under a finger that is scrolling it.
+            // One line of what came before stays in view, so the line is read in its context.
+            LaunchedEffect(active, searching) {
+                if (!searching && active >= 0 && !state.isScrollInProgress) {
+                    state.animateScrollToItem((active - 1).coerceAtLeast(0))
+                }
             }
             Column(modifier = Modifier.fillMaxSize()) {
             if (searching) {
@@ -822,8 +844,13 @@ internal fun formatTime(ms: Long): String {
     val hours = total / 3600
     val minutes = (total % 3600) / 60
     val seconds = total % 60
-    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
+    // Latin digits whatever the phone's language: a bare format() takes the locale's own.
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(Locale.US, hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(Locale.US, minutes, seconds)
+    }
 }
 
 private fun formatSpeed(speed: Float): String =
-    if (speed == speed.toInt().toFloat()) "%.0f×".format(speed) else "%.2f×".format(speed)
+    if (speed == speed.toInt().toFloat()) "%.0f×".format(Locale.US, speed) else "%.2f×".format(Locale.US, speed)

@@ -1,6 +1,8 @@
 package com.eyadmkv.mawja.core.model
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,5 +48,38 @@ class UpdateTest {
     fun `a shorter version is compared as if padded with zeros`() {
         assertTrue(Update.isNewer("0.5", "0.4.9"))
         assertFalse(Update.isNewer("0.4", "0.4.0"))
+    }
+
+    @Test
+    fun `the apk this app publishes wins over any other apk in the release`() {
+        val picked = Update.apkToInstall(
+            listOf(
+                Update.Asset("some-other-tool.apk", 9_000_000, "https://example/other"),
+                Update.Asset("mawja-1.0.7.apk", 7_228_185, "https://example/mawja"),
+            ),
+        )
+
+        assertEquals("mawja-1.0.7.apk", picked?.name)
+    }
+
+    @Test
+    fun `without one of ours the largest apk is the fallback, not the first`() {
+        val picked = Update.apkToInstall(
+            listOf(
+                Update.Asset("small.apk", 10, "https://example/small"),
+                Update.Asset("big.apk", 20, "https://example/big"),
+                Update.Asset("mapping.txt", 99, "https://example/mapping"),
+            ),
+        )
+
+        assertEquals("big.apk", picked?.name)
+    }
+
+    @Test
+    fun `a release with nothing installable offers nothing`() {
+        assertNull(Update.apkToInstall(emptyList()))
+        assertNull(Update.apkToInstall(listOf(Update.Asset("mapping.txt", 1, "https://example/mapping"))))
+        // Named like ours but not an APK at all: the suffix rule still has to hold.
+        assertNull(Update.apkToInstall(listOf(Update.Asset("mawja-1.0.7.apk.sha256", 1, "https://example/sum"))))
     }
 }
