@@ -3,6 +3,7 @@ package com.eyadmkv.mawja
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import android.widget.Toast
 import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
@@ -132,6 +133,7 @@ import com.eyadmkv.mawja.feature.settings.CustomStationsViewModel
 import com.eyadmkv.mawja.feature.settings.R as SettingsR
 import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.update.UpdateChecker
+import com.eyadmkv.mawja.update.UpdateInstall
 import com.eyadmkv.mawja.update.UpdateResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1323,6 +1325,7 @@ private fun TranscriptEffect(session: EpisodeSession, graph: AppGraph) {
 @Composable
 private fun UpdatePrompt(graph: AppGraph) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var update by remember { mutableStateOf<UpdateResult.Available?>(null) }
     LaunchedEffect(Unit) {
         val today = UpdateChecker.today()
@@ -1356,8 +1359,27 @@ private fun UpdatePrompt(graph: AppGraph) {
                         val url = available.apkUrl
                         update = null
                         scope.launch {
-                            graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today())
-                            graph.updateChecker.downloadAndInstall(url)
+                            // Marked as asked only once the installer has the APK: a download that
+                            // failed or a permission that is missing must not cost the next prompt.
+                            when (graph.updateChecker.downloadAndInstall(url)) {
+                                UpdateInstall.Started ->
+                                    graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today())
+
+                                UpdateInstall.NeedsPermission -> {
+                                    graph.updateChecker.requestInstallPermission()
+                                    Toast.makeText(
+                                        context,
+                                        R.string.update_needs_permission,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+
+                                UpdateInstall.Failed -> Toast.makeText(
+                                    context,
+                                    R.string.update_failed,
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
                         }
                     },
                 ) {
