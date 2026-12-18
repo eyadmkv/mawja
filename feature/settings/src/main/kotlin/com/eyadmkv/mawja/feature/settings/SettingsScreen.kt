@@ -143,7 +143,11 @@ fun SettingsScreen(
     }
 
     if (themeSheet) {
-        ModalBottomSheet(onDismissRequest = { themeSheet = false }, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = { themeSheet = false },
+            sheetState = sheetState,
+            containerColor = Containers.listFill(),
+        ) {
             Column(modifier = Modifier.padding(bottom = MawjaSpacing.xLarge)) {
                 com.eyadmkv.mawja.core.model.ThemeMode.entries.forEach { mode ->
                     Row(
@@ -176,7 +180,11 @@ fun SettingsScreen(
     }
 
     if (countrySheet) {
-        ModalBottomSheet(onDismissRequest = { countrySheet = false }, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = { countrySheet = false },
+            sheetState = sheetState,
+            containerColor = Containers.listFill(),
+        ) {
             Column(modifier = Modifier.padding(bottom = MawjaSpacing.xLarge)) {
                 Countries.all.forEach { country ->
                     Row(
