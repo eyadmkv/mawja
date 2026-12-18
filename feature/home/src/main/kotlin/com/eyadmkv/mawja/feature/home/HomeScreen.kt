@@ -107,6 +107,7 @@ fun HomeScreen(
     onToggleLayout: () -> Unit,
     onFavorites: () -> Unit,
     onSettings: () -> Unit,
+    onOpenBroadcast: () -> Unit,
     onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
     artworkModifier: Modifier = Modifier,
@@ -186,6 +187,39 @@ fun HomeScreen(
                 bottom = 8.dp + bottomBarHeight,
             ),
         ) {
+            item(key = "broadcast", span = { GridItemSpan(maxLineSpan) }) {
+                // One row, clearly marked as someone else's player: it is not a station and tapping
+                // it does not start the app's own playback.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 8.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(Containers.listFill())
+                        .clickable(onClick = onOpenBroadcast)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.broadcast_entry_title),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.broadcast_entry_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MawjaIcon(
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier
