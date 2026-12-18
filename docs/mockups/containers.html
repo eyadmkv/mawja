@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face { font-family:'MawjaArabic'; src:url('../../core/ui/src/main/res/font/noto_sans_arabic.ttf'); }
+* { box-sizing:border-box; }
+body { margin:0; width:824px; height:700px; display:flex; gap:0; font-family:'MawjaArabic',sans-serif; }
+.panel { width:412px; padding:28px 20px; }
+.title { font-size:22px; font-weight:600; margin-bottom:2px; }
+.sub { font-size:13px; margin-bottom:18px; }
+.sw { border-radius:16px; padding:14px 16px; margin-bottom:12px; height:84px; border:1px solid transparent; }
+.lbl { font-size:15px; font-weight:600; }
+.val { font-size:13px; margin-top:6px; white-space:nowrap; }
+</style></head><body>
+  <div class="panel" style="background:#FCF8FF">
+    <div class="title" style="color:#1C1B20">light</div>
+    <div class="sub" style="color:#47464F">page = surface #FCF8FF</div>
+    
+      <div class="sw" style="background:#F7F2FA; border-color:#F7F2FA">
+        <div class="lbl" style="color:#1C1B20">surfaceContainerLow</div>
+        <div class="val" style="color:#47464F">1.051:1 against the page</div>
+      </div>
+      <div class="sw" style="background:#F1ECF4; border-color:#F1ECF4">
+        <div class="lbl" style="color:#1C1B20">surfaceContainer</div>
+        <div class="val" style="color:#47464F">1.109:1 against the page</div>
+      </div>
+      <div class="sw" style="background:#EBE6EF; border-color:#EBE6EF">
+        <div class="lbl" style="color:#1C1B20">surfaceContainerHigh</div>
+        <div class="val" style="color:#47464F">1.17:1 against the page ✓</div>
+      </div>
+      <div class="sw" style="background:#E5E1E9; border-color:#E5E1E9">
+        <div class="lbl" style="color:#1C1B20">surfaceContainerHighest</div>
+        <div class="val" style="color:#47464F">1.229:1 against the page</div>
+      </div>
+      <div class="sw selected" style="background:#E5E1E9; border:1.5px solid #5E5791">
+        <div class="lbl" style="color:#1C1B20">selected: Highest + 1.5dp border</div>
+        <div class="val" style="color:#47464F">1.229:1 against the page, border 5.264:1 against the row</div>
+      </div>
+  </div>
+  <div class="panel" style="background:#141318">
+    <div class="title" style="color:#E5E1E9">dark</div>
+    <div class="sub" style="color:#C9C5D0">page = surface #141318</div>
+    
+      <div class="sw" style="background:#1C1B20; border-color:#1C1B20">
+        <div class="lbl" style="color:#E5E1E9">surfaceContainerLow</div>
+        <div class="val" style="color:#C9C5D0">1.08:1 against the page</div>
+      </div>
+      <div class="sw" style="background:#201F25; border-color:#201F25">
+        <div class="lbl" style="color:#E5E1E9">surfaceContainer</div>
+        <div class="val" style="color:#C9C5D0">1.13:1 against the page</div>
+      </div>
+      <div class="sw" style="background:#2A292F; border-color:#2A292F">
+        <div class="lbl" style="color:#E5E1E9">surfaceContainerHigh</div>
+        <div class="val" style="color:#C9C5D0">1.282:1 against the page ✓</div>
+      </div>
+      <div class="sw" style="background:#35343A; border-color:#35343A">
+        <div class="lbl" style="color:#E5E1E9">surfaceContainerHighest</div>
+        <div class="val" style="color:#C9C5D0">1.5:1 against the page</div>
+      </div>
+      <div class="sw selected" style="background:#35343A; border:1.5px solid #C7BFFF">
+        <div class="lbl" style="color:#E5E1E9">selected: Highest + 1.5dp border</div>
+        <div class="val" style="color:#C9C5D0">1.5:1 against the page, border 8.461:1 against the row</div>
+      </div>
+  </div></body></html>
