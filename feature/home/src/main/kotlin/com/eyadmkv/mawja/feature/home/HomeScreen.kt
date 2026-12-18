@@ -69,6 +69,7 @@ import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.component.StationListItem
 import com.eyadmkv.mawja.core.ui.component.StationTile
+import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.component.StationWave
 import com.eyadmkv.mawja.core.ui.component.WaveMark
 import com.eyadmkv.mawja.core.ui.component.stationMeta
@@ -540,7 +541,9 @@ private fun CountrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Same plane as every other sheet and every list row: Low measures 1.051:1 against the page
+        // in light and 1.080:1 in dark, which is the page with a seam around it.
+        containerColor = Containers.listFill(),
     ) {
         Text(
             text = stringResource(R.string.home_choose_country),
