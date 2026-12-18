@@ -24,4 +24,6 @@
     <string name="broadcast_unavailable_body">لم يستجب بث %1$s. جرّب مرة أخرى، أو افتح صفحة الهيئة في المتصفح.</string>
     <string name="broadcast_retry">أعد المحاولة</string>
     <string name="broadcast_open_page">افتح صفحة الهيئة</string>
+    <string name="update_failed">تعذّر تنزيل التحديث. تحقّق من الاتصال ثم جرّب مرة أخرى.</string>
+    <string name="update_needs_permission">اسمح لموجة بتثبيت التطبيقات من هذا الجهاز، ثم اختر تحديث مرة أخرى.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.eyadmkv.mawja.update
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
@@ -20,6 +21,18 @@ import java.time.LocalDate
 sealed interface UpdateResult {
     data object None : UpdateResult
     data class Available(val version: String, val apkUrl: String) : UpdateResult
+}
+
+/** How the install ended, so the prompt can say something instead of closing on silence. */
+sealed interface UpdateInstall {
+    /** The system installer was handed a verified APK. */
+    data object Started : UpdateInstall
+
+    /** Android has not been told this app may install packages yet, so the installer would refuse. */
+    data object NeedsPermission : UpdateInstall
+
+    /** The download failed, or what arrived was not this app. */
+    data object Failed : UpdateInstall
 }
 
 /**
@@ -45,14 +58,34 @@ class UpdateChecker(private val context: Context) {
      * one that matters: an APK signed by somebody else cannot replace this app, so it must never
      * reach the installer in the first place.
      */
-    suspend fun downloadAndInstall(apkUrl: String): Boolean = withContext(Dispatchers.IO) {
-        val file = runCatching { download(apkUrl) }.getOrNull() ?: return@withContext false
+    suspend fun downloadAndInstall(apkUrl: String): UpdateInstall = withContext(Dispatchers.IO) {
+        // Android 8 and up will not start an install from an app the person has not allowed, and
+        // the installer's own refusal is a dead end without that setting, so it is asked for first.
+        if (!canInstall()) return@withContext UpdateInstall.NeedsPermission
+        val file = runCatching { download(apkUrl) }.getOrNull()
+            ?: return@withContext UpdateInstall.Failed
         if (!isOurApk(file)) {
             file.delete()
-            return@withContext false
+            return@withContext UpdateInstall.Failed
         }
-        return@withContext runCatching { install(file) }.getOrDefault(false)
+        if (runCatching { install(file) }.getOrDefault(false)) {
+            UpdateInstall.Started
+        } else {
+            UpdateInstall.Failed
+        }
     }
+
+    /** Whether this app may install packages at all. */
+    fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    /** The screen where that is allowed, opened on this app rather than on the list of every app. */
+    fun requestInstallPermission(): Boolean = runCatching {
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }.getOrDefault(false)
 
     private fun fetchLatestRelease(): Release? = runCatching {
         val connection = URL(LATEST_RELEASE).openConnection() as HttpURLConnection
