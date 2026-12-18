@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1327,8 +1328,16 @@ private fun UpdatePrompt(graph: AppGraph) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var update by remember { mutableStateOf<UpdateResult.Available?>(null) }
+    // Non-null while the APK is arriving: the dialog then shows the download instead of its buttons.
+    var downloading by remember { mutableStateOf<Float?>(null) }
+
     LaunchedEffect(Unit) {
         val today = UpdateChecker.today()
+        // At most one network check a day. GitHub answers an unauthenticated caller sixty times an
+        // hour per address, and a carrier's address is shared by everyone behind it, so asking on
+        // every cold start would end in a rate-limited answer that reads as "no update".
+        if (graph.updatePromptStore.lastCheckedOn.first() == today) return@LaunchedEffect
+        graph.updatePromptStore.setLastCheckedOn(today)
         val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
         val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
         if (result is UpdateResult.Available &&
@@ -1343,57 +1352,108 @@ private fun UpdatePrompt(graph: AppGraph) {
         }
     }
 
+    val markPrompted: () -> Unit = {
+        scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
+    }
+
     update?.let { available ->
+        val progress = downloading
         AlertDialog(
+            // While the APK is arriving there is nothing to dismiss: closing the dialog would not
+            // stop the download, it would only hide what it is doing.
             onDismissRequest = {
-                update = null
-                scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
+                if (progress == null) {
+                    update = null
+                    markPrompted()
+                }
             },
-            title = { Text(stringResource(R.string.update_title)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (progress == null) R.string.update_title else R.string.update_downloading_title,
+                    ),
+                )
+            },
             text = {
-                Text(stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME))
+                if (progress == null) {
+                    Text(stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME))
+                } else {
+                    Column {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.update_downloading_body,
+                                (progress * 100f).toInt().coerceIn(0, 100),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val url = available.apkUrl
-                        update = null
-                        scope.launch {
-                            // Marked as asked only once the installer has the APK: a download that
-                            // failed or a permission that is missing must not cost the next prompt.
-                            when (graph.updateChecker.downloadAndInstall(url)) {
-                                UpdateInstall.Started ->
-                                    graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today())
+                if (progress == null) {
+                    TextButton(
+                        onClick = {
+                            val url = available.apkUrl
+                            downloading = 0f
+                            scope.launch {
+                                val outcome = graph.updateChecker.downloadAndInstall(url) { fraction ->
+                                    // The download reports from its own thread; the dialog is drawn
+                                    // from the main one.
+                                    scope.launch { downloading = fraction }
+                                }
+                                downloading = null
+                                update = null
+                                when (outcome) {
+                                    // Marked as asked only once the installer has the APK: a
+                                    // download that failed or a permission that is missing must not
+                                    // cost the next prompt.
+                                    UpdateInstall.HandedToInstaller -> {
+                                        markPrompted()
+                                        Toast.makeText(
+                                            context,
+                                            R.string.update_handed_to_installer,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
 
-                                UpdateInstall.NeedsPermission -> {
-                                    graph.updateChecker.requestInstallPermission()
-                                    Toast.makeText(
+                                    UpdateInstall.NeedsPermission -> {
+                                        graph.updateChecker.requestInstallPermission()
+                                        Toast.makeText(
+                                            context,
+                                            R.string.update_needs_permission,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+
+                                    UpdateInstall.Failed -> Toast.makeText(
                                         context,
-                                        R.string.update_needs_permission,
+                                        R.string.update_failed,
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
-
-                                UpdateInstall.Failed -> Toast.makeText(
-                                    context,
-                                    R.string.update_failed,
-                                    Toast.LENGTH_LONG,
-                                ).show()
                             }
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.update_now))
+                        },
+                    ) {
+                        Text(stringResource(R.string.update_now))
+                    }
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        update = null
-                        scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
-                    },
-                ) {
-                    Text(stringResource(R.string.update_later))
+                if (progress == null) {
+                    TextButton(
+                        onClick = {
+                            update = null
+                            markPrompted()
+                        },
+                    ) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
             },
         )
