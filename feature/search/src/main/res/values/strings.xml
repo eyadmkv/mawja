@@ -4,4 +4,5 @@
     <string name="search_empty">لا توجد محطات بهذا الاسم.</string>
     <string name="search_back">رجوع</string>
     <string name="search_results_count">%1$d نتيجة</string>
+    <string name="search_clear">امسح البحث</string>
 </resources>

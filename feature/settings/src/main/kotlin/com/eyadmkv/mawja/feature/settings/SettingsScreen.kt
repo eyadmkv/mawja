@@ -78,7 +78,7 @@ fun SettingsScreen(
             }
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = MawjaSpacing.xSmall),
             )

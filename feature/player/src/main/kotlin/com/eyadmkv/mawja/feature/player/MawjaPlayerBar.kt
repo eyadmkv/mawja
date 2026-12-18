@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
@@ -55,9 +56,12 @@ fun MawjaPlayerBar(
                 alpha = appear.coerceIn(0f, 1f)
                 translationY = (1f - appear.coerceIn(0f, 1f)) * 24.dp.toPx()
             }
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+            // A floating bar: inset from the edges, lifted off the content, and translucent enough
+            // that the list passing underneath still reads as underneath rather than as a new screen.
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .shadow(elevation = 6.dp, shape = MaterialTheme.shapes.extraLarge, clip = false)
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f))
             // While the card still owns the screen the bar is invisible; an invisible control must
             // not swallow the tap that was meant for the row underneath it.
             .clickable(enabled = appear > 0.5f, onClick = onOpen)
