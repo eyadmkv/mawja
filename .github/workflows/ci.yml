@@ -54,6 +54,7 @@ jobs:
           retention-days: 14
 
       - name: Build signed release APK
+        id: release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -86,6 +87,9 @@ jobs:
           VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
           echo "built version $VERSION (versionCode $CODE)"
+          # So the mapping artifact can be named with the version that produced it: a crash from a
+          # release build is unreadable without the mapping of that exact build.
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ -z "$VERSION" ] || [ -z "$CODE" ]; then
             echo "Could not read the version out of the APK"
             exit 1
@@ -125,7 +129,9 @@ jobs:
       - name: Upload R8 mapping
         uses: actions/upload-artifact@v4
         with:
-          name: mawja-r8-mapping
+          # Named with the version read out of the APK, so the mapping for a released build is
+          # findable by the version a crash report names.
+          name: mawja-${{ steps.release.outputs.version || 'unsigned' }}-r8-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
           retention-days: 90

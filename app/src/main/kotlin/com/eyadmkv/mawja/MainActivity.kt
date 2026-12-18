@@ -601,6 +601,70 @@ private fun MawjaApp(
                         LaunchedEffect(Unit) { screen = Screen.Podcasts }
                     } else {
                         val index = playingEpisodes.indexOfFirst { it.id == episode.id }
+                        // The player's own download state, kept beside the screen so the control
+                        // answers the tap immediately and survives a trip to another tab.
+                        var episodeDownload by remember(episode.id) {
+                            mutableStateOf<com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState>(
+                                com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded,
+                            )
+                        }
+                        var downloadJob by remember(episode.id) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+                        var downloadBlocked by remember(episode.id) { mutableStateOf(false) }
+                        LaunchedEffect(episode.id) {
+                            val onPhone = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                graph.episodeDownloads.downloaded()
+                            }
+                            if (onPhone.any { it.episodeId == episode.id }) {
+                                episodeDownload = com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloaded
+                            }
+                        }
+                        val startEpisodeDownload: (Boolean) -> Unit = { anyway ->
+                            downloadBlocked = false
+                            downloadJob = scope.launch {
+                                val allowed = anyway || com.eyadmkv.mawja.core.data.DownloadPolicy.allows(
+                                    overMobileData = graph.downloadsStore.overMobileData.first(),
+                                    metered = com.eyadmkv.mawja.core.data.DownloadPolicy.isMetered(context),
+                                )
+                                if (!allowed) {
+                                    downloadBlocked = true
+                                    return@launch
+                                }
+                                episodeDownload =
+                                    com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloading(0f)
+                                val outcome = graph.episodeDownloads.download(episode, show) { written, total ->
+                                    if (total > 0L) {
+                                        episodeDownload = com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloading(
+                                            (written.toFloat() / total).coerceIn(0f, 1f),
+                                        )
+                                    }
+                                }
+                                episodeDownload = when (outcome) {
+                                    is com.eyadmkv.mawja.core.data.DownloadOutcome.Done ->
+                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloaded
+                                    com.eyadmkv.mawja.core.data.DownloadOutcome.Cancelled ->
+                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded
+                                    is com.eyadmkv.mawja.core.data.DownloadOutcome.Failed ->
+                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Failed
+                                }
+                            }
+                        }
+                        if (downloadBlocked) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { downloadBlocked = false },
+                                title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_mobile_data_blocked)) },
+                                text = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_mobile_data_blocked_body)) },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(onClick = { startEpisodeDownload(true) }) {
+                                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_download_anyway))
+                                    }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(onClick = { downloadBlocked = false }) {
+                                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_cancel))
+                                    }
+                                },
+                            )
+                        }
                         EpisodePlayerScreen(
                             show = show,
                             episode = episode,
@@ -651,6 +715,14 @@ private fun MawjaApp(
                                 }
                             },
                             bottomBarHeight = bottomBarHeight,
+                            download = episodeDownload,
+                            onDownload = { startEpisodeDownload(false) },
+                            onCancelDownload = {
+                                downloadJob?.cancel()
+                                downloadJob = null
+                                episodeDownload =
+                                    com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded
+                            },
                         )
                     }
                 }

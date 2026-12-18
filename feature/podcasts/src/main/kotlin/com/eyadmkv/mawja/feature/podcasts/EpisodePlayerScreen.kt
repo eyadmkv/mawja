@@ -108,6 +108,9 @@ fun EpisodePlayerScreen(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
+    download: EpisodeDownloadState = EpisodeDownloadState.NotDownloaded,
+    onDownload: () -> Unit = {},
+    onCancelDownload: () -> Unit = {},
 ) {
     val fallback = ArtworkPalette.fallback(
         surface = MaterialTheme.colorScheme.background,
@@ -152,6 +155,12 @@ fun EpisodePlayerScreen(
                     )
                 }
             }
+            DownloadControl(
+                state = download,
+                palette = palette,
+                onDownload = onDownload,
+                onCancel = onCancelDownload,
+            )
             IconButton(onClick = onShare) {
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_share,
@@ -197,6 +206,61 @@ fun EpisodePlayerScreen(
                 searching = searching,
                 query = query,
                 onQueryChange = { query = it },
+            )
+        }
+    }
+}
+
+/**
+ * The episode's download, beside share.
+ *
+ * Same four states as the row control, tinted from the artwork palette because the player's surface
+ * is the artwork's colour and the theme's greys would disappear into it. A downloaded episode is a
+ * state here, not a delete: the downloads screen owns deleting, where it can offer an undo.
+ */
+@Composable
+private fun DownloadControl(
+    state: EpisodeDownloadState,
+    palette: ArtworkPalette,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    when (state) {
+        is EpisodeDownloadState.Downloading -> Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clickable(onClick = onCancel),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(
+                progress = { state.progress.coerceIn(0f, 1f) },
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+                color = palette.accent,
+                trackColor = palette.onSurface.copy(alpha = 0.24f),
+            )
+        }
+
+        EpisodeDownloadState.Downloaded -> Box(
+            modifier = Modifier.size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            MawjaIcon(
+                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_check,
+                contentDescription = stringResource(R.string.podcasts_downloaded),
+                tint = palette.accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        EpisodeDownloadState.NotDownloaded, EpisodeDownloadState.Failed -> IconButton(onClick = onDownload) {
+            MawjaIcon(
+                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_download,
+                contentDescription = stringResource(
+                    if (state is EpisodeDownloadState.Failed) R.string.podcasts_download_retry else R.string.podcasts_download,
+                ),
+                tint = palette.onSurface,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
