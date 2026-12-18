@@ -61,6 +61,9 @@ fun PodcastsScreen(
     onRetry: () -> Unit,
     onDownloads: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The show whose page is open, whose artwork is the element the zoom starts from. */
+    sharedArtworkShowId: String? = null,
+    sharedArtwork: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -174,6 +177,7 @@ fun PodcastsScreen(
                             subscribed = show.id in state.subscribed,
                             onClick = { onOpenShow(show) },
                             onToggleSubscription = { onToggleSubscription(show) },
+                            artModifier = if (show.id == sharedArtworkShowId) sharedArtwork else Modifier,
                         )
                     }
                 }
@@ -262,6 +266,7 @@ private fun ShowRow(
     subscribed: Boolean,
     onClick: () -> Unit,
     onToggleSubscription: () -> Unit,
+    artModifier: Modifier = Modifier,
 ) {
     Row(
         modifier = Modifier
@@ -278,6 +283,7 @@ private fun ShowRow(
             size = 56.dp,
             shape = MaterialTheme.shapes.medium,
             contentDescription = null,
+            modifier = artModifier,
         )
         Column(
             modifier = Modifier

@@ -82,6 +82,8 @@ fun ShowScreen(
     onDismissBlocked: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The hero artwork as the zoom's other end, supplied by whoever owns the transition. */
+    artworkModifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
     var sheetEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
@@ -114,6 +116,7 @@ fun ShowScreen(
                 size = 120.dp,
                 shape = MaterialTheme.shapes.large,
                 contentDescription = null,
+                modifier = artworkModifier,
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

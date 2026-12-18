@@ -443,6 +443,18 @@ private fun MawjaApp(
                 val cardArt = if (heroCollapse < 0.5f) sharedArt else Modifier
                 val barArt = if (heroCollapse >= 0.5f) sharedArt else Modifier
 
+                // A show's artwork is one picture at two sizes: 56dp in the list and 120dp on the
+                // show page. The page grows out of the card the finger touched, so the eye follows
+                // the show rather than cutting to a new screen.
+                val showArt = Modifier.sharedElement(
+                    sharedContentState = rememberSharedContentState(key = SHOW_ART_KEY),
+                    animatedVisibilityScope = this,
+                    boundsTransform = { _, _ ->
+                        if (motionReduced) snap()
+                        else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                    },
+                )
+
             Box(modifier = Modifier.fillMaxSize()) {
             when (target) {
                 Screen.Home -> HomeScreen(
@@ -488,6 +500,8 @@ private fun MawjaApp(
                         },
                         onRetry = podcastsViewModel::retry,
                         onDownloads = { screen = Screen.Downloads },
+                        sharedArtworkShowId = openShow?.id,
+                        sharedArtwork = showArt,
                         bottomBarHeight = bottomBarHeight,
                     )
                 }
@@ -556,6 +570,7 @@ private fun MawjaApp(
                         ShowScreen(
                             state = showState,
                             playingEpisodeId = nowPlaying?.id,
+                            artworkModifier = showArt,
                             onBack = { screen = Screen.Podcasts },
                             onToggleSubscription = showViewModel::toggleSubscription,
                             onPlayEpisode = { episode ->
@@ -905,6 +920,9 @@ private const val SLEEP_FADE_MS = 10_000L
 private val PLAYER_BAR_HEIGHT = 88.dp
 private const val TRANSITION_MS = 260
 private const val PLAYING_ART_KEY = "playingArt"
+
+/** The show's artwork, shared between its card in the list and its hero on the show page. */
+private const val SHOW_ART_KEY = "showArt"
 
 @Composable
 private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateWithLifecycleCompat() =
