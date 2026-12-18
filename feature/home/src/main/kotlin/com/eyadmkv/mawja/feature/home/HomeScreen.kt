@@ -126,7 +126,12 @@ fun HomeScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
             state = listState,
-            contentPadding = PaddingValues(top = APP_BAR_HEIGHT, bottom = 8.dp + bottomBarHeight),
+            contentPadding = PaddingValues(
+                start = 8.dp,
+                end = 8.dp,
+                top = APP_BAR_HEIGHT,
+                bottom = 8.dp + bottomBarHeight,
+            ),
         ) {
             if (playing != null) {
                 item(key = "playing", span = { GridItemSpan(maxLineSpan) }) {

@@ -107,6 +107,8 @@ fun MawjaPlayerBar(
             playing = state.playing,
             buffering = state.buffering,
             onClick = onToggle,
+            // Same rule as the bar itself: invisible is not tappable.
+            enabled = appear > 0.5f,
             size = 44.dp,
             modifier = Modifier.padding(start = 8.dp),
         )
