@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen {
     Home, Explore, Favorites, Podcasts, PodcastShow, EpisodePlayer, Downloads, Search, Settings,
-    NowPlaying,
+    CustomStations, NowPlaying,
 }
 
 /**
@@ -190,6 +190,8 @@ private fun MawjaApp(
     var tab by remember { mutableStateOf(Screen.Home) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var favoriteStations by remember { mutableStateOf<List<Station>>(emptyList()) }
+    // How many stations were typed in by hand, for the settings row's count.
+    var customStationCount by remember { mutableIntStateOf(0) }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     var heroCollapse by remember { mutableFloatStateOf(0f) }
@@ -243,6 +245,7 @@ private fun MawjaApp(
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
         favoriteStations = repository.favorites()
+        customStationCount = graph.stationRepository.customStations().size
     }
 
     // A live stream has no position, so the radio side never needed this; an episode does, and the
@@ -820,7 +823,31 @@ private fun MawjaApp(
                         onDownloadsOverMobileData = { allowed ->
                             scope.launch { graph.downloadsStore.setOverMobileData(allowed) }
                         },
+                        customStationsCount = customStationCount,
+                        onCustomStations = { screen = Screen.CustomStations },
                         onBack = { screen = Screen.Home },
+                    )
+                }
+
+                Screen.CustomStations -> {
+                    val customStationsViewModel: com.eyadmkv.mawja.feature.settings.CustomStationsViewModel =
+                        viewModel(
+                            key = "custom-stations",
+                            factory = com.eyadmkv.mawja.feature.settings.CustomStationsViewModel.factory(
+                                graph.stationRepository,
+                            ),
+                        )
+                    val customState by customStationsViewModel.state.collectAsState()
+                    LaunchedEffect(customState.stations) { customStationCount = customState.stations.size }
+                    com.eyadmkv.mawja.feature.settings.CustomStationsScreen(
+                        state = customState,
+                        onNameChange = customStationsViewModel::onNameChange,
+                        onUrlChange = customStationsViewModel::onUrlChange,
+                        onAdd = customStationsViewModel::add,
+                        onAskDelete = customStationsViewModel::askDelete,
+                        onDismissDelete = customStationsViewModel::dismissDelete,
+                        onConfirmDelete = customStationsViewModel::confirmDelete,
+                        onBack = { screen = Screen.Settings },
                     )
                 }
 
