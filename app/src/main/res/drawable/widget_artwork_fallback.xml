@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No artwork yet: the app's wave mark on a tonal tile, never a letter and never a blank box. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="16dp" />
+            <solid android:color="@color/widget_artwork_tile" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/widget_wave" android:gravity="center" />
+</layer-list>

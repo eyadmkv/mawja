@@ -3,4 +3,13 @@
     <!-- Launcher background layer. Dark ink, sampled from the approved mark. -->
     <color name="ic_launcher_background">#09080E</color>
     <color name="mawja_window_background">#FCF8FF</color>
+    <!-- The widget's own colours: RemoteViews cannot read theme attributes, so the scheme's
+         surfaceContainerHigh, onSurface and primary are written down here, and values-night has
+         the dark scheme's. -->
+    <color name="widget_surface">#EBE6EF</color>
+    <color name="widget_text">#1C1B20</color>
+    <color name="widget_text_dim">#47464F</color>
+    <color name="widget_button">#5E5791</color>
+    <color name="widget_on_button">#FFFFFF</color>
+    <color name="widget_artwork_tile">#E5E1E9</color>
 </resources>
