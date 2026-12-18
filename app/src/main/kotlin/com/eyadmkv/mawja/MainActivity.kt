@@ -13,88 +13,132 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.eyadmkv.mawja.core.data.DownloadOutcome
+import com.eyadmkv.mawja.core.data.DownloadPolicy
+import com.eyadmkv.mawja.core.data.RestoreOutcome
+import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.LayoutMode
-import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.model.ThemeMode
+import com.eyadmkv.mawja.core.model.Update as UpdatePolicy
 import com.eyadmkv.mawja.core.playback.PlaybackService
 import com.eyadmkv.mawja.core.playback.WaveformBus
 import com.eyadmkv.mawja.core.playback.toMediaItem
+import com.eyadmkv.mawja.core.podcast.PodcastEpisode
+import com.eyadmkv.mawja.core.podcast.PodcastShow
+import com.eyadmkv.mawja.core.podcast.TranscriptResult
+import com.eyadmkv.mawja.core.ui.R as UiR
 import com.eyadmkv.mawja.core.ui.component.MawjaNavItem
 import com.eyadmkv.mawja.core.ui.component.MawjaNavigationBar
 import com.eyadmkv.mawja.core.ui.theme.MawjaTheme
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
-import com.eyadmkv.mawja.feature.home.HomeScreen
-import com.eyadmkv.mawja.core.model.Countries
-import com.eyadmkv.mawja.core.podcast.PodcastEpisode
-import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.feature.explore.ExploreScreen
 import com.eyadmkv.mawja.feature.explore.ExploreViewModel
 import com.eyadmkv.mawja.feature.favorites.FavoritesScreen
+import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
-import com.eyadmkv.mawja.feature.podcasts.PodcastsScreen
-import com.eyadmkv.mawja.feature.podcasts.PodcastsViewModel
-import com.eyadmkv.mawja.feature.podcasts.ShowScreen
-import com.eyadmkv.mawja.feature.podcasts.DownloadsScreen
-import com.eyadmkv.mawja.feature.podcasts.DownloadsViewModel
-import com.eyadmkv.mawja.feature.podcasts.EpisodePlayerScreen
-import com.eyadmkv.mawja.feature.podcasts.EpisodePosition
-import com.eyadmkv.mawja.feature.podcasts.ShowViewModel
-import com.eyadmkv.mawja.feature.podcasts.TranscriptUi
-import com.eyadmkv.mawja.feature.settings.SettingsScreen
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
 import com.eyadmkv.mawja.feature.player.PlayerBarState
 import com.eyadmkv.mawja.feature.player.SleepTimerSheet
+import com.eyadmkv.mawja.feature.podcasts.DownloadsScreen
+import com.eyadmkv.mawja.feature.podcasts.DownloadsViewModel
+import com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState
+import com.eyadmkv.mawja.feature.podcasts.EpisodePlayerScreen
+import com.eyadmkv.mawja.feature.podcasts.EpisodePosition
+import com.eyadmkv.mawja.feature.podcasts.PodcastsScreen
+import com.eyadmkv.mawja.feature.podcasts.PodcastsViewModel
+import com.eyadmkv.mawja.feature.podcasts.R as PodcastsR
+import com.eyadmkv.mawja.feature.podcasts.ShowScreen
+import com.eyadmkv.mawja.feature.podcasts.ShowViewModel
+import com.eyadmkv.mawja.feature.podcasts.TranscriptUi
 import com.eyadmkv.mawja.feature.search.SearchScreen
 import com.eyadmkv.mawja.feature.search.SearchViewModel
+import com.eyadmkv.mawja.feature.settings.CustomStationsScreen
+import com.eyadmkv.mawja.feature.settings.CustomStationsViewModel
+import com.eyadmkv.mawja.feature.settings.R as SettingsR
+import com.eyadmkv.mawja.feature.settings.SettingsScreen
+import com.eyadmkv.mawja.update.UpdateChecker
+import com.eyadmkv.mawja.update.UpdateResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -109,22 +153,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        incomingLink.value = DeepLink.stationId(intent)
+        // A recreated activity (rotation, process death) still holds the intent it first started
+        // with, so reading its link again would replay a link the app already acted on.
+        if (savedInstanceState == null) incomingLink.value = DeepLink.stationId(intent)
         enableEdgeToEdge()
         val graph = (application as MawjaApplication).graph
         setContent {
-            // The phone's setting decides unless the user chose otherwise in Settings.
-            val themeModeFlow = remember { graph.themeStore.themeMode }
-            val themeMode by themeModeFlow.collectAsState(initial = ThemeMode.System)
-            val dark = when (themeMode) {
-                ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
-                ThemeMode.Light -> false
-                ThemeMode.Dark, ThemeMode.Amoled -> true
-            }
-            MawjaTheme(darkTheme = dark, amoled = themeMode == ThemeMode.Amoled) {
-                // Arabic only: the layout direction is the app's, not the device's.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    MawjaApp(graph, incomingLink, themeMode)
+            CompositionLocalProvider(LocalAppLifecycle provides this@MainActivity.lifecycle) {
+                // The phone's setting decides unless the user chose otherwise in Settings.
+                val themeModeFlow = remember { graph.themeStore.themeMode }
+                val themeMode by themeModeFlow.collectWhileStarted(initial = ThemeMode.System)
+                val dark = when (themeMode) {
+                    ThemeMode.System -> isSystemInDarkTheme()
+                    ThemeMode.Light -> false
+                    ThemeMode.Dark, ThemeMode.Amoled -> true
+                }
+                MawjaTheme(darkTheme = dark, amoled = themeMode == ThemeMode.Amoled) {
+                    // Arabic only: the layout direction is the app's, not the device's.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        MawjaApp(graph, incomingLink, themeMode)
+                    }
                 }
             }
         }
@@ -152,6 +200,150 @@ private val BAR_SCREENS = TAB_SCREENS + Screen.PodcastShow + Screen.EpisodePlaye
 private val NAV_BAR_HEIGHT = 64.dp
 
 /**
+ * How many screens sit under this one: 0 for a tab root, 1 for a screen pushed over a tab, 2 for one
+ * pushed over that. Every screen has exactly one parent, so this is the depth of the back stack, and
+ * comparing it is what tells a push from a pop.
+ */
+private val Screen.depth: Int
+    get() = when (this) {
+        Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts -> 0
+        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying -> 1
+        Screen.EpisodePlayer, Screen.CustomStations -> 2
+    }
+
+/** Tabs are siblings: moving between two of them is neither a push nor a pop. */
+private fun isTabSwitch(from: Screen, to: Screen) = from != to && from in TAB_SCREENS && to in TAB_SCREENS
+
+/**
+ * Where the stack's direction becomes motion. A push and its pop are exact inverses: the screen that
+ * leaves on a push is the one that arrives on the pop, from the side it left to, and both screens
+ * move for the same duration. Tabs cross-fade in place. Nothing runs longer than [TRANSITION_MS].
+ */
+private fun screenTransition(from: Screen, to: Screen, motionReduced: Boolean): ContentTransform = when {
+    // Movement becomes an instant change when the phone has animations off.
+    motionReduced -> fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
+    isTabSwitch(from, to) -> fadeIn(tween(TRANSITION_MS)).togetherWith(fadeOut(tween(TRANSITION_MS)))
+    to.depth < from.depth ->
+        (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { -it / TRAVEL_DIVISOR })
+            .togetherWith(
+                fadeOut(tween(TRANSITION_MS)) + slideOutVertically(tween(TRANSITION_MS)) { it / TRAVEL_DIVISOR },
+            )
+    else ->
+        (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { it / TRAVEL_DIVISOR })
+            .togetherWith(
+                fadeOut(tween(TRANSITION_MS)) + slideOutVertically(tween(TRANSITION_MS)) { -it / TRAVEL_DIVISOR },
+            )
+}
+
+/**
+ * Where the user is and the tab under it, so back returns where they came from. Both are saved, so a
+ * rotation keeps them. What a pushed screen shows (a show, an episode, the station) is held in memory
+ * and is gone after a recreation, so those screens come back as the tab they were pushed over.
+ */
+@Stable
+private class Navigator(initialScreen: Screen = Screen.Home, initialTab: Screen = Screen.Home) {
+    var screen by mutableStateOf(initialScreen)
+        private set
+    var tab by mutableStateOf(initialTab)
+        private set
+
+    fun go(next: Screen) {
+        screen = next
+    }
+
+    fun selectTab(next: Screen) {
+        tab = next
+        screen = next
+    }
+
+    fun back() {
+        screen = tab
+    }
+
+    companion object {
+        val Saver = listSaver<Navigator, String>(
+            save = { listOf(it.screen.name, it.tab.name) },
+            restore = { saved ->
+                val tab = enumValues<Screen>().firstOrNull { it.name == saved[1] } ?: Screen.Home
+                val screen = enumValues<Screen>().firstOrNull { it.name == saved[0] } ?: tab
+                val restorable = when (screen) {
+                    Screen.PodcastShow, Screen.EpisodePlayer, Screen.NowPlaying -> tab
+                    else -> screen
+                }
+                Navigator(restorable, tab)
+            },
+        )
+    }
+}
+
+/**
+ * The sleep timer: the minute the dial is showing, when it ends, and what is left of it. The minute,
+ * the end time and the sheet are saved; what is left is worked out again from the end time.
+ */
+@Stable
+private class SleepTimer(
+    initialMinutes: Int = DEFAULT_SLEEP_MINUTES,
+    initialEndsAt: Long? = null,
+    initialSheetVisible: Boolean = false,
+) {
+    var minutes by mutableIntStateOf(initialMinutes)
+    var endsAt by mutableStateOf(initialEndsAt)
+    var remainingMs by mutableLongStateOf(0L)
+    var sheetVisible by mutableStateOf(initialSheetVisible)
+
+    /** The text for what is left. It changes once a second, not on every tick that measures it. */
+    val label: String? by derivedStateOf { if (remainingMs > 0L) formatRemaining(remainingMs) else null }
+
+    fun start() {
+        endsAt = System.currentTimeMillis() + minutes * 60_000L
+        sheetVisible = false
+    }
+
+    fun stop() {
+        endsAt = null
+        sheetVisible = false
+    }
+
+    companion object {
+        val Saver = listSaver<SleepTimer, Any>(
+            save = { listOf(it.minutes, it.endsAt ?: NO_SLEEP_END, it.sheetVisible) },
+            restore = {
+                SleepTimer(
+                    initialMinutes = it[0] as Int,
+                    initialEndsAt = (it[1] as Long).takeIf { ends -> ends != NO_SLEEP_END },
+                    initialSheetVisible = it[2] as Boolean,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * The episode being played, its show and that show's episodes, so the player can say which episode
+ * of how many and walk to the next one. A station has none of this. Downloads started from the
+ * player are kept here, by episode, so leaving the screen does not forget them.
+ */
+@Stable
+private class EpisodeSession {
+    var episode by mutableStateOf<PodcastEpisode?>(null)
+    var show by mutableStateOf<PodcastShow?>(null)
+    var episodes by mutableStateOf<List<PodcastEpisode>>(emptyList())
+    var speed by mutableFloatStateOf(1f)
+    var transcript by mutableStateOf<TranscriptUi>(TranscriptUi.Loading)
+    val downloads = mutableStateMapOf<String, EpisodeDownloadState>()
+    val downloadJobs = HashMap<String, Job>()
+
+    fun open(episode: PodcastEpisode, show: PodcastShow, episodes: List<PodcastEpisode>) {
+        this.episode = episode
+        this.show = show
+        this.episodes = episodes
+    }
+}
+
+/** The lifecycle the app's collectors follow: the activity's own. */
+private val LocalAppLifecycle = staticCompositionLocalOf<Lifecycle> { error("No lifecycle provided") }
+
+/**
  * The app's transitions (M3): the artwork is one shared element across the playing card, the
  * persistent bar and Now Playing, so the same picture travels instead of two pictures fading.
  * Exactly one of the card and the bar holds the key at a time, decided by the scroll position, so
@@ -171,9 +363,10 @@ private fun MawjaApp(
     val countryCode = remember { graph.countryStore.countryCode }
     // Rows or tiles: a preference, remembered, and shared by Home and Search.
     val layoutMode = remember { graph.layoutStore.layoutMode }
-    val layout by layoutMode.collectAsState(initial = LayoutMode.List)
+    val layout by layoutMode.collectWhileStarted(initial = LayoutMode.List)
     // Downloads stay on wifi unless this says otherwise, and it is off by default.
-    val downloadsOverMobileData by graph.downloadsStore.overMobileData.collectAsState(initial = false)
+    val overMobileData = remember { graph.downloadsStore.overMobileData }
+    val downloadsOverMobileData by overMobileData.collectWhileStarted(initial = false)
     val toggleLayout: () -> Unit = {
         scope.launch {
             graph.layoutStore.setLayoutMode(
@@ -185,9 +378,10 @@ private fun MawjaApp(
         scope.launch { graph.countryStore.setCountry(code) }
     }
 
-    var screen by remember { mutableStateOf(Screen.Home) }
     // The tab under whatever is pushed on top of it, so back returns where the user came from.
-    var tab by remember { mutableStateOf(Screen.Home) }
+    val nav = rememberSaveable(saver = Navigator.Saver) { Navigator() }
+    val sleep = rememberSaveable(saver = SleepTimer.Saver) { SleepTimer() }
+    val session = remember { EpisodeSession() }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var favoriteStations by remember { mutableStateOf<List<Station>>(emptyList()) }
     // How many stations were typed in by hand, for the settings row's count.
@@ -195,7 +389,7 @@ private fun MawjaApp(
     // The backup rows in settings: one message under the screen, and the two file pickers.
     var backupMessage by remember { mutableStateOf<String?>(null) }
     val exportBackup = rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+        ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -206,16 +400,12 @@ private fun MawjaApp(
                 } ?: error("no stream")
             }.isSuccess
             backupMessage = context.getString(
-                if (written) {
-                    com.eyadmkv.mawja.feature.settings.R.string.settings_backup_done
-                } else {
-                    com.eyadmkv.mawja.feature.settings.R.string.settings_backup_failed
-                },
+                if (written) SettingsR.string.settings_backup_done else SettingsR.string.settings_backup_failed,
             )
         }
     }
     val importBackup = rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -223,15 +413,14 @@ private fun MawjaApp(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             }.getOrNull()
             if (text == null) {
-                backupMessage = context.getString(com.eyadmkv.mawja.feature.settings.R.string.settings_backup_read_failed)
+                backupMessage = context.getString(SettingsR.string.settings_backup_read_failed)
                 return@launch
             }
             backupMessage = when (val outcome = graph.backupService.restore(text)) {
-                is com.eyadmkv.mawja.core.data.RestoreOutcome.Refused ->
-                    context.getString(com.eyadmkv.mawja.feature.settings.R.string.settings_backup_refused)
-                is com.eyadmkv.mawja.core.data.RestoreOutcome.Restored ->
+                is RestoreOutcome.Refused -> context.getString(SettingsR.string.settings_backup_refused)
+                is RestoreOutcome.Restored ->
                     context.getString(
-                        com.eyadmkv.mawja.feature.settings.R.string.settings_backup_restored,
+                        SettingsR.string.settings_backup_restored,
                         outcome.report.favorites,
                         outcome.report.subscriptions,
                     )
@@ -243,113 +432,44 @@ private fun MawjaApp(
     }
     var nowPlaying by remember { mutableStateOf<Station?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
-    var heroCollapse by remember { mutableFloatStateOf(0f) }
-    // The sleep timer: the minute the dial is showing, when it ends, and what is left of it.
-    var sleepMinutes by remember { mutableIntStateOf(30) }
-    var sleepEndsAt by remember { mutableStateOf<Long?>(null) }
-    var sleepRemainingMs by remember { mutableLongStateOf(0L) }
-    var showSleepSheet by remember { mutableStateOf(false) }
+    // Home's scroll writes the collapse every frame. Nothing here reads it: the bar reads it for its
+    // own fade-in, and the app only keeps the one fact it needs, who owns the shared artwork.
+    val heroCollapse = remember { mutableFloatStateOf(0f) }
+    val barOwnsArt = remember { mutableStateOf(false) }
     // Movement becomes an instant change when the phone has animations off.
     val motionReduced = rememberMotionReduced()
 
-    val levels by WaveformBus.levels.collectAsState()
     val controller = rememberPlaybackController()
+    SleepTimerEffect(sleep, controller)
+    TranscriptEffect(session, graph)
 
-    val showBar = screen in BAR_SCREENS
+    val screen = nav.screen
+    val hasPlayerBar by remember { derivedStateOf { playerState.station != null } }
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // Room for the bar where it shows, so the last row of a list is never trapped under it.
-    // Room for the tab bar, and for the floating player bar when one is showing.
-    val bottomBarHeight = (if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp) +
-        (if (playerState.station != null) PLAYER_BAR_HEIGHT else 0.dp)
-    val navItems = listOf(
-        MawjaNavItem(stringResource(R.string.tab_home), com.eyadmkv.mawja.core.ui.R.drawable.ic_home),
-        MawjaNavItem(
-            stringResource(R.string.tab_explore),
-            com.eyadmkv.mawja.core.ui.R.drawable.ic_search_radio,
-        ),
-        MawjaNavItem(stringResource(R.string.tab_favorites), com.eyadmkv.mawja.core.ui.R.drawable.ic_favorite),
-        MawjaNavItem(stringResource(R.string.tab_podcasts), com.eyadmkv.mawja.core.ui.R.drawable.ic_mic),
-    )
-    val selectTab: (Screen) -> Unit = { next ->
-        tab = next
-        screen = next
+    val tabHome = stringResource(R.string.tab_home)
+    val tabExplore = stringResource(R.string.tab_explore)
+    val tabFavorites = stringResource(R.string.tab_favorites)
+    val tabPodcasts = stringResource(R.string.tab_podcasts)
+    val navItems = remember(tabHome, tabExplore, tabFavorites, tabPodcasts) {
+        listOf(
+            MawjaNavItem(tabHome, UiR.drawable.ic_home),
+            MawjaNavItem(tabExplore, UiR.drawable.ic_search_radio),
+            MawjaNavItem(tabFavorites, UiR.drawable.ic_favorite),
+            MawjaNavItem(tabPodcasts, UiR.drawable.ic_mic),
+        )
     }
 
     // A pushed screen goes back to its tab. A tab root has no handler, so the system leaves the app.
-    BackHandler(enabled = screen != tab) { screen = tab }
+    BackHandler(enabled = screen != nav.tab) { nav.back() }
 
     // The show whose page is open, if any. It is pushed over the podcasts tab.
     var openShow by remember { mutableStateOf<PodcastShow?>(null) }
-    // The episode being played, its show and that show's episodes, so the player can say which
-    // episode of how many and walk to the next one. A station has none of this.
-    var playingEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
-    var playingShow by remember { mutableStateOf<PodcastShow?>(null) }
-    var playingEpisodes by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
-    var episodePositionMs by remember { mutableLongStateOf(0L) }
-    var episodeDurationMs by remember { mutableLongStateOf(0L) }
-    var playbackSpeed by remember { mutableFloatStateOf(1f) }
-    var transcriptUi by remember { mutableStateOf<TranscriptUi>(TranscriptUi.Loading) }
-    val currentCountry by countryCode.collectAsState(initial = Countries.default.code)
+    val currentCountry by countryCode.collectWhileStarted(initial = Countries.default.code)
 
     LaunchedEffect(Unit) {
         favorites = repository.favoriteIds()
         favoriteStations = repository.favorites()
         customStationCount = graph.stationRepository.customStations().size
-    }
-
-    // A live stream has no position, so the radio side never needed this; an episode does, and the
-    // controller only reports it when asked.
-    LaunchedEffect(screen, controller, playingEpisode) {
-        if (screen == Screen.EpisodePlayer && playingEpisode != null) {
-            while (true) {
-                controller?.let { media ->
-                    episodePositionMs = media.currentPosition.coerceAtLeast(0L)
-                    episodeDurationMs = media.duration.coerceAtLeast(0L)
-                }
-                kotlinx.coroutines.delay(POSITION_POLL_MS)
-            }
-        }
-    }
-
-    // The publisher's own transcript, chosen by format: one with timings first, because a transcript
-    // without them cannot follow the audio.
-    LaunchedEffect(playingEpisode) {
-        val episode = playingEpisode ?: return@LaunchedEffect
-        transcriptUi = TranscriptUi.Loading
-        val ref = episode.transcripts.minByOrNull { transcriptRank(it.mimeType, it.url) }
-        if (ref == null) {
-            transcriptUi = TranscriptUi.Absent
-            return@LaunchedEffect
-        }
-        transcriptUi = when (val result = graph.podcastRepository.transcript(ref)) {
-            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Ok -> TranscriptUi.Ready(result.transcript)
-            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Empty -> TranscriptUi.Absent
-            is com.eyadmkv.mawja.core.podcast.TranscriptResult.Unsupported -> TranscriptUi.Unreadable
-        }
-    }
-
-    // The last ten seconds fade rather than cut, then the player pauses itself.
-    LaunchedEffect(sleepEndsAt, controller) {
-        val endsAt = sleepEndsAt
-        if (endsAt == null) {
-            sleepRemainingMs = 0L
-            controller?.volume = 1f
-            return@LaunchedEffect
-        }
-        while (true) {
-            val left = endsAt - System.currentTimeMillis()
-            sleepRemainingMs = left.coerceAtLeast(0L)
-            if (left <= 0L) {
-                controller?.pause()
-                controller?.volume = 1f
-                sleepEndsAt = null
-                break
-            }
-            if (left <= SLEEP_FADE_MS) {
-                controller?.volume = left.toFloat() / SLEEP_FADE_MS
-            }
-            kotlinx.coroutines.delay(200)
-        }
     }
 
     DisposableEffect(controller) {
@@ -365,7 +485,7 @@ private fun MawjaApp(
 
             // A stream that fails must stop looking like it is playing: the bar and the play
             // control are the only place the user can see what the player actually thinks.
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            override fun onPlayerError(error: PlaybackException) {
                 playerState = playerState.copy(playing = false, buffering = false)
             }
         }
@@ -373,48 +493,32 @@ private fun MawjaApp(
         onDispose { active.removeListener(listener) }
     }
 
-    // The update prompt: dismissible, at most once a day, and it never blocks the app. Every
-    // failure inside the checker ends in no prompt rather than an error.
-    var update by remember { mutableStateOf<com.eyadmkv.mawja.update.UpdateResult.Available?>(null) }
-    LaunchedEffect(Unit) {
-        val today = com.eyadmkv.mawja.update.UpdateChecker.today()
-        val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
-        val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
-        if (result is com.eyadmkv.mawja.update.UpdateResult.Available &&
-            com.eyadmkv.mawja.core.model.Update.shouldPrompt(
-                installed = BuildConfig.VERSION_NAME,
-                latest = result.version,
-                lastPromptedOn = lastPrompted,
-                today = today,
-            )
-        ) {
-            update = result
-        }
-    }
+    // The update prompt: dismissible, at most once a day, and it never blocks the app.
+    UpdatePrompt(graph)
 
     // Asked the first time something is playing, not at launch: the notification is only worth
     // anything once there is something to control, and a refusal changes nothing about playback.
-    RequestNotificationPermission(shouldAsk = playerState.station != null)
+    RequestNotificationPermission(shouldAsk = hasPlayerBar)
 
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.factory(repository, countryCode, selectCountry),
     )
-    val homeState by homeViewModel.state.collectAsStateWithLifecycleCompat()
+    val homeState by homeViewModel.state.collectWhileStarted()
 
     val play: (Station) -> Unit = { station ->
         // Tapping the station that is already playing, or still buffering, opens it rather than
         // restarting the stream under the user's finger.
         if (station.id == nowPlaying?.id && playerState.station != null) {
-            screen = Screen.NowPlaying
+            nav.go(Screen.NowPlaying)
         } else {
-        nowPlaying = station
-        playerState = PlayerBarState(station = station, playing = true, buffering = true)
-        controller?.let { active ->
-            active.setMediaItem(station.toMediaItem(context))
-            active.prepare()
-            active.play()
-        }
-        scope.launch { repository.reportPlay(station) }
+            nowPlaying = station
+            playerState = PlayerBarState(station = station, playing = true, buffering = true)
+            controller?.let { active ->
+                active.setMediaItem(station.toMediaItem(context))
+                active.prepare()
+                active.play()
+            }
+            scope.launch { repository.reportPlay(station) }
         }
     }
 
@@ -429,12 +533,16 @@ private fun MawjaApp(
     // A link opens the station it names, from the cache when it can and from the directory when it
     // cannot. Nothing is shown until the station is in hand, so a dead link does not open a screen.
     val linkId by incomingLink
-    LaunchedEffect(linkId) {
+    val latestPlay by rememberUpdatedState(play)
+    LaunchedEffect(linkId, controller) {
         val id = linkId ?: return@LaunchedEffect
+        // Playing goes through the controller, and a cold link can arrive before it has connected.
+        // The link waits for it rather than opening a station that never starts.
+        if (controller == null) return@LaunchedEffect
         incomingLink.value = null
         repository.stationById(id)?.let { station ->
-            play(station)
-            screen = Screen.NowPlaying
+            latestPlay(station)
+            nav.go(Screen.NowPlaying)
         }
     }
 
@@ -443,7 +551,7 @@ private fun MawjaApp(
             if (active.isPlaying) {
                 active.pause()
                 // A manual pause during the sleep fade must not leave the player quiet later.
-                if (sleepRemainingMs > 0L) active.volume = 1f
+                if (sleep.remainingMs > 0L) active.volume = 1f
             } else {
                 active.play()
             }
@@ -471,29 +579,27 @@ private fun MawjaApp(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         SharedTransitionLayout {
-            AnimatedContent(
-                targetState = screen,
-                transitionSpec = {
-                    if (motionReduced) {
-                        fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
-                    } else {
-                        (fadeIn(tween(TRANSITION_MS)) + slideInVertically(tween(TRANSITION_MS)) { it / 24 })
-                            .togetherWith(fadeOut(tween(TRANSITION_MS / 2)))
-                    }
-                },
-                label = "screen",
+            val screens = updateTransition(screen, label = "screen")
+            // Tabs cross-fade in place, so the artwork does not travel between them.
+            val artBounds = BoundsTransform { _, _ ->
+                if (motionReduced || isTabSwitch(screens.currentState, screens.targetState)) {
+                    snap()
+                } else {
+                    spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                }
+            }
+            screens.AnimatedContent(
+                transitionSpec = { screenTransition(initialState, targetState, motionReduced) },
             ) { target ->
                 val sharedArt = Modifier.sharedElement(
                     sharedContentState = rememberSharedContentState(key = PLAYING_ART_KEY),
                     animatedVisibilityScope = this,
-                    boundsTransform = { _, _ ->
-                        if (motionReduced) snap()
-                        else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
-                    },
+                    boundsTransform = artBounds,
                 )
                 // The card owns the artwork until it has scrolled away; then the bar does.
-                val cardArt = if (heroCollapse < 0.5f) sharedArt else Modifier
-                val barArt = if (heroCollapse >= 0.5f) sharedArt else Modifier
+                val barOwns = barOwnsArt.value
+                val cardArt = if (!barOwns) sharedArt else Modifier
+                val barArt = if (barOwns) sharedArt else Modifier
 
                 // A show's artwork is one picture at two sizes: 56dp in the list and 120dp on the
                 // show page. The page grows out of the card the finger touched, so the eye follows
@@ -501,551 +607,699 @@ private fun MawjaApp(
                 val showArt = Modifier.sharedElement(
                     sharedContentState = rememberSharedContentState(key = SHOW_ART_KEY),
                     animatedVisibilityScope = this,
-                    boundsTransform = { _, _ ->
-                        if (motionReduced) snap()
-                        else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
-                    },
+                    boundsTransform = artBounds,
                 )
 
-            Box(modifier = Modifier.fillMaxSize()) {
-            when (target) {
-                Screen.Home -> HomeScreen(
-                    state = homeState,
-                    favorites = favorites,
-                    playing = nowPlaying,
-                    isPlaying = playerState.playing,
-                    buffering = playerState.buffering,
-                    levels = levels,
-                    onPlay = play,
-                    onToggleFavorite = toggleFavorite,
-                    onTogglePlay = togglePlay,
-                    onOpenNowPlaying = { if (nowPlaying != null) screen = Screen.NowPlaying },
-                    layout = layout,
-                    onSearch = { screen = Screen.Search },
-                    onToggleLayout = toggleLayout,
-                    onFavorites = { selectTab(Screen.Favorites) },
-                    onSettings = { screen = Screen.Settings },
-                    onCountrySelected = homeViewModel::selectCountry,
-                    onCollapseChange = { heroCollapse = it },
-                    artworkModifier = cardArt,
-                    bottomBarHeight = bottomBarHeight,
-                )
+                // Each page answers for its own bar: a page that is leaving keeps the bar and the
+                // room for it until it has gone, instead of losing both the moment navigation starts.
+                val showBar = target in BAR_SCREENS
+                // Room for the bar where it shows, so the last row of a list is never trapped under it.
+                // Room for the tab bar, and for the floating player bar when one is showing.
+                val bottomBarHeight = (if (showBar) NAV_BAR_HEIGHT + navigationInset else 0.dp) +
+                    (if (hasPlayerBar) PLAYER_BAR_HEIGHT else 0.dp)
 
-                Screen.Podcasts -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val podcastsViewModel: PodcastsViewModel = viewModel(
-                        factory = PodcastsViewModel.factory(graph.podcastRepository, countryCode),
-                    )
-                    val podcastsState by podcastsViewModel.state.collectAsState()
-                    PodcastsScreen(
-                        state = podcastsState,
-                        countryName = Countries.byCode(currentCountry)?.arabicName.orEmpty(),
-                        onQueryChange = podcastsViewModel::onQueryChange,
-                        onGenre = podcastsViewModel::selectGenre,
-                        onToggleSubscription = podcastsViewModel::toggleSubscription,
-                        onOpenShow = { show ->
-                            openShow = show
-                            screen = Screen.PodcastShow
-                        },
-                        onRetry = podcastsViewModel::retry,
-                        onDownloads = { screen = Screen.Downloads },
-                        sharedArtworkShowId = openShow?.id,
-                        sharedArtwork = showArt,
-                        bottomBarHeight = bottomBarHeight,
-                    )
-                }
-
-                Screen.Downloads -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val downloadsViewModel: DownloadsViewModel = viewModel(
-                        factory = DownloadsViewModel.factory(graph.episodeDownloads),
-                    )
-                    val downloadsState by downloadsViewModel.state.collectAsState()
-                    // Refresh on entry: a download may have finished while another screen was open.
-                    LaunchedEffect(Unit) { downloadsViewModel.refresh() }
-                    DownloadsScreen(
-                        state = downloadsState,
-                        onPlay = { downloaded ->
-                            // Offline by design: the show and the episode are rebuilt from the index
-                            // and the audio is the file on the phone, so nothing here needs a feed.
-                            val show = com.eyadmkv.mawja.core.podcast.PodcastShow(
-                                id = downloaded.showId,
-                                title = downloaded.showTitle,
-                                imageUrl = downloaded.imageUrl,
-                            )
-                            val episode = com.eyadmkv.mawja.core.podcast.PodcastEpisode(
-                                id = downloaded.episodeId,
-                                showId = downloaded.showId,
-                                title = downloaded.title,
-                                audioUrl = downloaded.audioUrl.ifBlank { downloaded.path },
-                                imageUrl = downloaded.imageUrl,
-                            )
-                            playingEpisode = episode
-                            playingShow = show
-                            playingEpisodes = listOf(episode)
-                            scope.launch { playEpisode(episode, show) }
-                            screen = Screen.EpisodePlayer
-                        },
-                        onDelete = { downloadsViewModel.delete(it.episodeId) },
-                        onRestore = { downloadsViewModel.restore(it) },
-                        onBack = { screen = Screen.Podcasts },
-                        bottomBarHeight = bottomBarHeight,
-                    )
-                }
-
-                Screen.PodcastShow -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val show = openShow
-                    if (show == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Podcasts }
-                    } else {
-                        val showViewModel: ShowViewModel = viewModel(
-                            key = "show-${show.id}",
-                            factory = ShowViewModel.factory(
-                                repository = graph.podcastRepository,
-                                downloads = graph.episodeDownloads,
-                                overMobileData = graph.downloadsStore.overMobileData,
-                                metered = { com.eyadmkv.mawja.core.data.DownloadPolicy.isMetered(context) },
-                                show = show,
-                            ),
-                        )
-                        val showState by showViewModel.state.collectAsState()
-                        ShowScreen(
-                            state = showState,
-                            playingEpisodeId = nowPlaying?.id,
-                            artworkModifier = showArt,
-                            onBack = { screen = Screen.Podcasts },
-                            onToggleSubscription = showViewModel::toggleSubscription,
-                            onPlayEpisode = { episode ->
-                                // The episode plays through the app's one player and media session,
-                                // as a station whose stream is the episode's audio; the episode itself
-                                // is kept so the player opens on it rather than on a station.
-                                playingEpisode = episode
-                                playingShow = show
-                                playingEpisodes = showState.episodes
-                                scope.launch { playEpisode(episode, show) }
-                            },
-                            onDownload = { showViewModel.requestDownload(it) },
-                            onCancelDownload = showViewModel::cancelDownload,
-                            onRemoveDownload = showViewModel::removeDownload,
-                            onDownloadAnyway = { showViewModel.requestDownload(it, anyway = true) },
-                            onDismissBlocked = showViewModel::dismissBlocked,
-                            onShareEpisode = { shareEpisode(context, show, it) },
-                            onRetry = showViewModel::retry,
-                            bottomBarHeight = bottomBarHeight,
-                        )
-                    }
-                }
-
-                Screen.EpisodePlayer -> {
-                    val episode = playingEpisode
-                    val show = playingShow
-                    if (episode == null || show == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Podcasts }
-                    } else {
-                        val index = playingEpisodes.indexOfFirst { it.id == episode.id }
-                        // The player's own download state, kept beside the screen so the control
-                        // answers the tap immediately and survives a trip to another tab.
-                        var episodeDownload by remember(episode.id) {
-                            mutableStateOf<com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState>(
-                                com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded,
-                            )
-                        }
-                        var downloadJob by remember(episode.id) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-                        var downloadBlocked by remember(episode.id) { mutableStateOf(false) }
-                        LaunchedEffect(episode.id) {
-                            val onPhone = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                graph.episodeDownloads.downloaded()
-                            }
-                            if (onPhone.any { it.episodeId == episode.id }) {
-                                episodeDownload = com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloaded
-                            }
-                        }
-                        val startEpisodeDownload: (Boolean) -> Unit = { anyway ->
-                            downloadBlocked = false
-                            downloadJob = scope.launch {
-                                val allowed = anyway || com.eyadmkv.mawja.core.data.DownloadPolicy.allows(
-                                    overMobileData = graph.downloadsStore.overMobileData.first(),
-                                    metered = com.eyadmkv.mawja.core.data.DownloadPolicy.isMetered(context),
-                                )
-                                if (!allowed) {
-                                    downloadBlocked = true
-                                    return@launch
-                                }
-                                episodeDownload =
-                                    com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloading(0f)
-                                val outcome = graph.episodeDownloads.download(episode, show) { written, total ->
-                                    if (total > 0L) {
-                                        episodeDownload = com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloading(
-                                            (written.toFloat() / total).coerceIn(0f, 1f),
-                                        )
-                                    }
-                                }
-                                episodeDownload = when (outcome) {
-                                    is com.eyadmkv.mawja.core.data.DownloadOutcome.Done ->
-                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Downloaded
-                                    com.eyadmkv.mawja.core.data.DownloadOutcome.Cancelled ->
-                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded
-                                    is com.eyadmkv.mawja.core.data.DownloadOutcome.Failed ->
-                                        com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.Failed
-                                }
-                            }
-                        }
-                        if (downloadBlocked) {
-                            androidx.compose.material3.AlertDialog(
-                                onDismissRequest = { downloadBlocked = false },
-                                title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_mobile_data_blocked)) },
-                                text = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_mobile_data_blocked_body)) },
-                                confirmButton = {
-                                    androidx.compose.material3.TextButton(onClick = { startEpisodeDownload(true) }) {
-                                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_download_anyway))
-                                    }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (target) {
+                        Screen.Home -> WaveformBus.levels.Observed { levels ->
+                            HomeScreen(
+                                state = homeState,
+                                favorites = favorites,
+                                playing = nowPlaying,
+                                isPlaying = playerState.playing,
+                                buffering = playerState.buffering,
+                                levels = levels,
+                                onPlay = play,
+                                onToggleFavorite = toggleFavorite,
+                                onTogglePlay = togglePlay,
+                                onOpenNowPlaying = { if (nowPlaying != null) nav.go(Screen.NowPlaying) },
+                                layout = layout,
+                                onSearch = { nav.go(Screen.Search) },
+                                onToggleLayout = toggleLayout,
+                                onFavorites = { nav.selectTab(Screen.Favorites) },
+                                onSettings = { nav.go(Screen.Settings) },
+                                onCountrySelected = homeViewModel::selectCountry,
+                                onCollapseChange = { collapse ->
+                                    heroCollapse.floatValue = collapse
+                                    barOwnsArt.value = collapse >= ART_HANDOFF_COLLAPSE
                                 },
-                                dismissButton = {
-                                    androidx.compose.material3.TextButton(onClick = { downloadBlocked = false }) {
-                                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.eyadmkv.mawja.feature.podcasts.R.string.podcasts_cancel))
-                                    }
-                                },
+                                artworkModifier = cardArt,
+                                bottomBarHeight = bottomBarHeight,
                             )
                         }
-                        EpisodePlayerScreen(
-                            show = show,
-                            episode = episode,
-                            playing = playerState.playing,
-                            buffering = playerState.buffering,
-                            saved = episode.id in favorites,
-                            positionMs = episodePositionMs,
-                            durationMs = episodeDurationMs,
-                            speed = playbackSpeed,
-                            transcript = transcriptUi,
-                            position = if (index >= 0) {
-                                EpisodePosition(index + 1, playingEpisodes.size)
-                            } else {
-                                null
-                            },
-                            onBack = { screen = Screen.PodcastShow },
-                            onTogglePlay = togglePlay,
-                            onSeekTo = { controller?.seekTo(it) },
-                            onSeekBy = { delta ->
-                                val target = (episodePositionMs + delta).coerceIn(0L, episodeDurationMs)
-                                controller?.seekTo(target)
-                            },
-                            onSpeed = {
-                                val next = when (playbackSpeed) {
-                                    1f -> 1.25f
-                                    1.25f -> 1.5f
-                                    1.5f -> 2f
-                                    else -> 1f
-                                }
-                                playbackSpeed = next
-                                controller?.setPlaybackSpeed(next)
-                            },
-                            onSleepTimer = { showSleepSheet = true },
-                            onToggleFavorite = {
-                                toggleFavorite(episode.asStation(show), episode.id !in favorites)
-                            },
-                            onShare = { shareEpisode(context, show, episode) },
-                            onPrevious = {
-                                playingEpisodes.getOrNull(index - 1)?.let { previous ->
-                                    playingEpisode = previous
-                                    scope.launch { playEpisode(previous, show) }
-                                }
-                            },
-                            onNext = {
-                                playingEpisodes.getOrNull(index + 1)?.let { following ->
-                                    playingEpisode = following
-                                    scope.launch { playEpisode(following, show) }
-                                }
-                            },
-                            bottomBarHeight = bottomBarHeight,
-                            download = episodeDownload,
-                            onDownload = { startEpisodeDownload(false) },
-                            onCancelDownload = {
-                                downloadJob?.cancel()
-                                downloadJob = null
-                                episodeDownload =
-                                    com.eyadmkv.mawja.feature.podcasts.EpisodeDownloadState.NotDownloaded
-                            },
-                        )
-                    }
-                }
 
-                Screen.Search -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val searchViewModel: SearchViewModel = viewModel(
-                        factory = SearchViewModel.factory(repository, countryCode),
-                    )
-                    val searchState by searchViewModel.state.collectAsStateWithLifecycleCompat()
-                    SearchScreen(
-                        state = searchState,
-                        layout = layout,
-                        playingId = nowPlaying?.id,
-                        levels = levels,
-                        favorites = favorites,
-                        onQueryChange = searchViewModel::onQueryChange,
-                        onPlay = play,
-                        onToggleFavorite = toggleFavorite,
-                        onBack = { screen = Screen.Home },
-                        bottomBarHeight = bottomBarHeight,
-                    )
-                }
-
-                Screen.Explore -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val exploreViewModel: ExploreViewModel = viewModel(
-                        factory = ExploreViewModel.factory(repository),
-                    )
-                    val exploreState by exploreViewModel.state.collectAsState()
-                    ExploreScreen(
-                        state = exploreState,
-                        favorites = favorites,
-                        playingId = nowPlaying?.id,
-                        onPlay = play,
-                        onToggleFavorite = toggleFavorite,
-                        onGenre = exploreViewModel::selectGenre,
-                        onLanguage = exploreViewModel::selectLanguage,
-                        onCountry = exploreViewModel::selectCountry,
-                        onOrder = exploreViewModel::selectOrder,
-                        onClearFilters = exploreViewModel::clearFilters,
-                        onRetry = exploreViewModel::retry,
-                        onSearch = { screen = Screen.Search },
-                        bottomBarHeight = bottomBarHeight,
-                    )
-                }
-
-                Screen.Favorites -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    FavoritesScreen(
-                        stations = favoriteStations,
-                        playingId = nowPlaying?.id,
-                        onPlay = play,
-                        onMove = { id, index ->
-                            favoriteStations = moved(favoriteStations, id, index)
-                            scope.launch {
-                                repository.moveFavorite(id, index)
-                                favoriteStations = repository.favorites()
-                            }
-                        },
-                        onRemove = { station -> toggleFavorite(station, false) },
-                        onBack = { selectTab(Screen.Home) },
-                        showBack = false,
-                        bottomBarHeight = bottomBarHeight,
-                    )
-                }
-
-                Screen.Settings -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    SettingsScreen(
-                        countryCode = countryCode.collectAsState(initial = com.eyadmkv.mawja.core.model.Countries.default.code).value,
-                        sleepTimerValue = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs)
-                        else stringResource(com.eyadmkv.mawja.feature.settings.R.string.settings_sleep_timer_off),
-                        countryLabel = homeState.countryLabel,
-                        favoritesCount = favoriteStations.size,
-                        versionName = BuildConfig.VERSION_NAME,
-                        onCountrySelected = homeViewModel::selectCountry,
-                        onFavorites = { selectTab(Screen.Favorites) },
-                        onSleepTimer = { showSleepSheet = true },
-                        themeMode = themeMode,
-                        onThemeSelected = { mode -> scope.launch { graph.themeStore.setThemeMode(mode) } },
-                        downloadsOverMobileData = downloadsOverMobileData,
-                        onDownloadsOverMobileData = { allowed ->
-                            scope.launch { graph.downloadsStore.setOverMobileData(allowed) }
-                        },
-                        customStationsCount = customStationCount,
-                        onCustomStations = { screen = Screen.CustomStations },
-                        onExportBackup = { exportBackup.launch("mawja-backup.json") },
-                        onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                        backupMessage = backupMessage,
-                        onBack = { screen = Screen.Home },
-                    )
-                }
-
-                Screen.CustomStations -> {
-                    val customStationsViewModel: com.eyadmkv.mawja.feature.settings.CustomStationsViewModel =
-                        viewModel(
-                            key = "custom-stations",
-                            factory = com.eyadmkv.mawja.feature.settings.CustomStationsViewModel.factory(
-                                graph.stationRepository,
-                            ),
-                        )
-                    val customState by customStationsViewModel.state.collectAsState()
-                    LaunchedEffect(customState.stations) { customStationCount = customState.stations.size }
-                    com.eyadmkv.mawja.feature.settings.CustomStationsScreen(
-                        state = customState,
-                        onNameChange = customStationsViewModel::onNameChange,
-                        onUrlChange = customStationsViewModel::onUrlChange,
-                        onAdd = customStationsViewModel::add,
-                        onAskDelete = customStationsViewModel::askDelete,
-                        onDismissDelete = customStationsViewModel::dismissDelete,
-                        onConfirmDelete = customStationsViewModel::confirmDelete,
-                        onBack = { screen = Screen.Settings },
-                    )
-                }
-
-                Screen.NowPlaying -> {
-                    val station = nowPlaying
-                    if (station == null) {
-                        screen = Screen.Home
-                    } else {
-                        NowPlayingScreen(
-                            station = station,
-                            playing = playerState.playing,
-                            buffering = playerState.buffering,
-                            saved = station.id in favorites,
-                            levels = levels,
-                            onBack = { screen = Screen.Home },
-                            onTogglePlay = togglePlay,
-                            onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
-                            onShare = { share(station) },
-                            sleepRemaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
-                            onSleepTimer = { showSleepSheet = true },
-                            artworkModifier = sharedArt,
+                        Screen.Podcasts -> Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .statusBarsPadding(),
-                        )
+                        ) {
+                            val podcastsViewModel: PodcastsViewModel = viewModel(
+                                factory = PodcastsViewModel.factory(graph.podcastRepository, countryCode),
+                            )
+                            val podcastsState by podcastsViewModel.state.collectWhileStarted()
+                            PodcastsScreen(
+                                state = podcastsState,
+                                countryName = Countries.byCode(currentCountry)?.arabicName.orEmpty(),
+                                onQueryChange = podcastsViewModel::onQueryChange,
+                                onGenre = podcastsViewModel::selectGenre,
+                                onToggleSubscription = podcastsViewModel::toggleSubscription,
+                                onOpenShow = { show ->
+                                    openShow = show
+                                    nav.go(Screen.PodcastShow)
+                                },
+                                onRetry = podcastsViewModel::retry,
+                                onDownloads = { nav.go(Screen.Downloads) },
+                                sharedArtworkShowId = openShow?.id,
+                                sharedArtwork = showArt,
+                                bottomBarHeight = bottomBarHeight,
+                            )
+                        }
+
+                        Screen.Downloads -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            val downloadsViewModel: DownloadsViewModel = viewModel(
+                                factory = DownloadsViewModel.factory(graph.episodeDownloads),
+                            )
+                            val downloadsState by downloadsViewModel.state.collectWhileStarted()
+                            // Refresh on entry: a download may have finished while another screen was open.
+                            LaunchedEffect(Unit) { downloadsViewModel.refresh() }
+                            DownloadsScreen(
+                                state = downloadsState,
+                                onPlay = { downloaded ->
+                                    // Offline by design: the show and the episode are rebuilt from the index
+                                    // and the audio is the file on the phone, so nothing here needs a feed.
+                                    val show = PodcastShow(
+                                        id = downloaded.showId,
+                                        title = downloaded.showTitle,
+                                        imageUrl = downloaded.imageUrl,
+                                    )
+                                    val episode = PodcastEpisode(
+                                        id = downloaded.episodeId,
+                                        showId = downloaded.showId,
+                                        title = downloaded.title,
+                                        audioUrl = downloaded.audioUrl.ifBlank { downloaded.path },
+                                        imageUrl = downloaded.imageUrl,
+                                    )
+                                    session.open(episode, show, listOf(episode))
+                                    scope.launch { playEpisode(episode, show) }
+                                    nav.go(Screen.EpisodePlayer)
+                                },
+                                onDelete = { downloadsViewModel.delete(it.episodeId) },
+                                onRestore = { downloadsViewModel.restore(it) },
+                                onBack = { nav.go(Screen.Podcasts) },
+                                bottomBarHeight = bottomBarHeight,
+                            )
+                        }
+
+                        Screen.PodcastShow -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            val show = openShow
+                            if (show == null) {
+                                LaunchedEffect(Unit) { nav.go(Screen.Podcasts) }
+                            } else {
+                                val showViewModel: ShowViewModel = viewModel(
+                                    key = "show-${show.id}",
+                                    factory = ShowViewModel.factory(
+                                        repository = graph.podcastRepository,
+                                        downloads = graph.episodeDownloads,
+                                        overMobileData = graph.downloadsStore.overMobileData,
+                                        metered = { DownloadPolicy.isMetered(context) },
+                                        show = show,
+                                    ),
+                                )
+                                val showState by showViewModel.state.collectWhileStarted()
+                                ShowScreen(
+                                    state = showState,
+                                    playingEpisodeId = nowPlaying?.id,
+                                    artworkModifier = showArt,
+                                    onBack = { nav.go(Screen.Podcasts) },
+                                    onToggleSubscription = showViewModel::toggleSubscription,
+                                    onPlayEpisode = { episode ->
+                                        // The episode plays through the app's one player and media session,
+                                        // as a station whose stream is the episode's audio; the episode itself
+                                        // is kept so the player opens on it rather than on a station.
+                                        session.open(episode, show, showState.episodes)
+                                        scope.launch { playEpisode(episode, show) }
+                                    },
+                                    onDownload = { showViewModel.requestDownload(it) },
+                                    onCancelDownload = showViewModel::cancelDownload,
+                                    onRemoveDownload = showViewModel::removeDownload,
+                                    onDownloadAnyway = { showViewModel.requestDownload(it, anyway = true) },
+                                    onDismissBlocked = showViewModel::dismissBlocked,
+                                    onShareEpisode = { shareEpisode(context, show, it) },
+                                    onRetry = showViewModel::retry,
+                                    bottomBarHeight = bottomBarHeight,
+                                )
+                            }
+                        }
+
+                        Screen.EpisodePlayer -> {
+                            val episode = session.episode
+                            val show = session.show
+                            if (episode == null || show == null) {
+                                LaunchedEffect(Unit) { nav.go(Screen.Podcasts) }
+                            } else {
+                                EpisodePlayerHost(
+                                    graph = graph,
+                                    session = session,
+                                    episode = episode,
+                                    show = show,
+                                    controller = controller,
+                                    playerState = playerState,
+                                    saved = episode.id in favorites,
+                                    bottomBarHeight = bottomBarHeight,
+                                    appScope = scope,
+                                    onBack = { nav.go(Screen.PodcastShow) },
+                                    onTogglePlay = togglePlay,
+                                    onToggleFavorite = {
+                                        toggleFavorite(episode.asStation(show), episode.id !in favorites)
+                                    },
+                                    onShare = { shareEpisode(context, show, episode) },
+                                    onPlayEpisode = { other -> scope.launch { playEpisode(other, show) } },
+                                    onSleepTimer = { sleep.sheetVisible = true },
+                                )
+                            }
+                        }
+
+                        Screen.Search -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            val searchViewModel: SearchViewModel = viewModel(
+                                factory = SearchViewModel.factory(repository, countryCode),
+                            )
+                            val searchState by searchViewModel.state.collectWhileStarted()
+                            WaveformBus.levels.Observed { levels ->
+                                SearchScreen(
+                                    state = searchState,
+                                    layout = layout,
+                                    playingId = nowPlaying?.id,
+                                    levels = levels,
+                                    favorites = favorites,
+                                    onQueryChange = searchViewModel::onQueryChange,
+                                    onPlay = play,
+                                    onToggleFavorite = toggleFavorite,
+                                    onBack = { nav.go(Screen.Home) },
+                                    bottomBarHeight = bottomBarHeight,
+                                )
+                            }
+                        }
+
+                        Screen.Explore -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            val exploreViewModel: ExploreViewModel = viewModel(
+                                factory = ExploreViewModel.factory(repository),
+                            )
+                            val exploreState by exploreViewModel.state.collectWhileStarted()
+                            ExploreScreen(
+                                state = exploreState,
+                                favorites = favorites,
+                                playingId = nowPlaying?.id,
+                                onPlay = play,
+                                onToggleFavorite = toggleFavorite,
+                                onGenre = exploreViewModel::selectGenre,
+                                onLanguage = exploreViewModel::selectLanguage,
+                                onCountry = exploreViewModel::selectCountry,
+                                onOrder = exploreViewModel::selectOrder,
+                                onClearFilters = exploreViewModel::clearFilters,
+                                onRetry = exploreViewModel::retry,
+                                onSearch = { nav.go(Screen.Search) },
+                                bottomBarHeight = bottomBarHeight,
+                            )
+                        }
+
+                        Screen.Favorites -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            FavoritesScreen(
+                                stations = favoriteStations,
+                                playingId = nowPlaying?.id,
+                                onPlay = play,
+                                onMove = { id, index ->
+                                    favoriteStations = moved(favoriteStations, id, index)
+                                    scope.launch {
+                                        repository.moveFavorite(id, index)
+                                        favoriteStations = repository.favorites()
+                                    }
+                                },
+                                onRemove = { station -> toggleFavorite(station, false) },
+                                onBack = { nav.selectTab(Screen.Home) },
+                                showBack = false,
+                                bottomBarHeight = bottomBarHeight,
+                            )
+                        }
+
+                        Screen.Settings -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding(),
+                        ) {
+                            SettingsScreen(
+                                countryCode = currentCountry,
+                                sleepTimerValue = sleep.label
+                                    ?: stringResource(SettingsR.string.settings_sleep_timer_off),
+                                countryLabel = homeState.countryLabel,
+                                favoritesCount = favoriteStations.size,
+                                versionName = BuildConfig.VERSION_NAME,
+                                onCountrySelected = homeViewModel::selectCountry,
+                                onFavorites = { nav.selectTab(Screen.Favorites) },
+                                onSleepTimer = { sleep.sheetVisible = true },
+                                themeMode = themeMode,
+                                onThemeSelected = { mode -> scope.launch { graph.themeStore.setThemeMode(mode) } },
+                                downloadsOverMobileData = downloadsOverMobileData,
+                                onDownloadsOverMobileData = { allowed ->
+                                    scope.launch { graph.downloadsStore.setOverMobileData(allowed) }
+                                },
+                                customStationsCount = customStationCount,
+                                onCustomStations = { nav.go(Screen.CustomStations) },
+                                onExportBackup = { exportBackup.launch("mawja-backup.json") },
+                                onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                                backupMessage = backupMessage,
+                                onBack = { nav.go(Screen.Home) },
+                            )
+                        }
+
+                        Screen.CustomStations -> {
+                            val customStationsViewModel: CustomStationsViewModel = viewModel(
+                                key = "custom-stations",
+                                factory = CustomStationsViewModel.factory(graph.stationRepository),
+                            )
+                            val customState by customStationsViewModel.state.collectWhileStarted()
+                            LaunchedEffect(customState.stations) { customStationCount = customState.stations.size }
+                            CustomStationsScreen(
+                                state = customState,
+                                onNameChange = customStationsViewModel::onNameChange,
+                                onUrlChange = customStationsViewModel::onUrlChange,
+                                onAdd = customStationsViewModel::add,
+                                onAskDelete = customStationsViewModel::askDelete,
+                                onDismissDelete = customStationsViewModel::dismissDelete,
+                                onConfirmDelete = customStationsViewModel::confirmDelete,
+                                onBack = { nav.go(Screen.Settings) },
+                            )
+                        }
+
+                        Screen.NowPlaying -> {
+                            val station = nowPlaying
+                            if (station == null) {
+                                LaunchedEffect(Unit) { nav.go(Screen.Home) }
+                            } else {
+                                WaveformBus.levels.Observed { levels ->
+                                    NowPlayingScreen(
+                                        station = station,
+                                        playing = playerState.playing,
+                                        buffering = playerState.buffering,
+                                        saved = station.id in favorites,
+                                        levels = levels,
+                                        onBack = { nav.go(Screen.Home) },
+                                        onTogglePlay = togglePlay,
+                                        onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
+                                        onShare = { share(station) },
+                                        sleepRemaining = sleep.label,
+                                        onSleepTimer = { sleep.sheetVisible = true },
+                                        artworkModifier = sharedArt,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .statusBarsPadding(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                    ) {
+                        AnimatedVisibility(
+                            visible = target != Screen.NowPlaying && hasPlayerBar,
+                            enter = if (motionReduced) {
+                                EnterTransition.None
+                            } else {
+                                slideInVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)) { it / 2 } +
+                                    fadeIn(tween(180))
+                            },
+                            exit = if (motionReduced) {
+                                ExitTransition.None
+                            } else {
+                                slideOutVertically(tween(160)) { it / 2 } + fadeOut(tween(160))
+                            },
+                        ) {
+                            PlayerBarHost(
+                                state = playerState,
+                                sleep = sleep,
+                                onHome = target == Screen.Home,
+                                heroCollapse = heroCollapse,
+                                artworkModifier = barArt,
+                                onToggle = togglePlay,
+                                onOpen = {
+                                    when {
+                                        session.episode != null -> nav.go(Screen.EpisodePlayer)
+                                        nowPlaying != null -> nav.go(Screen.NowPlaying)
+                                    }
+                                },
+                                // The bar carries the system inset itself, so the player bar only needs
+                                // that padding when the bar is not there.
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
+                            )
+                        }
+
+                        if (showBar) {
+                            MawjaNavigationBar(
+                                items = navItems,
+                                selectedIndex = TAB_SCREENS.indexOf(nav.tab).coerceAtLeast(0),
+                                onSelect = { index -> nav.selectTab(TAB_SCREENS[index]) },
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
 
-            Column(
-                modifier = Modifier
-                    .align(androidx.compose.ui.Alignment.BottomCenter)
-                    .fillMaxWidth(),
-            ) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = target != Screen.NowPlaying && playerState.station != null,
-                enter = if (motionReduced) {
-                    androidx.compose.animation.EnterTransition.None
-                } else {
-                    slideInVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)) { it / 2 } +
-                        fadeIn(tween(180))
-                },
-                exit = if (motionReduced) {
-                    androidx.compose.animation.ExitTransition.None
-                } else {
-                    androidx.compose.animation.slideOutVertically(tween(160)) { it / 2 } + fadeOut(tween(160))
-                },
-            ) {
-                MawjaPlayerBar(
-                    state = playerState.copy(
-                        sleepRemaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
-                    ),
-                    levels = levels,
-                    onToggle = togglePlay,
-                    onOpen = {
-                        when {
-                            playingEpisode != null -> screen = Screen.EpisodePlayer
-                            nowPlaying != null -> screen = Screen.NowPlaying
-                        }
-                    },
-                    artworkModifier = barArt,
-                    // Only Home has a card to hand over from; everywhere else the bar is simply there.
-                    appear = if (target == Screen.Home) heroCollapse else 1f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // The bar carries the system inset itself, so the player bar only needs
-                        // that padding when the bar is not there.
-                        .then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
-                )
-            }
+    SleepTimerSheetHost(sleep)
+}
 
-            if (showBar) {
-                MawjaNavigationBar(
-                    items = navItems,
-                    selectedIndex = TAB_SCREENS.indexOf(tab).coerceAtLeast(0),
-                    onSelect = { index -> selectTab(TAB_SCREENS[index]) },
-                )
-            }
-            }
-            }
+/**
+ * The floating bar. The waveform, the sleep countdown and Home's collapse all change many times a
+ * second or a minute, and each is read here, so a change recomposes this and nothing above it.
+ */
+@Composable
+private fun PlayerBarHost(
+    state: PlayerBarState,
+    sleep: SleepTimer,
+    onHome: Boolean,
+    heroCollapse: FloatState,
+    artworkModifier: Modifier,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier,
+) {
+    WaveformBus.levels.Observed { levels ->
+        MawjaPlayerBar(
+            state = state.copy(sleepRemaining = sleep.label),
+            levels = levels,
+            onToggle = onToggle,
+            onOpen = onOpen,
+            artworkModifier = artworkModifier,
+            // Only Home has a card to hand over from; everywhere else the bar is simply there.
+            appear = if (onHome) heroCollapse.floatValue else 1f,
+            modifier = modifier,
+        )
+    }
+}
+
+/**
+ * The episode screen and everything that ticks with it. The position is polled here, so a tick
+ * recomposes this function and nothing above it, and the poll stops with the screen.
+ */
+@Composable
+private fun EpisodePlayerHost(
+    graph: AppGraph,
+    session: EpisodeSession,
+    episode: PodcastEpisode,
+    show: PodcastShow,
+    controller: MediaController?,
+    playerState: PlayerBarState,
+    saved: Boolean,
+    bottomBarHeight: Dp,
+    appScope: CoroutineScope,
+    onBack: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onShare: () -> Unit,
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    onSleepTimer: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalAppLifecycle.current
+    val index = session.episodes.indexOfFirst { it.id == episode.id }
+
+    var positionMs by remember { mutableLongStateOf(controller?.currentPosition?.coerceAtLeast(0L) ?: 0L) }
+    var durationMs by remember { mutableLongStateOf(controller?.duration?.coerceAtLeast(0L) ?: 0L) }
+    // A live stream has no position, so the radio side never needed this; an episode does, and the
+    // controller only reports it when asked. Nobody watches it while the app is in the background.
+    LaunchedEffect(controller, episode.id) {
+        val media = controller ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                positionMs = media.currentPosition.coerceAtLeast(0L)
+                durationMs = media.duration.coerceAtLeast(0L)
+                delay(POSITION_POLL_MS)
             }
         }
     }
-    update?.let { available ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = {
-                update = null
-                scope.launch {
-                    graph.updatePromptStore.setLastPromptedOn(
-                        com.eyadmkv.mawja.update.UpdateChecker.today(),
+
+    // The player's own download state, kept beside the screen so the control answers the tap
+    // immediately and survives a trip to another tab.
+    val download = session.downloads[episode.id] ?: EpisodeDownloadState.NotDownloaded
+    var downloadBlocked by remember(episode.id) { mutableStateOf(false) }
+    LaunchedEffect(episode.id) {
+        val onPhone = withContext(Dispatchers.IO) {
+            graph.episodeDownloads.downloaded()
+        }
+        if (onPhone.any { it.episodeId == episode.id } &&
+            session.downloads[episode.id] !is EpisodeDownloadState.Downloading
+        ) {
+            session.downloads[episode.id] = EpisodeDownloadState.Downloaded
+        }
+    }
+    val startEpisodeDownload: (Boolean) -> Unit = { anyway ->
+        val id = episode.id
+        downloadBlocked = false
+        session.downloadJobs[id] = appScope.launch {
+            val allowed = anyway || DownloadPolicy.allows(
+                overMobileData = graph.downloadsStore.overMobileData.first(),
+                metered = DownloadPolicy.isMetered(context),
+            )
+            if (!allowed) {
+                downloadBlocked = true
+                return@launch
+            }
+            session.downloads[id] = EpisodeDownloadState.Downloading(0f)
+            val outcome = graph.episodeDownloads.download(episode, show) { written, total ->
+                if (total > 0L) {
+                    session.downloads[id] = EpisodeDownloadState.Downloading(
+                        (written.toFloat() / total).coerceIn(0f, 1f),
                     )
                 }
-            },
-            title = { androidx.compose.material3.Text(stringResource(R.string.update_title)) },
-            text = {
-                androidx.compose.material3.Text(
-                    stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME),
-                )
-            },
+            }
+            session.downloads[id] = when (outcome) {
+                is DownloadOutcome.Done -> EpisodeDownloadState.Downloaded
+                DownloadOutcome.Cancelled -> EpisodeDownloadState.NotDownloaded
+                is DownloadOutcome.Failed -> EpisodeDownloadState.Failed
+            }
+        }
+    }
+    if (downloadBlocked) {
+        AlertDialog(
+            onDismissRequest = { downloadBlocked = false },
+            title = { Text(stringResource(PodcastsR.string.podcasts_mobile_data_blocked)) },
+            text = { Text(stringResource(PodcastsR.string.podcasts_mobile_data_blocked_body)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        val url = available.apkUrl
-                        update = null
-                        scope.launch {
-                            graph.updatePromptStore.setLastPromptedOn(
-                                com.eyadmkv.mawja.update.UpdateChecker.today(),
-                            )
-                            graph.updateChecker.downloadAndInstall(url)
-                        }
-                    },
-                ) {
-                    androidx.compose.material3.Text(stringResource(R.string.update_now))
+                TextButton(onClick = { startEpisodeDownload(true) }) {
+                    Text(stringResource(PodcastsR.string.podcasts_download_anyway))
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        update = null
-                        scope.launch {
-                            graph.updatePromptStore.setLastPromptedOn(
-                                com.eyadmkv.mawja.update.UpdateChecker.today(),
-                            )
-                        }
-                    },
-                ) {
-                    androidx.compose.material3.Text(stringResource(R.string.update_later))
+                TextButton(onClick = { downloadBlocked = false }) {
+                    Text(stringResource(PodcastsR.string.podcasts_cancel))
                 }
             },
         )
     }
+    EpisodePlayerScreen(
+        show = show,
+        episode = episode,
+        playing = playerState.playing,
+        buffering = playerState.buffering,
+        saved = saved,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        speed = session.speed,
+        transcript = session.transcript,
+        position = if (index >= 0) {
+            EpisodePosition(index + 1, session.episodes.size)
+        } else {
+            null
+        },
+        onBack = onBack,
+        onTogglePlay = onTogglePlay,
+        onSeekTo = { controller?.seekTo(it) },
+        onSeekBy = { delta ->
+            val target = (positionMs + delta).coerceIn(0L, durationMs)
+            controller?.seekTo(target)
+        },
+        onSpeed = {
+            val next = when (session.speed) {
+                1f -> 1.25f
+                1.25f -> 1.5f
+                1.5f -> 2f
+                else -> 1f
+            }
+            session.speed = next
+            controller?.setPlaybackSpeed(next)
+        },
+        onSleepTimer = onSleepTimer,
+        onToggleFavorite = onToggleFavorite,
+        onShare = onShare,
+        onPrevious = {
+            session.episodes.getOrNull(index - 1)?.let { previous ->
+                session.episode = previous
+                onPlayEpisode(previous)
+            }
+        },
+        onNext = {
+            session.episodes.getOrNull(index + 1)?.let { following ->
+                session.episode = following
+                onPlayEpisode(following)
+            }
+        },
+        bottomBarHeight = bottomBarHeight,
+        download = download,
+        onDownload = { startEpisodeDownload(false) },
+        onCancelDownload = {
+            session.downloadJobs.remove(episode.id)?.cancel()
+            session.downloads[episode.id] = EpisodeDownloadState.NotDownloaded
+        },
+    )
+}
 
-    if (showSleepSheet) {
-        SleepTimerSheet(
-            minutes = sleepMinutes,
-            onMinutesChange = { sleepMinutes = it },
-            remaining = if (sleepRemainingMs > 0L) formatRemaining(sleepRemainingMs) else null,
-            onStart = {
-                sleepEndsAt = System.currentTimeMillis() + sleepMinutes * 60_000L
-                showSleepSheet = false
+/** The sheet reads the countdown, so the countdown's ticks stop at this function. */
+@Composable
+private fun SleepTimerSheetHost(sleep: SleepTimer) {
+    if (!sleep.sheetVisible) return
+    SleepTimerSheet(
+        minutes = sleep.minutes,
+        onMinutesChange = { sleep.minutes = it },
+        remaining = sleep.label,
+        onStart = sleep::start,
+        onStop = sleep::stop,
+        onDismiss = { sleep.sheetVisible = false },
+    )
+}
+
+/** The last ten seconds fade rather than cut, then the player pauses itself. */
+@Composable
+private fun SleepTimerEffect(sleep: SleepTimer, controller: MediaController?) {
+    val endsAt = sleep.endsAt
+    LaunchedEffect(endsAt, controller) {
+        if (endsAt == null) {
+            sleep.remainingMs = 0L
+            controller?.volume = 1f
+            return@LaunchedEffect
+        }
+        while (true) {
+            val left = endsAt - System.currentTimeMillis()
+            sleep.remainingMs = left.coerceAtLeast(0L)
+            if (left <= 0L) {
+                controller?.pause()
+                controller?.volume = 1f
+                sleep.endsAt = null
+                break
+            }
+            if (left <= SLEEP_FADE_MS) {
+                controller?.volume = left.toFloat() / SLEEP_FADE_MS
+            }
+            delay(SLEEP_TICK_MS)
+        }
+    }
+}
+
+/**
+ * The publisher's own transcript, chosen by format: one with timings first, because a transcript
+ * without them cannot follow the audio.
+ */
+@Composable
+private fun TranscriptEffect(session: EpisodeSession, graph: AppGraph) {
+    val playing = session.episode
+    LaunchedEffect(playing) {
+        val episode = playing ?: return@LaunchedEffect
+        session.transcript = TranscriptUi.Loading
+        val ref = episode.transcripts.minByOrNull { transcriptRank(it.mimeType, it.url) }
+        if (ref == null) {
+            session.transcript = TranscriptUi.Absent
+            return@LaunchedEffect
+        }
+        session.transcript = when (val result = graph.podcastRepository.transcript(ref)) {
+            is TranscriptResult.Ok -> TranscriptUi.Ready(result.transcript)
+            is TranscriptResult.Empty -> TranscriptUi.Absent
+            is TranscriptResult.Unsupported -> TranscriptUi.Unreadable
+        }
+    }
+}
+
+/**
+ * The update prompt: dismissible, at most once a day, and it never blocks the app. Every failure
+ * inside the checker ends in no prompt rather than an error.
+ */
+@Composable
+private fun UpdatePrompt(graph: AppGraph) {
+    val scope = rememberCoroutineScope()
+    var update by remember { mutableStateOf<UpdateResult.Available?>(null) }
+    LaunchedEffect(Unit) {
+        val today = UpdateChecker.today()
+        val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
+        val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
+        if (result is UpdateResult.Available &&
+            UpdatePolicy.shouldPrompt(
+                installed = BuildConfig.VERSION_NAME,
+                latest = result.version,
+                lastPromptedOn = lastPrompted,
+                today = today,
+            )
+        ) {
+            update = result
+        }
+    }
+
+    update?.let { available ->
+        AlertDialog(
+            onDismissRequest = {
+                update = null
+                scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
             },
-            onStop = {
-                sleepEndsAt = null
-                showSleepSheet = false
+            title = { Text(stringResource(R.string.update_title)) },
+            text = {
+                Text(stringResource(R.string.update_body, available.version, BuildConfig.VERSION_NAME))
             },
-            onDismiss = { showSleepSheet = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val url = available.apkUrl
+                        update = null
+                        scope.launch {
+                            graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today())
+                            graph.updateChecker.downloadAndInstall(url)
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.update_now))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        update = null
+                        scope.launch { graph.updatePromptStore.setLastPromptedOn(UpdateChecker.today()) }
+                    },
+                ) {
+                    Text(stringResource(R.string.update_later))
+                }
+            },
         )
     }
 }
@@ -1066,18 +1320,55 @@ private fun formatRemaining(ms: Long): String {
 }
 
 private const val SLEEP_FADE_MS = 10_000L
+private const val SLEEP_TICK_MS = 200L
+private const val DEFAULT_SLEEP_MINUTES = 30
+
+/** Saved in place of "no timer": an end time is never zero. */
+private const val NO_SLEEP_END = 0L
 
 /** The floating bar's height, so a list's last row can clear it. */
 private val PLAYER_BAR_HEIGHT = 88.dp
 private const val TRANSITION_MS = 260
+
+/** A page travels a 24th of the screen's height: enough to read as movement, not enough to read as a slide. */
+private const val TRAVEL_DIVISOR = 24
 private const val PLAYING_ART_KEY = "playingArt"
 
 /** The show's artwork, shared between its card in the list and its hero on the show page. */
 private const val SHOW_ART_KEY = "showArt"
 
+/** Past this much of Home's card scrolled away, the bar holds the artwork instead of the card. */
+private const val ART_HANDOFF_COLLAPSE = 0.5f
+
+/**
+ * Collects while the app is on screen and stops in the background, then picks up the current value
+ * when it returns. Built on the activity's lifecycle, so it needs no library beyond the ones here.
+ */
 @Composable
-private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateWithLifecycleCompat() =
-    collectAsState()
+private fun <T> Flow<T>.collectWhileStarted(initial: T): State<T> {
+    val source = this
+    val lifecycle = LocalAppLifecycle.current
+    val state = remember(source) { mutableStateOf(initial) }
+    LaunchedEffect(source, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            source.collect { state.value = it }
+        }
+    }
+    return state
+}
+
+@Composable
+private fun <T> StateFlow<T>.collectWhileStarted(): State<T> = collectWhileStarted(initial = value)
+
+/**
+ * Hands the latest value to [content] from a scope of its own, so a value that changes many times a
+ * second recomposes only what uses it and not the screen around it.
+ */
+@Composable
+private fun <T> StateFlow<T>.Observed(content: @Composable (T) -> Unit) {
+    val value by collectWhileStarted()
+    content(value)
+}
 
 /** The controller is the only way the UI touches playback; the player lives in the service. */
 @Composable
@@ -1090,7 +1381,7 @@ private fun rememberPlaybackController(): MediaController? {
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener(
             { controller = runCatching { future.get() }.getOrNull() },
-            androidx.core.content.ContextCompat.getMainExecutor(context),
+            ContextCompat.getMainExecutor(context),
         )
         onDispose {
             controller = null
@@ -1118,7 +1409,7 @@ private fun RequestNotificationPermission(shouldAsk: Boolean) {
 
     LaunchedEffect(shouldAsk) {
         if (!shouldAsk || asked) return@LaunchedEffect
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+        val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
@@ -1128,23 +1419,23 @@ private fun RequestNotificationPermission(shouldAsk: Boolean) {
     }
 
     if (showRationale) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { showRationale = false },
-            title = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_title)) },
-            text = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_body)) },
+            title = { Text(stringResource(R.string.notification_rationale_title)) },
+            text = { Text(stringResource(R.string.notification_rationale_body)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick = {
                         showRationale = false
                         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
                 ) {
-                    androidx.compose.material3.Text(stringResource(R.string.notification_rationale_allow))
+                    Text(stringResource(R.string.notification_rationale_allow))
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showRationale = false }) {
-                    androidx.compose.material3.Text(stringResource(R.string.notification_rationale_not_now))
+                TextButton(onClick = { showRationale = false }) {
+                    Text(stringResource(R.string.notification_rationale_not_now))
                 }
             },
         )
@@ -1181,12 +1472,12 @@ private fun transcriptRank(mimeType: String?, url: String?): Int {
 private const val POSITION_POLL_MS = 500L
 
 private fun shareEpisode(context: android.content.Context, show: PodcastShow, episode: PodcastEpisode) {
-    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+    val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(
-            android.content.Intent.EXTRA_TEXT,
+            Intent.EXTRA_TEXT,
             "${episode.title}\n${show.title}\n${episode.audioUrl}",
         )
     }
-    context.startActivity(android.content.Intent.createChooser(send, null))
+    context.startActivity(Intent.createChooser(send, null))
 }
