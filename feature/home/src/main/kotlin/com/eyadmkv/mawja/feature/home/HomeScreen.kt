@@ -134,24 +134,6 @@ fun HomeScreen(
                 bottom = 8.dp + bottomBarHeight,
             ),
         ) {
-            if (playing != null) {
-                item(key = "playing", span = { GridItemSpan(maxLineSpan) }) {
-                    PlayingCard(
-                        collapse = collapse,
-                        station = playing,
-                        playing = isPlaying,
-                        buffering = buffering,
-                        levels = levels,
-                        onTogglePlay = onTogglePlay,
-                        onOpen = onOpenNowPlaying,
-                        artworkModifier = artworkModifier,
-                        modifier = Modifier
-                            .animateItem()
-                            .padding(horizontal = 16.dp),
-                    )
-                }
-            }
-
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier
@@ -248,6 +230,31 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp),
                 )
             }
+        }
+
+        // The playing card lives over the grid rather than inside it.
+        //
+        // Inside the grid it was an item that only existed once something was playing, so the first
+        // tap inserted a row at the top and every station below moved down under the finger. Drawing
+        // it over the grid means the list never changes shape when playback starts: the card
+        // arrives, and the rows stay exactly where they were. It still fades and lifts away with the
+        // scroll, through the same collapse value, and it is dropped entirely once it has faded so
+        // it can never sit there swallowing taps.
+        if (playing != null && collapse < 0.15f) {
+            PlayingCard(
+                collapse = collapse,
+                station = playing,
+                playing = isPlaying,
+                buffering = buffering,
+                levels = levels,
+                onTogglePlay = onTogglePlay,
+                onOpen = onOpenNowPlaying,
+                artworkModifier = artworkModifier,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = APP_BAR_HEIGHT)
+                    .padding(horizontal = 24.dp),
+            )
         }
 
         TopBar(
