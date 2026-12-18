@@ -40,6 +40,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:data"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.coil.compose)

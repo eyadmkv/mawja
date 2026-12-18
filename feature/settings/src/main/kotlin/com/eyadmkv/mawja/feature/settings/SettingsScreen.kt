@@ -55,6 +55,8 @@ fun SettingsScreen(
     onThemeSelected: (com.eyadmkv.mawja.core.model.ThemeMode) -> Unit,
     downloadsOverMobileData: Boolean,
     onDownloadsOverMobileData: (Boolean) -> Unit,
+    customStationsCount: Int,
+    onCustomStations: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,6 +114,12 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_favorites),
                     value = stringResource(R.string.settings_favorites_count, favoritesCount),
                     onClick = onFavorites,
+                )
+                SettingRow(
+                    title = stringResource(R.string.settings_custom_stations),
+                    subtitle = stringResource(R.string.settings_custom_stations_hint),
+                    value = stringResource(R.string.settings_favorites_count, customStationsCount),
+                    onClick = onCustomStations,
                 )
             }
 

@@ -24,4 +24,22 @@
     <string name="settings_section_downloads">التنزيلات</string>
     <string name="settings_downloads_mobile_data">تحميل الحلقات عبر بيانات الهاتف</string>
     <string name="settings_downloads_mobile_data_hint">مغلق حتى لا تُستهلك بياناتك بغير علمك.</string>
+    <string name="settings_custom_stations">محطاتي</string>
+    <string name="settings_custom_stations_hint">محطات أضفتها برابطها بنفسك</string>
+    <string name="custom_stations_title">محطاتي</string>
+    <string name="custom_stations_intro">أضف محطة ليست في الدليل: اكتب اسمها، والصق رابط البث.</string>
+    <string name="custom_stations_name">اسم المحطة</string>
+    <string name="custom_stations_url">رابط البث</string>
+    <string name="custom_stations_add">أضف المحطة</string>
+    <string name="custom_stations_added">أُضيفت. ستجدها في المفضلة وفي البحث.</string>
+    <string name="custom_stations_list_title">المحطات المضافة</string>
+    <string name="custom_stations_empty">لم تضف محطة بعد.</string>
+    <string name="custom_stations_remove">حذف المحطة</string>
+    <string name="custom_stations_remove_body">ستُحذف %1$s من محطاتك ومن المفضلة.</string>
+    <string name="custom_stations_remove_confirm">احذف</string>
+    <string name="custom_stations_error_name">اكتب اسمًا للمحطة.</string>
+    <string name="custom_stations_error_url">الصق رابط البث.</string>
+    <string name="custom_stations_error_address">الرابط يجب أن يبدأ بـ http:// أو https:// وأن يحتوي عنوانًا.</string>
+    <string name="custom_stations_error_duplicate">هذا الرابط مضاف بالفعل.</string>
+    <string name="settings_cancel">إلغاء</string>
 </resources>
