@@ -12,7 +12,6 @@
     <string name="home_show_grid">اعرض شبكة</string>
     <string name="home_show_list">اعرض قائمة</string>
     <string name="broadcast_entry_title">إذاعة البرنامج العام</string>
-    <string name="broadcast_entry_subtitle">بث الهيئة الرسمي، ويعمل والشاشة مغلقة</string>
     <string name="broadcast_title">إذاعة البرنامج العام</string>
     <string name="broadcast_subtitle">الهيئة الوطنية للإعلام</string>
     <string name="broadcast_owner_notice">هذا البث من الهيئة الوطنية للإعلام. موجة تعزفه بمشغّلها ولا تبثّه، فإن توقف فالمشكلة عند المصدر.</string>

@@ -188,8 +188,9 @@ fun HomeScreen(
             ),
         ) {
             item(key = "broadcast", span = { GridItemSpan(maxLineSpan) }) {
-                // One row, clearly marked as someone else's player: it is not a station and tapping
-                // it does not start the app's own playback.
+                // One row for the broadcast: not a directory station, and its own screen is where
+                // it is started from. The row is one line and carries the name alone, so it gets a
+                // little more room above and below than a two-line row would need.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -197,21 +198,15 @@ fun HomeScreen(
                         .clip(MaterialTheme.shapes.large)
                         .background(Containers.listFill())
                         .clickable(onClick = onOpenBroadcast)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.broadcast_entry_title),
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.broadcast_entry_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.broadcast_entry_title),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
                     MawjaIcon(
                         icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
                         contentDescription = null,
