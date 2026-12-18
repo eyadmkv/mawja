@@ -13,6 +13,10 @@ import androidx.compose.runtime.LaunchedEffect
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Reads a station's artwork once and keeps the result, so scrolling through stations does not
@@ -22,20 +26,22 @@ class ArtworkPaletteLoader(private val context: Context) {
 
     private val cache = LruCache<String, ArtworkPalette>(CACHE_ENTRIES)
 
-    suspend fun paletteFor(logoUrl: String?, fallback: ArtworkPalette): ArtworkPalette {
-        if (logoUrl.isNullOrBlank()) return fallback
-        cache.get(logoUrl)?.let { return it }
-        val colours = sample(logoUrl)
-        val palette = ArtworkPaletteRule.pick(colours, fallback)
-        cache.put(logoUrl, palette)
-        return palette
-    }
+    suspend fun paletteFor(logoUrl: String?, fallback: ArtworkPalette): ArtworkPalette =
+        paletteOrFallback(logoUrl, fallback) { url ->
+            cache.get(url) ?: withContext(Dispatchers.Default) { sample(url) }
+                .let { colours ->
+                    ArtworkPaletteRule.pick(colours, fallback).also { cache.put(url, it) }
+                }
+        }
 
     /** The most common colours in the picture, biggest first, at thumbnail size. */
     private suspend fun sample(logoUrl: String): List<ArtworkPaletteRule.SampledColour> {
         val request = ImageRequest.Builder(context)
             .data(logoUrl)
             .size(SAMPLE_SIZE)
+            // getPixel() reads the bitmap's pixels directly, and Coil hands back a HARDWARE
+            // bitmap by default. HARDWARE refuses pixel access and throws, so ask for software.
+            .allowHardware(false)
             .build()
         val result = context.imageLoader.execute(request)
         if (result !is SuccessResult) return emptyList()
@@ -71,6 +77,25 @@ class ArtworkPaletteLoader(private val context: Context) {
         const val STEP = 3
         const val QUANT = 32
         const val TOP_COLOURS = 5
+    }
+}
+
+/**
+ * A palette, or the fallback. Nothing here may throw: the palette is decoration, and artwork the
+ * app cannot read must not be able to take a screen down with it.
+ */
+internal suspend fun paletteOrFallback(
+    logoUrl: String?,
+    fallback: ArtworkPalette,
+    lookup: suspend (String) -> ArtworkPalette,
+): ArtworkPalette {
+    if (logoUrl.isNullOrBlank()) return fallback
+    return try {
+        lookup(logoUrl)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Throwable) {
+        fallback
     }
 }
 
