@@ -49,6 +49,7 @@ import android.content.Intent
 import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.model.StationOrder
+import com.eyadmkv.mawja.core.ui.component.MawjaSheet
 import com.eyadmkv.mawja.core.ui.component.StationListItem
 import com.eyadmkv.mawja.core.ui.component.StationSheet
 import com.eyadmkv.mawja.core.ui.component.stationMeta
@@ -441,11 +442,7 @@ private fun FilterSheet(
 ) {
     var query by remember { mutableStateOf("") }
     val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
-        containerColor = Containers.listFill(),
-    ) {
+    MawjaSheet(onDismissRequest = onDismiss) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,

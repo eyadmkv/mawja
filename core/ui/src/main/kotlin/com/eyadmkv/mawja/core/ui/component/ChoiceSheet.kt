@@ -51,12 +51,12 @@ fun <T> ChoiceSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
+    MawjaSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        // Same plane as every other sheet and every list row.
-        containerColor = Containers.listFill(),
         modifier = modifier,
+        skipPartiallyExpanded = true,
+        // The sheet slides away after a choice rather than vanishing with the composable.
+        sheetState = sheetState,
     ) {
         if (title != null) {
             Text(
