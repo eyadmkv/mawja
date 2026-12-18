@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.R
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 
 /**
  * The sheet a long press opens on any station: play, favourite and share, and nothing else.
@@ -42,7 +43,11 @@ fun StationSheet(
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = Containers.listFill(),
+    ) {
         Column(modifier = Modifier.padding(bottom = 24.dp)) {
             Text(
                 text = station.name,

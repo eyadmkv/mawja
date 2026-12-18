@@ -52,6 +52,7 @@ import com.eyadmkv.mawja.core.ui.component.StationListItem
 import com.eyadmkv.mawja.core.ui.component.StationSheet
 import com.eyadmkv.mawja.core.ui.component.stationMeta
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 
 /** One filter value: what the directory is asked for, and what the row and the chip call it. */
 private data class FilterOption(val value: String?, @StringRes val label: Int)
@@ -443,7 +444,11 @@ private fun FilterSheet(
 ) {
     var query by remember { mutableStateOf("") }
     val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = Containers.listFill(),
+    ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
