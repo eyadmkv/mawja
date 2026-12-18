@@ -1,8 +1,8 @@
 # Roadmap
 
-Status as of 1.0.3, 18 Dec 2026. Order follows the owner's decisions, not the original plan. Podcasts moved ahead of the release work at his request on 17 Dec.
+Status as of 1.0.3, 18 Dec 2026. Cast, the alarm and the TalkBack read-through were cut from the roadmap on 18 Dec. Order follows the owner's decisions, not the original plan. Podcasts moved ahead of the release work at his request on 17 Dec.
 
-Everything below that a build can prove is built and in main. What is left at the bottom is left for one reason each, and every one of those reasons is the same kind: it cannot be proved here.
+Everything a build can prove is built and in main. The three left are left for one reason each, and every one of those reasons is the same kind: it cannot be proved here.
 
 ## Done
 
@@ -21,14 +21,12 @@ Everything below that a build can prove is built and in main. What is left at th
 - [x] **Hierarchy work:** the squint test and the delete test on every main screen, with the fixes that came out of them.
 - [x] **Accessibility, the part a build can prove:** 200% text on every screen, and contrast measured rather than assumed. Every list and sheet now clears a visible plane against the page, and a control inside a sheet carries a border because one fill step cannot separate it. The ratios are asserted in a test, not eyeballed.
 - [x] **The crash and the dead end:** the palette crash on open, and the chart that opened a page with no station behind it.
+- [x] **The signing key.** It stays a GitHub Actions secret on the repo, which is what signs every release, and the workflow refuses to sign with any other certificate. Decided 18 Dec.
 
 ## Left
 
-- [ ] **M6 Cast and alarm.** Both were deferred out of M4 and are still deferred, for the same reason. Cast needs the Cast SDK, a media route button, a session and a receiver app, and a real second screen to test against. Alarm needs the exact-alarm permission, a receiver that survives reboot, and a notification channel that still exists in the morning. Its failure mode is a radio that does not wake you, so it does not ship untested.
-- [ ] **TalkBack read through every screen.** It needs a phone with a screen reader on, and a person listening.
 - [ ] **Performance pass:** cold start, list scrolling, and the player's memory while a station plays. Real numbers need the real device.
 - [ ] **Store screenshot set**, made with ceorkm/aso-shots: headlines written first, one style chosen from its eighteen, three directions for the first screen, then the full set built in HTML and exported at Google Play sizes with no alpha. It needs real screenshots of the finished app from his phone, because its own rule is that the app's UI is never redrawn by AI, and it needs Playwright and Chromium installed at that point to do the export.
-- [ ] **A signed build to keep, with the signing key backed up somewhere he can recover it.** The key exists and every release so far is signed with it. Where the backup lives is his call.
 - [ ] **The five-second test** on Home and the store screens. It needs a person who has never seen the app, looking at it for five seconds.
 
 ## Ten rules, every screen
