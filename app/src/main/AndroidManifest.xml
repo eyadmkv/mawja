@@ -45,6 +45,14 @@
             -->
         </activity>
 
+        <!--
+          Android Auto reads this app as a media app: one declaration, and the browse tree is served
+          by the session below rather than by anything new.
+        -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- Media3 playback service: background audio plus the media notification. -->
         <service
             android:name="com.eyadmkv.mawja.core.playback.PlaybackService"
@@ -52,6 +60,8 @@
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <!-- The pre-media3 browse action, which is what a car head unit asks for first. -->
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
