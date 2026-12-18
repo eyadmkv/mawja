@@ -137,6 +137,35 @@ class StationRepository(
         }
     }
 
+    /** The stations typed in by hand, by name. Kept out of the country cache, so a refresh never loses them. */
+    suspend fun customStations(): List<Station> = stationDao.customStations().map(StationEntity::toStation)
+
+    /**
+     * Add a station by hand.
+     *
+     * The address is validated with the same rule the form uses, and a station already in the list
+     * is refused rather than duplicated. Nothing is written unless the whole station is acceptable,
+     * so a half-typed form never leaves a row behind.
+     */
+    suspend fun addCustomStation(name: String, streamUrl: String): CustomStationError? {
+        val existing = stationDao.customStations().map { it.streamUrl }
+        CustomStationRule.error(name, streamUrl, existing)?.let { return it }
+        val url = CustomStationRule.normaliseUrl(streamUrl)
+        val station = Station(
+            id = CustomStationRule.idFor(url),
+            name = CustomStationRule.normaliseName(name),
+            streamUrl = url,
+            isCustom = true,
+        )
+        stationDao.upsertAll(listOf(station.toEntity(cachedCountry = null)))
+        return null
+    }
+
+    /** Remove a station the user added. A directory station cannot be removed this way. */
+    suspend fun removeCustomStation(id: String) {
+        stationDao.deleteCustomStation(id)
+    }
+
     /** Radio Browser asks to be told when a station starts playing. Best effort, never blocks. */
     suspend fun reportPlay(station: Station) {
         client.reportPlay(station.id)

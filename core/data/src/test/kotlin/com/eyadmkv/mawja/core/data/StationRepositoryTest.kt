@@ -34,6 +34,12 @@ private class FakeDao : StationDao {
         }
     }
 
+    override suspend fun customStations() = stations.filter { it.isCustom }.sortedBy { it.name }
+
+    override suspend fun deleteCustomStation(id: String) {
+        stations.removeAll { it.id == id && it.isCustom }
+    }
+
     override suspend fun clearCountry(country: String) {
         stations.removeAll { it.cachedCountry == country }
     }

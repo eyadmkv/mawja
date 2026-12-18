@@ -17,4 +17,10 @@ data class Station(
     val bitrateKbps: Int? = null,
     /** The directory's `state` field: the city or governorate, when it publishes one. */
     val city: String? = null,
+    /**
+     * Typed in by hand rather than fetched from the directory. A custom station is kept out of the
+     * country cache, so refreshing a country never deletes it, and it behaves like any other
+     * station everywhere else: it plays, it can be favourited, it shows in search.
+     */
+    val isCustom: Boolean = false,
 )
