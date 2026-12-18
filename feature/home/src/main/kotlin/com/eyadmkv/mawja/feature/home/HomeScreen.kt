@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -271,21 +272,31 @@ fun HomeScreen(
         // scroll, through the same collapse value, and it is dropped entirely once it has faded so
         // it can never sit there swallowing taps.
         if (playing != null) {
-            PlayingCard(
-                station = playing,
-                playing = isPlaying,
-                buffering = buffering,
-                levels = levels,
-                onTogglePlay = onTogglePlay,
-                onOpen = onOpenNowPlaying,
-                artworkModifier = artworkModifier,
+            // The drawing window starts at the bottom edge of the bar, so the card slides under the
+            // bar and is cut off there. Without the clip its last sliver showed through the bar as
+            // a stray button with no card around it.
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .fillMaxWidth()
                     .padding(top = APP_BAR_HEIGHT)
-                    .padding(horizontal = 24.dp)
-                    .onSizeChanged { size -> playingCardHeight = with(density) { size.height.toDp() } }
-                    .graphicsLayer { translationY = -cardTravelPx },
-            )
+                    .clipToBounds(),
+            ) {
+                PlayingCard(
+                    station = playing,
+                    playing = isPlaying,
+                    buffering = buffering,
+                    levels = levels,
+                    onTogglePlay = onTogglePlay,
+                    onOpen = onOpenNowPlaying,
+                    artworkModifier = artworkModifier,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .onSizeChanged { size -> playingCardHeight = with(density) { size.height.toDp() } }
+                        .graphicsLayer { translationY = -cardTravelPx },
+                )
+            }
         }
 
         TopBar(
