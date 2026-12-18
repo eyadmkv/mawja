@@ -62,6 +62,9 @@ import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.palette.ArtworkPalette
 import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
+import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /** What the Transcript tab has to show. Absent and unreadable are different sentences. */
 sealed interface TranscriptUi {
@@ -327,7 +330,14 @@ private fun ListenTab(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val largeText = rememberLargeText()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // At large text the player is taller than the screen, so it scrolls rather than
+            // pushing the transport and the action pill off the bottom edge.
+            .then(if (largeText) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+    ) {
         StationArtwork(
             logoUrl = episode.imageUrl ?: show.imageUrl,
             size = 248.dp,
@@ -354,7 +364,9 @@ private fun ListenTab(
             style = MaterialTheme.typography.headlineSmall,
             color = palette.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 3,
+            // Three lines at normal scale, two once the text is large: the title must never reach
+            // the tab row, and it is the tabs that lose when it does.
+            maxLines = if (rememberLargeText()) 2 else 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
@@ -478,17 +490,30 @@ private fun Scrubber(
             },
             enabled = known,
         )
-        Row(modifier = Modifier.fillMaxWidth()) {
+        // The two times share the line and neither may wrap: at large text a time that wraps is a
+        // time that grows into the track above it. Each keeps its own half and stays one line.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
                 text = formatTime(if (dragging && known) (dragged * durationMs).toLong() else positionMs),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.75f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = if (known) "-" + formatTime((durationMs - positionMs).coerceAtLeast(0L)) else "--:--",
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.75f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
     }

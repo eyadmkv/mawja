@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import androidx.compose.ui.text.style.TextOverflow
 
 /** One destination in the bottom bar: a label the caller owns and one of the app's own icons. */
 data class MawjaNavItem(
@@ -41,7 +42,11 @@ fun MawjaNavigationBar(
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelMedium,
+                        // One line, never wrapped: four labels share the width, and a wrapped label
+                        // is a bar that grows by a line it was never designed for.
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )

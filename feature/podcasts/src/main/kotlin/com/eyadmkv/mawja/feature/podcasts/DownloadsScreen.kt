@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.data.DownloadedEpisode
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.theme.Containers
+import androidx.compose.foundation.layout.heightIn
+import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
 
 /**
  * What is on the phone: every downloaded episode, what it takes, and a way to delete it.
@@ -53,6 +55,7 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
+    val largeText = rememberLargeText()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deletedMessage = stringResource(R.string.podcasts_download_deleted)
@@ -126,7 +129,8 @@ fun DownloadsScreen(
                             .clip(MaterialTheme.shapes.large)
                             .background(Containers.listFill())
                             .clickable { onPlay(episode) }
-                            .height(70.dp)
+                            .heightIn(min = 70.dp)
+                            .padding(vertical = if (largeText) 8.dp else 0.dp)
                             .padding(start = 12.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -135,7 +139,7 @@ fun DownloadsScreen(
                                 text = episode.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = if (largeText) 2 else 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
