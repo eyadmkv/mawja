@@ -66,4 +66,6 @@
     <string name="podcasts_downloads_empty">لا توجد حلقات على الهاتف.</string>
     <string name="podcasts_downloads_empty_body">نزّل حلقة من صفحة البودكاست لتسمعها بدون إنترنت.</string>
     <string name="podcasts_downloads_open">التنزيلات</string>
+    <string name="podcasts_download_deleted">تم حذف التنزيل</string>
+    <string name="podcasts_undo">تراجع</string>
 </resources>

@@ -45,6 +45,14 @@ class DownloadsViewModel(private val downloads: EpisodeDownloads) : ViewModel() 
         }
     }
 
+    /** Undo: the file comes back from the feed, and the row with it. */
+    fun restore(episode: DownloadedEpisode) {
+        viewModelScope.launch {
+            downloads.restore(episode)
+            refresh()
+        }
+    }
+
     companion object {
         fun factory(downloads: EpisodeDownloads): ViewModelProvider.Factory =
             viewModelFactory { initializer { DownloadsViewModel(downloads) } }
