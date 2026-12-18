@@ -107,7 +107,6 @@ fun HomeScreen(
     onToggleLayout: () -> Unit,
     onFavorites: () -> Unit,
     onSettings: () -> Unit,
-    onOpenBroadcast: () -> Unit,
     onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
     artworkModifier: Modifier = Modifier,
@@ -187,34 +186,6 @@ fun HomeScreen(
                 bottom = 8.dp + bottomBarHeight,
             ),
         ) {
-            item(key = "broadcast", span = { GridItemSpan(maxLineSpan) }) {
-                // One row for the broadcast: not a directory station, and its own screen is where
-                // it is started from. The row is one line and carries the name alone, so it gets a
-                // little more room above and below than a two-line row would need.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 8.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(Containers.listFill())
-                        .clickable(onClick = onOpenBroadcast)
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.broadcast_entry_title),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier

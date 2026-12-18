@@ -11,17 +11,4 @@
     <string name="home_now_playing">يُشغَّل الآن</string>
     <string name="home_show_grid">اعرض شبكة</string>
     <string name="home_show_list">اعرض قائمة</string>
-    <string name="broadcast_entry_title">إذاعة البرنامج العام</string>
-    <string name="broadcast_title">إذاعة البرنامج العام</string>
-    <string name="broadcast_subtitle">الهيئة الوطنية للإعلام</string>
-    <string name="broadcast_owner_notice">هذا البث من الهيئة الوطنية للإعلام. موجة تعزفه بمشغّلها ولا تبثّه، فإن توقف فالمشكلة عند المصدر.</string>
-    <string name="broadcast_hint">يُشغَّل في مشغّل موجة نفسه، فيستمر والشاشة مغلقة ومن إشعار الهاتف.</string>
-    <string name="broadcast_connecting">جارٍ الاتصال بالبث…</string>
-    <string name="broadcast_unavailable">تعذّر على مشغّل موجة الوصول إلى البث، فيُشغَّل في مشغّل الهيئة نفسه.</string>
-    <string name="broadcast_fallback_notice">مشغّل الهيئة لا يعمل في الخلفية: أبقِ هذه الشاشة مفتوحة أثناء الاستماع.</string>
-    <string name="broadcast_sleep">مؤقت النوم</string>
-    <string name="broadcast_loading">جارٍ تحميل مشغّل الهيئة…</string>
-    <string name="broadcast_failed">تعذّر تحميل مشغّل الهيئة. تحقّق من الاتصال.</string>
-    <string name="broadcast_reload">أعد المحاولة</string>
-    <string name="broadcast_back">رجوع</string>
 </resources>
