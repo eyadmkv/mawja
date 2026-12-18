@@ -2,6 +2,7 @@ package com.eyadmkv.mawja.feature.favorites
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 
 /**
@@ -185,9 +187,9 @@ private fun FavoriteRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(
-                if (playing) MaterialTheme.colorScheme.surfaceContainerHigh
-                else MaterialTheme.colorScheme.surfaceContainerLow
+                if (playing) Containers.selectedFill() else Containers.listFill(),
             )
+            .then(if (playing) Modifier.border(Containers.selectedBorder()) else Modifier)
             .clickable(onClick = onPlay)
             .semantics {
                 customActions = listOfNotNull(
