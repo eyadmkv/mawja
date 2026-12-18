@@ -25,7 +25,6 @@
     <string name="genre_business">أعمال</string>
     <string name="podcasts_back">رجوع</string>
     <string name="podcasts_episodes">الحلقات</string>
-    <string name="podcasts_newest_first">الأحدث أولًا</string>
     <string name="podcasts_episode_count">%1$d حلقة</string>
     <string name="podcasts_subscribed">متابَع</string>
     <string name="podcasts_play_episode">تشغيل الحلقة</string>
