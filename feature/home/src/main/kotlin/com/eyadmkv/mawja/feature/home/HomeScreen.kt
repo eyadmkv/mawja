@@ -390,7 +390,6 @@ private fun PlayingCard(
                 modifier = artworkModifier,
             )
             Column(modifier = Modifier.padding(start = 12.dp)) {
-                LiveChip()
                 Text(
                     text = station.name,
                     style = MaterialTheme.typography.headlineMediumEmphasized,
@@ -420,7 +419,10 @@ private fun PlayingCard(
         )
 
         Row(
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayPauseButton(
@@ -428,12 +430,6 @@ private fun PlayingCard(
                 buffering = buffering,
                 onClick = onTogglePlay,
                 size = 56.dp,
-            )
-            Text(
-                text = stringResource(R.string.home_now_playing),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
