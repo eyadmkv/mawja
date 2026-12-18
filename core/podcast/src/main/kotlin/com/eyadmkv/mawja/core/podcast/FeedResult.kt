@@ -15,6 +15,12 @@ sealed interface FeedResult {
     /** The body was HTML, or the root element was neither `rss` nor `feed`. */
     data class NotAFeed(val reason: String) : FeedResult
 
+    /**
+     * The feed, or the lookup that was meant to find its address, could not be reached at all.
+     * This is a different sentence from [NotAFeed]: the show may be perfectly fine.
+     */
+    data class Unreachable(val reason: String) : FeedResult
+
     /** Over the byte cap: the feed was not downloaded further. */
     data class FeedTooLarge(val bytes: Int, val cap: Int) : FeedResult
 

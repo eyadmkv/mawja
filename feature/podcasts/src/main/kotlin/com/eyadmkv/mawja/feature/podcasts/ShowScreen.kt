@@ -274,7 +274,8 @@ fun ShowScreen(
                                 ShowFailure.NoFeed -> R.string.podcasts_no_feed
                                 ShowFailure.TooLarge -> R.string.podcasts_feed_too_large
                                 ShowFailure.Empty -> R.string.podcasts_feed_empty
-                                else -> R.string.podcasts_feed_failed
+                                ShowFailure.Unreachable -> R.string.podcasts_unreachable
+                                ShowFailure.NotAFeed -> R.string.podcasts_feed_failed
                             },
                         ),
                         style = MaterialTheme.typography.titleMedium,

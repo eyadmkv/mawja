@@ -33,6 +33,7 @@
     <string name="podcasts_feed_too_large">ملف الحلقات أكبر من أن يُقرأ على الهاتف.</string>
     <string name="podcasts_feed_empty">ملف الحلقات فارغ.</string>
     <string name="podcasts_feed_failed">تعذّر قراءة ملف الحلقات.</string>
+    <string name="podcasts_unreachable">تعذّر الوصول إلى ملف الحلقات. تحقّق من الاتصال وحاول مرة أخرى.</string>
     <string name="podcasts_share">مشاركة</string>
     <string name="player_tab_listen">الاستماع</string>
     <string name="player_tab_details">التفاصيل</string>
