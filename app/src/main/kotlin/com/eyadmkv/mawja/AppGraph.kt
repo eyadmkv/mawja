@@ -66,6 +66,15 @@ class AppGraph(context: Context) {
         directory = java.io.File(context.filesDir, "episodes"),
     )
 
+    /**
+     * البرنامج العام. Not a directory client: the broadcaster's own live video is resolved into an
+     * audio-only HLS rendition on demand, because the rendition's URL is signed and expires.
+     */
+    val broadcast = com.eyadmkv.mawja.core.network.NmaBroadcastSource(
+        context = context.applicationContext,
+        userAgent = "Mawja/${BuildConfig.VERSION_NAME}",
+    )
+
     val stationRepository: StationRepository = StationRepository(
         client = directory,
         stationDao = database.stationDao(),
