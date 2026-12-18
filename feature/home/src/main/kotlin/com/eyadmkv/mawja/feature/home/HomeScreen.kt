@@ -35,6 +35,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -123,6 +127,17 @@ fun HomeScreen(
     }
     LaunchedEffect(collapse) { onCollapseChange(collapse) }
 
+    // The card is drawn over the list, so the list has to make room for it by itself: the grid's
+    // top padding grows by exactly the card's measured height, over the same beat as the card
+    // arriving, so nothing is ever covered and nothing jumps.
+    var playingCardHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val reservedForCard by animateDpAsState(
+        targetValue = if (playing != null) playingCardHeight else 0.dp,
+        animationSpec = tween(durationMillis = CARD_APPEAR_MS),
+        label = "playing-card-space",
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (layout == LayoutMode.Grid) 2 else 1),
@@ -130,7 +145,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
-                top = APP_BAR_HEIGHT,
+                top = APP_BAR_HEIGHT + reservedForCard,
                 bottom = 8.dp + bottomBarHeight,
             ),
         ) {
@@ -240,7 +255,7 @@ fun HomeScreen(
         // arrives, and the rows stay exactly where they were. It still fades and lifts away with the
         // scroll, through the same collapse value, and it is dropped entirely once it has faded so
         // it can never sit there swallowing taps.
-        if (playing != null && collapse < 0.15f) {
+        if (playing != null && collapse < 1f) {
             PlayingCard(
                 collapse = collapse,
                 station = playing,
@@ -253,7 +268,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = APP_BAR_HEIGHT)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
+                    .onSizeChanged { size -> playingCardHeight = with(density) { size.height.toDp() } },
             )
         }
 
@@ -444,6 +460,9 @@ private fun PlayingCard(
 /** The list is one container: only the first and last rows get the rounded ends. */
 /** How far the card has to travel before it counts as gone. */
 private val HERO_COLLAPSE_PX = 220f
+
+/** How long the card takes to arrive, and how long the list takes to make room for it. */
+private const val CARD_APPEAR_MS = 220
 
 // The bar's real height: the 48dp row plus 8dp above and below it, plus the status bar inset the
 // row adds itself. A smaller number lets the first card slide under the scrim.
