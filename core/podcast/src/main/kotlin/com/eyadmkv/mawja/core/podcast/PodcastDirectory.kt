@@ -119,6 +119,23 @@ class PodcastDirectory(
         return showsFrom(url)
     }
 
+    /**
+     * The feed URL for an Apple collection id.
+     *
+     * Apple's chart feed carries a collection id and no feed, so a show opened from a chart has no
+     * address to read until the lookup gives it one. No storefront is passed: the id is global and
+     * the default answer is the feed URL.
+     */
+    fun resolveFeedUrl(id: String): DirectoryResult<String?> {
+        if (id.isBlank()) return DirectoryResult.Ok(null)
+        val url = "https://itunes.apple.com/lookup?id=${encode(id)}&entity=podcast"
+        return when (val found = showsFrom(url)) {
+            is DirectoryResult.Ok ->
+                DirectoryResult.Ok(found.value.firstOrNull { it.id == id }?.feedUrl ?: found.value.firstOrNull()?.feedUrl)
+            is DirectoryResult.Failed -> found
+        }
+    }
+
     /** The storefront's ranked shows. `limit` works up to 100. */
     fun topShows(country: String, limit: Int = CHART_LIMIT): DirectoryResult<List<PodcastShow>> {
         val url = chartUrl(country, limit, "podcasts.json")

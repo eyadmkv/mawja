@@ -3,6 +3,8 @@ package com.eyadmkv.mawja.core.data
 import com.eyadmkv.mawja.core.podcast.DirectoryResult
 import com.eyadmkv.mawja.core.podcast.FeedResult
 import com.eyadmkv.mawja.core.podcast.FeedSource
+import com.eyadmkv.mawja.core.podcast.FeedUrlCache
+import com.eyadmkv.mawja.core.podcast.InMemoryFeedUrlCache
 import com.eyadmkv.mawja.core.podcast.HttpSource
 import com.eyadmkv.mawja.core.podcast.PodcastFeedParser
 import com.eyadmkv.mawja.core.podcast.TranscriptReader
@@ -31,6 +33,7 @@ class PodcastRepository(
     private val http: HttpSource,
     private val parser: PodcastFeedParser = PodcastFeedParser(),
     private val reader: TranscriptReader = TranscriptReader(),
+    private val feedUrls: FeedUrlCache = InMemoryFeedUrlCache(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
 
@@ -59,12 +62,18 @@ class PodcastRepository(
      * carries the episodes it held.
      */
     suspend fun feed(show: PodcastShow): FeedResult = withContext(io) {
-        val url = show.feedUrl
-        if (url.isNullOrBlank()) return@withContext FeedResult.NotAFeed("no feed url")
+        // A chart entry carries a collection id and no feed, so the address is resolved first.
+        // The three ways that can end are three different sentences on the screen: a show with no
+        // feed, a directory that could not be reached, and a feed that could not be reached.
+        val url = show.feedUrl?.takeIf { it.isNotBlank() } ?: when (val resolved = resolveFeedUrl(show)) {
+            is Resolved.Found -> resolved.url
+            Resolved.Missing -> return@withContext FeedResult.NotAFeed("the directory lists no feed for this show")
+            is Resolved.Failed -> return@withContext FeedResult.Unreachable(resolved.reason)
+        }
         val bytes = try {
             http.get(url)
         } catch (error: IOException) {
-            return@withContext FeedResult.NotAFeed(error.message ?: "unreachable")
+            return@withContext FeedResult.Unreachable(error.message ?: "unreachable")
         }
         parser.parse(
             bytes = bytes,
@@ -75,6 +84,27 @@ class PodcastRepository(
                 fallbackImageUrl = show.imageUrl,
             ),
         )
+    }
+
+    /** Where a feed address came from, or why there is none. */
+    private sealed interface Resolved {
+        data class Found(val url: String) : Resolved
+        data object Missing : Resolved
+        data class Failed(val reason: String) : Resolved
+    }
+
+    /** The cached address, the lookup's answer, or the reason there is no address. */
+    private fun resolveFeedUrl(show: PodcastShow): Resolved {
+        feedUrls.get(show.id)?.let { return Resolved.Found(it) }
+        return when (val found = directory.resolveFeedUrl(show.id)) {
+            is DirectoryResult.Ok -> found.value
+                ?.let { url ->
+                    feedUrls.put(show.id, url)
+                    Resolved.Found(url)
+                }
+                ?: Resolved.Missing
+            is DirectoryResult.Failed -> Resolved.Failed(found.detail ?: found.reason.name)
+        }
     }
 
     /**

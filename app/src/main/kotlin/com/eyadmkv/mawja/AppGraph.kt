@@ -52,6 +52,7 @@ class AppGraph(context: Context) {
         directory = podcastDirectory,
         subscriptions = SubscriptionsStore(context.applicationContext),
         http = podcastSource,
+        feedUrls = com.eyadmkv.mawja.core.datastore.FeedUrlStore(context.applicationContext),
     )
 
     /** Downloads live in the app's own files directory, one file per episode. */

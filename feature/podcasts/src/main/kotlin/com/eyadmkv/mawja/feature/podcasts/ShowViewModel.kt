@@ -165,6 +165,9 @@ class ShowViewModel(
                 is FeedResult.FeedTooLarge -> _state.update {
                     it.copy(episodes = emptyList(), loading = false, failure = ShowFailure.TooLarge)
                 }
+                is FeedResult.Unreachable -> _state.update {
+                    it.copy(episodes = emptyList(), loading = false, failure = ShowFailure.Unreachable)
+                }
                 is FeedResult.NotAFeed -> _state.update {
                     it.copy(
                         episodes = emptyList(),
