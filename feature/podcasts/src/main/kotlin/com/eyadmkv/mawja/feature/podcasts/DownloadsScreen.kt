@@ -181,8 +181,15 @@ fun DownloadsScreen(
     }
 }
 
-/** Sizes as a person reads them: megabytes with one decimal, kilobytes below that. */
-internal fun formatBytes(bytes: Long): String = when {
+/**
+ * Sizes as a person reads them: megabytes with one decimal, kilobytes below that.
+ *
+ * The number and its unit are isolated as a left-to-right run. Without that, an RTL paragraph
+ * moves the unit to the wrong side of the digits and "3.4 MB" reads as "MB 3.4".
+ */
+internal fun formatBytes(bytes: Long): String = "\u2066" + formatBytesLtr(bytes) + "\u2069"
+
+internal fun formatBytesLtr(bytes: Long): String = when {
     bytes >= 1_000_000_000L -> "%.1f GB".format(bytes / 1_000_000_000.0)
     bytes >= 1_000_000L -> "%.1f MB".format(bytes / 1_000_000.0)
     bytes >= 1_000L -> "%d KB".format(bytes / 1_000L)

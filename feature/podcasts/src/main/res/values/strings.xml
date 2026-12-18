@@ -61,6 +61,7 @@
     <string name="podcasts_mobile_data_blocked">التنزيلات على الواي فاي فقط</string>
     <string name="podcasts_mobile_data_blocked_body">أنت على بيانات الهاتف. يمكنك تنزيل هذه الحلقة الآن، أو السماح بالتنزيل على البيانات من الإعدادات.</string>
     <string name="podcasts_download_anyway">نزّلها الآن</string>
+    <string name="podcasts_downloaded">منزّلة على الهاتف</string>
     <string name="podcasts_open_settings">افتح الإعدادات</string>
     <string name="podcasts_cancel">إلغاء</string>
     <string name="podcasts_downloads_title">التنزيلات</string>
