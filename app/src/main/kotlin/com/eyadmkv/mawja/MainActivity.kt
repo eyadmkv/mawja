@@ -501,8 +501,14 @@ private fun MawjaApp(
             // it is one of the broadcaster's stations, it must also say so: the station stays in
             // the list, and the dialog offers a fresh resolve or the broadcaster's own page.
             override fun onPlayerError(error: PlaybackException) {
+                // The bar can already name a station the player has not been given yet, while a
+                // broadcast resolves; the error belongs to whatever the player actually holds.
                 val failed = playerState.station
-                if (failed != null && BroadcastStations.isBroadcast(failed.id)) {
+                val inPlayer = active.currentMediaItem?.mediaId
+                val broadcastFailed = failed != null &&
+                    inPlayer == failed.id &&
+                    BroadcastStations.isBroadcast(failed.id)
+                if (broadcastFailed) {
                     // A broadcaster's stream URL is signed and expires, so replaying the same one
                     // can only fail again: the item is dropped, and tapping the station again
                     // resolves a fresh URL instead of retrying a dead one.
@@ -552,6 +558,10 @@ private fun MawjaApp(
                 // could be played later. Everything else about it is an ordinary station.
                 scope.launch {
                     val stream = runCatching { graph.broadcast.resolve(videoId) }.getOrNull()
+                    // Resolving takes a moment, and the listener may have picked something else in
+                    // it: only the selection that is still current may reach the player or the
+                    // dialog, or an older station would start playing under the newer one's name.
+                    if (nowPlaying?.id != station.id) return@launch
                     if (stream == null) {
                         playerState = PlayerBarState()
                         broadcastFailure = station

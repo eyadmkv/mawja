@@ -36,10 +36,11 @@ interface CarLibrarySource {
     /**
      * The audio for a broadcaster's station, resolved now.
      *
-     * Null for an ordinary station, which carries its own URL, and when the broadcast cannot be
-     * reached at this moment. The default keeps every other implementation ordinary-stations-only.
+     * [mediaId] is the station's id. Null for an ordinary station, which carries its own URL, and
+     * when the broadcast cannot be reached at this moment. The default keeps every other
+     * implementation ordinary-stations-only.
      */
-    suspend fun rendition(station: Station): LiveRendition? = null
+    suspend fun rendition(mediaId: String): LiveRendition? = null
 }
 
 /**

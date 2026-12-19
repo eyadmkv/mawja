@@ -34,8 +34,8 @@ class MawjaApplication : Application(), SingletonImageLoader.Factory {
 
             // The car gets a station's id and nothing else, and a broadcaster's row holds the
             // broadcaster's page rather than audio, so the audio is resolved when the car asks.
-            override suspend fun rendition(station: Station): LiveRendition? {
-                val videoId = BroadcastStations.videoId(station.id) ?: return null
+            override suspend fun rendition(mediaId: String): LiveRendition? {
+                val videoId = BroadcastStations.videoId(mediaId) ?: return null
                 val stream = runCatching { graph.broadcast.resolve(videoId) }.getOrNull() ?: return null
                 return LiveRendition(url = stream.url, artworkUrl = stream.artworkUrl)
             }
