@@ -25,6 +25,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -250,17 +251,31 @@ class PlaybackService : MediaLibraryService() {
         /**
          * A browsed station comes back to the session with an id and nothing else; this is where
          * it becomes something the player can actually open, with its stream URL.
+         *
+         * A broadcaster's station is the exception: the URL its row holds is the broadcaster's
+         * page, so the audio has to be resolved here, exactly as the app's own screen does it.
          */
         override fun onAddMediaItems(
             session: MediaSession,
             browser: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = future {
-            val stations = CarLibrary.source?.let { runBlocking { it.stations() + it.favorites() } }
-                .orEmpty()
-                .associateBy { it.id }
+            val source = CarLibrary.source
+            val stations = if (source == null) {
+                emptyMap()
+            } else {
+                (source.stations() + source.favorites()).associateBy { it.id }
+            }
             mediaItems.map { item ->
-                stations[item.mediaId]?.toMediaItem(this@PlaybackService) ?: item
+                val station = stations[item.mediaId] ?: return@map item
+                if (!BroadcastStations.isBroadcast(station.id)) {
+                    return@map station.toMediaItem(this@PlaybackService)
+                }
+                val rendition = source?.rendition(station) ?: return@map item
+                station.toBroadcastMediaItem(
+                    this@PlaybackService,
+                    station.broadcastPlayback(rendition.url, rendition.artworkUrl),
+                )
             }.toMutableList()
         }
 
@@ -300,7 +315,7 @@ class PlaybackService : MediaLibraryService() {
             return future
         }
 
-        private fun <T> future(block: () -> T): ListenableFuture<T> {
+        private fun <T> future(block: suspend () -> T): ListenableFuture<T> {
             val future = SettableFuture.create<T>()
             scope.launch { future.set(block()) }
             return future
