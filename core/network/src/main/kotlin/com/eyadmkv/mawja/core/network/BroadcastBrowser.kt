@@ -52,12 +52,14 @@ internal fun readBrowserAnswer(json: String): BrowserAnswer {
 
     return when (text("step")) {
         "manifest" -> {
-            val manifest = playlistOrNull(text("text"))
             val code = status()
+            val manifest = playlistOrNull(text("text"))
             when {
-                manifest != null -> BrowserAnswer(manifest = manifest, masterUrl = text("master"))
-                code != null && code != 200 ->
+                // The status comes first: a body that happens to look like a playlist behind an
+                // error status is the error, not a manifest.
+                code != null && code !in 200..299 ->
                     BrowserAnswer(reason = "the manifest host answered HTTP $code", masterUrl = text("master"))
+                manifest != null -> BrowserAnswer(manifest = manifest, masterUrl = text("master"))
                 else -> BrowserAnswer(
                     reason = "the manifest host answered with something that is not a playlist",
                     masterUrl = text("master"),
@@ -86,6 +88,9 @@ internal fun readBrowserAnswer(json: String): BrowserAnswer {
 
         "fetch" -> BrowserAnswer(
             reason = "the browser's request failed (" + (text("error") ?: "no reason given") + ")",
+            // A request that failed after the configuration was read still knows the master, and
+            // the second attempt at a master needs that address.
+            masterUrl = text("master"),
         )
 
         else -> BrowserAnswer(reason = "the browser gave no readable answer")

@@ -119,6 +119,28 @@ class BroadcastResolverTest {
     }
 
     @Test
+    fun `a playlist behind an http error is the error, not a manifest`() {
+        val answer = readBrowserAnswer(
+            """{"step":"manifest","status":403,"master":"$MASTER_URL","text":"#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO"}""",
+        )
+
+        assertNull(answer.manifest)
+        assertEquals("the manifest host answered HTTP 403", answer.reason)
+        assertEquals(MASTER_URL, answer.masterUrl)
+    }
+
+    @Test
+    fun `a request that failed still hands on the master the page learned`() {
+        val answer = readBrowserAnswer(
+            """{"step":"fetch","error":"TypeError: Failed to fetch","master":"$MASTER_URL"}""",
+        )
+
+        assertNull(answer.manifest)
+        assertEquals(MASTER_URL, answer.masterUrl)
+        assertTrue(answer.reason!!.contains("TypeError: Failed to fetch"))
+    }
+
+    @Test
     fun `a request the browser refused is reported with what it said`() {
         val answer = readBrowserAnswer("""{"step":"fetch","error":"TypeError: Failed to fetch"}""")
 

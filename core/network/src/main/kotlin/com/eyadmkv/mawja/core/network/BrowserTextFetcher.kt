@@ -7,6 +7,7 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,20 @@ internal class BrowserTextFetcher(private val context: Context) : BroadcastBrows
                         view.evaluateJavascript(script, null)
                     }
 
+                    override fun onReceivedHttpError(
+                        view: WebView,
+                        request: WebResourceRequest,
+                        response: WebResourceResponse,
+                    ) {
+                        if (request.isForMainFrame && response.statusCode >= 400) {
+                            answer(
+                                BrowserAnswer(
+                                    reason = "the browser's page answered HTTP " + response.statusCode,
+                                ),
+                            )
+                        }
+                    }
+
                     override fun onReceivedError(
                         view: WebView,
                         request: WebResourceRequest,
@@ -109,6 +124,7 @@ internal class BrowserTextFetcher(private val context: Context) : BroadcastBrows
     private fun configurationScript(metadataUrl: String): String = """
         (function () {
           function report(answer) { $BRIDGE.onAnswer(JSON.stringify(answer)); }
+          var master = null;
           fetch(${javascriptString(metadataUrl)}, { credentials: 'omit' })
             .then(function (configuration) {
               if (!configuration.ok) {
@@ -117,7 +133,6 @@ internal class BrowserTextFetcher(private val context: Context) : BroadcastBrows
               }
               return configuration.json().then(function (json) {
                 var list = (json.qualities && json.qualities.auto) || [];
-                var master = null;
                 for (var i = 0; i < list.length; i++) {
                   if (list[i] && list[i].type === 'application/x-mpegURL' && list[i].url) {
                     master = list[i].url;
@@ -135,7 +150,9 @@ internal class BrowserTextFetcher(private val context: Context) : BroadcastBrows
                 });
               });
             })
-            .catch(function (error) { report({ step: 'fetch', error: String(error) }); });
+            .catch(function (error) {
+              report({ step: 'fetch', error: String(error), master: master });
+            });
         })();
     """.trimIndent()
 
