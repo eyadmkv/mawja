@@ -8,6 +8,7 @@ import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -147,6 +148,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** What a broadcast that could not be resolved leaves behind for the next report. */
+private const val BROADCAST_LOG_TAG = "Mawja"
 
 class MainActivity : ComponentActivity() {
 
@@ -557,27 +561,34 @@ private fun MawjaApp(
                 // because the URL that comes back is signed and expires and no stored copy of it
                 // could be played later. Everything else about it is an ordinary station.
                 scope.launch {
-                    val stream = runCatching { graph.broadcast.resolve(videoId) }.getOrNull()
+                    val attempt = runCatching { graph.broadcast.resolve(videoId) }
+                    // The dialog says the station failed; this is what it failed on, so a report of
+                    // "it does not play" can be answered without guessing.
+                    attempt.exceptionOrNull()?.let { failure ->
+                        Log.w(BROADCAST_LOG_TAG, "broadcast " + station.id + ": " + failure.message)
+                    }
+                    val stream = attempt.getOrNull()
                     // Resolving takes a moment, and the listener may have picked something else in
                     // it: only the selection that is still current may reach the player or the
                     // dialog, or an older station would start playing under the newer one's name.
                     if (nowPlaying?.id != station.id) return@launch
-                    if (stream == null) {
+                    val player = controller
+                    if (stream == null || player == null) {
+                        // No stream, or no player to hand it to yet: either way the bar must stop
+                        // saying it is buffering and the station must say it did not play.
                         playerState = PlayerBarState()
                         broadcastFailure = station
                     } else {
-                        controller?.let { active ->
-                            // The station the table keeps carries the broadcaster's page, not the
-                            // audio: what the player is handed is the rendition resolved here.
-                            active.setMediaItem(
-                                station.toBroadcastMediaItem(
-                                    context,
-                                    station.broadcastPlayback(stream.url, stream.artworkUrl),
-                                ),
-                            )
-                            active.prepare()
-                            active.play()
-                        }
+                        // The station the table keeps carries the broadcaster's page, not the
+                        // audio: what the player is handed is the rendition resolved here.
+                        player.setMediaItem(
+                            station.toBroadcastMediaItem(
+                                context,
+                                station.broadcastPlayback(stream.url, stream.artworkUrl),
+                            ),
+                        )
+                        player.prepare()
+                        player.play()
                     }
                 }
             }
