@@ -4,7 +4,17 @@
 
 An Arabic internet radio app for Android, built for my family and my portfolio. No ads, no accounts, no tracking, nothing to buy.
 
-**Latest release: 1.0.9**, 19 December 2026. [Download the APK](https://github.com/eyadmkv/mawja/releases/latest). Sideload it; the app is not on any store. Screenshots and the long version are on [my site](https://eyadmkv.vercel.app/mawja).
+**Latest release: 1.0.9**, 19 December 2026. [Download the APK](https://github.com/eyadmkv/mawja/releases/latest). Sideload it; the app is not on any store.
+
+<p>
+  <img src="docs/screenshots/home.png" width="180" alt="Home: the most listened to stations in Egypt">
+  <img src="docs/screenshots/explore.png" width="180" alt="Explore: filter by genre, language and country">
+  <img src="docs/screenshots/podcasts.png" width="180" alt="Podcasts: the most listened to in Egypt">
+  <img src="docs/screenshots/now-playing.png" width="180" alt="A station playing, with its artwork and the wave">
+  <img src="docs/screenshots/sleep-timer.png" width="180" alt="The sleep timer's dial">
+</p>
+
+There is a longer version of all this on [my site](https://eyadmkv.vercel.app/mawja).
 
 ## What it does
 
@@ -27,7 +37,7 @@ Kotlin · Jetpack Compose · Material 3 1.5 · Media3 · Navigation 3 · Hilt ·
 
 ## Build
 
-You need JDK 17 and the Android SDK with API 37 and build-tools 37.0.0.
+You need JDK 17 or newer, and the Android SDK with platform 37.2 and build-tools 37.0.0.
 
 ```
 ./gradlew :app:assembleDebug
