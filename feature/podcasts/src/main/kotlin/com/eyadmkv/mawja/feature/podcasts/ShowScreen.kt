@@ -147,7 +147,7 @@ fun ShowScreen(
                 val count = state.episodes.size
                 if (count > 0) {
                     Text(
-                        text = pluralStringResource(R.plurals.podcasts_episode_count, count, count),
+                        text = pluralStringResource(R.plurals.podcasts_episode_count, count, count.toString()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),

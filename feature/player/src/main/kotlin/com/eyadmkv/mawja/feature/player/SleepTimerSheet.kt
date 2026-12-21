@@ -103,7 +103,7 @@ fun SleepTimerSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = stringResource(R.string.sleep_minutes_chip, preset),
+                            text = stringResource(R.string.sleep_minutes_chip, preset.toString()),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSurfaceVariant,

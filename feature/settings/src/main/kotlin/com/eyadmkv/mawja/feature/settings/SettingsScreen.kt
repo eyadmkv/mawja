@@ -119,13 +119,17 @@ fun SettingsScreen(
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_favorites),
-                    value = pluralStringResource(R.plurals.settings_favorites_count, favoritesCount, favoritesCount),
+                    value = pluralStringResource(R.plurals.settings_favorites_count, favoritesCount, favoritesCount.toString()),
                     onClick = onFavorites,
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_custom_stations),
                     subtitle = stringResource(R.string.settings_custom_stations_hint),
-                    value = pluralStringResource(R.plurals.settings_favorites_count, customStationsCount, customStationsCount),
+                    value = pluralStringResource(
+                        R.plurals.settings_favorites_count,
+                        customStationsCount,
+                        customStationsCount.toString(),
+                    ),
                     onClick = onCustomStations,
                 )
             }

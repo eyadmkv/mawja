@@ -4,11 +4,11 @@
     <string name="search_empty">لا توجد محطات بهذا الاسم.</string>
     <string name="search_back">رجوع</string>
     <plurals name="search_results_count">
-        <item quantity="one">%1$d نتيجة</item>
-        <item quantity="two">%1$d نتيجتان</item>
-        <item quantity="few">%1$d نتائج</item>
-        <item quantity="many">%1$d نتيجة</item>
-        <item quantity="other">%1$d نتيجة</item>
+        <item quantity="one">%1$s نتيجة</item>
+        <item quantity="two">%1$s نتيجتان</item>
+        <item quantity="few">%1$s نتائج</item>
+        <item quantity="many">%1$s نتيجة</item>
+        <item quantity="other">%1$s نتيجة</item>
     </plurals>
     <string name="search_clear">امسح البحث</string>
 </resources>

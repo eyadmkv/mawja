@@ -551,7 +551,7 @@ private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
         animationSpec = if (motionReduced) snap() else tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "episode position",
     )
-    val spoken = stringResource(R.string.player_position, index, total)
+    val spoken = stringResource(R.string.player_position, index.toString(), total.toString())
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -562,7 +562,7 @@ private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
             color = palette.onSurface.copy(alpha = 0.75f),
         )
         Text(
-            text = stringResource(R.string.player_position_of, total),
+            text = stringResource(R.string.player_position_of, total.toString()),
             style = MaterialTheme.typography.labelMedium,
             color = palette.onSurface.copy(alpha = 0.75f),
             modifier = Modifier.padding(start = 4.dp),

@@ -26,8 +26,8 @@
     <string name="podcasts_back">Back</string>
     <string name="podcasts_episodes">Episodes</string>
     <plurals name="podcasts_episode_count">
-        <item quantity="one">%1$d episode</item>
-        <item quantity="other">%1$d episodes</item>
+        <item quantity="one">%1$s episode</item>
+        <item quantity="other">%1$s episodes</item>
     </plurals>
     <string name="podcasts_subscribed">Following</string>
     <string name="podcasts_play_episode">Play episode</string>
@@ -41,8 +41,8 @@
     <string name="player_tab_listen">Listen</string>
     <string name="player_tab_details">Details</string>
     <string name="player_tab_transcript">Transcript</string>
-    <string name="player_position">%1$d of %2$d</string>
-    <string name="player_position_of">of %1$d</string>
+    <string name="player_position">%1$s of %2$s</string>
+    <string name="player_position_of">of %1$s</string>
     <string name="player_previous_episode">Previous episode</string>
     <string name="player_next_episode">Next episode</string>
     <string name="player_back_15">Back 15 seconds</string>

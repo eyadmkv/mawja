@@ -13,8 +13,8 @@
     <string name="settings_country_hint">The stations shown on Home and in Search</string>
     <string name="settings_favorites">Favorites</string>
     <plurals name="settings_favorites_count">
-        <item quantity="one">%1$d station</item>
-        <item quantity="other">%1$d stations</item>
+        <item quantity="one">%1$s station</item>
+        <item quantity="other">%1$s stations</item>
     </plurals>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_light">Light</string>
@@ -52,7 +52,7 @@
     <string name="settings_backup_import_hint">Reads the whole file or refuses it, never half of it</string>
     <string name="settings_backup_done">Backup saved.</string>
     <string name="settings_backup_failed">Could not save the file.</string>
-    <string name="settings_backup_restored">Restored %1$d stations and %2$d follows.</string>
+    <string name="settings_backup_restored">Restored %1$s stations and %2$s follows.</string>
     <string name="settings_backup_refused">That file is not a Mawja backup.</string>
     <string name="settings_backup_read_failed">Could not read the file.</string>
 </resources>

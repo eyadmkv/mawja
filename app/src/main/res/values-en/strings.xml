@@ -27,7 +27,7 @@
     <string name="update_failed">Could not download the update. Check your connection and try again.</string>
     <string name="update_needs_permission">Let Mawja install apps on this device, then choose Update again.</string>
     <string name="update_downloading_title">Downloading the update</string>
-    <string name="update_downloading_body">%1$d%% of the package downloaded.</string>
+    <string name="update_downloading_body">%1$s%% of the package downloaded.</string>
     <string name="podcast_fallback_title">Podcast</string>
     <string name="podcast_fallback_episode_title">Episode</string>
     <string name="update_handed_to_installer">The Android installer is open. Finish the install there.</string>

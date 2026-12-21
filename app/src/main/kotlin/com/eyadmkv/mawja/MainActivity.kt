@@ -432,8 +432,8 @@ private fun MawjaApp(
                 is RestoreOutcome.Restored ->
                     context.getString(
                         SettingsR.string.settings_backup_restored,
-                        outcome.report.favorites,
-                        outcome.report.subscriptions,
+                        outcome.report.favorites.toString(),
+                        outcome.report.subscriptions.toString(),
                     )
             }
             favorites = repository.favoriteIds()
@@ -1419,7 +1419,7 @@ private fun UpdatePrompt(graph: AppGraph) {
                         Text(
                             text = stringResource(
                                 R.string.update_downloading_body,
-                                (progress * 100f).toInt().coerceIn(0, 100),
+                                (progress * 100f).toInt().coerceIn(0, 100).toString(),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

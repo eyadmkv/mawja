@@ -107,7 +107,10 @@ change the market.
    object and the sleep chip's `29:14` is accent text on a neutral container. On the show page the
    episode rows carry plain `onSurfaceVariant` play glyphs on `surfaceContainerHighest`, because the
    bar's button is already the one signal object there.
-4. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
+4. **Numbers are Latin digits, left to right**, everywhere, the sleep sheet's preset chips included:
+   the chips used to take their digits from the Arabic resources and showed ٦٠/٤٥/٣٠/١٥ while the
+   dial beside them showed 30. Every count string now takes an already-formatted number, so the
+   digits do not change with the language. This matches `SleepDial`'s counter ("Numbers read left
    to right even in an RTL app"). Times are `42:10` and `-1:30:55`, not `٤٢:١٠`.
 5. **The player bar shows the episode title, not the show name.** It answers "what is playing".
 6. **The podcast surfaces keep the system palette.** The artwork palette from M4 will tint the

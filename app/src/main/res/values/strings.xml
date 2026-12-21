@@ -27,7 +27,7 @@
     <string name="update_failed">تعذّر تنزيل التحديث. تحقّق من الاتصال ثم جرّب مرة أخرى.</string>
     <string name="update_needs_permission">اسمح لموجة بتثبيت التطبيقات من هذا الجهاز، ثم اختر تحديث مرة أخرى.</string>
     <string name="update_downloading_title">جارٍ تنزيل التحديث</string>
-    <string name="update_downloading_body">تم تنزيل %1$d%% من الحزمة.</string>
+    <string name="update_downloading_body">تم تنزيل %1$s%% من الحزمة.</string>
     <string name="podcast_fallback_title">بودكاست</string>
     <string name="podcast_fallback_episode_title">حلقة</string>
     <string name="update_handed_to_installer">فُتح مُثبِّت أندرويد. أكمِل التثبيت من هناك.</string>

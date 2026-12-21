@@ -8,7 +8,7 @@
     <string name="sleep_cancel">Cancel</string>
     <string name="sleep_stop">Stop timer</string>
     <string name="sleep_running">Sound stops in</string>
-    <string name="sleep_minutes_chip">%1$d</string>
+    <string name="sleep_minutes_chip">%1$s</string>
     <string name="now_playing_sleep">Sleep timer</string>
     <string name="now_playing_volume">Volume</string>
 </resources>

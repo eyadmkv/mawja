@@ -4,8 +4,8 @@
     <string name="search_empty">No stations by that name.</string>
     <string name="search_back">Back</string>
     <plurals name="search_results_count">
-        <item quantity="one">%1$d result</item>
-        <item quantity="other">%1$d results</item>
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
     </plurals>
     <string name="search_clear">Clear search</string>
 </resources>
