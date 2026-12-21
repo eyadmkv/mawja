@@ -56,18 +56,29 @@ jobs:
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm grant com.eyadmkv.mawja android.permission.POST_NOTIFICATIONS || true
-            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log
-            grep -q "OK (" instrument.log
+
+            # The same walk twice, in each of the app's two languages. The language is set the way a
+            # person sets it, through the per-app language in system settings, which is also the
+            # check that that route works on Android 13 and up.
+            adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales ar
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-ar.log
+            grep -q "OK (" instrument-ar.log
             adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
-            mkdir -p shots
-            adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ || true
-            ls -l shots
+            mkdir -p shots/ar
+            adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ar/ || true
+
+            adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales en
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
+            grep -q "OK (" instrument-en.log
+            mkdir -p shots/en
+            adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/en/ || true
+            ls -l shots/ar shots/en
 
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: shots/*.png
+          path: shots/**/*.png
           if-no-files-found: warn
           retention-days: 7
