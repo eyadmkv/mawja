@@ -49,8 +49,12 @@ jobs:
           disable-animations: true
           script: |
             set -x
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
-            adb shell 'ls -la /sdcard/Android/data/com.eyadmkv.mawja/files' || true
+            # Installed by hand rather than with connectedDebugAndroidTest: that task uninstalls the
+            # app when it finishes, and the app's external files go with it.
+            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner
             adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
             mkdir -p shots
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ || true
