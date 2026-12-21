@@ -14,10 +14,10 @@ import java.io.FileOutputStream
 /**
  * Walks the app on a device and writes the screenshots the README shows.
  *
- * Not part of CI: it needs an emulator, so it runs from the Screenshots workflow or by hand:
+ * Not part of CI: it needs an emulator, so it runs from the Screenshots workflow, or by hand:
  *
- *   ./gradlew :app:connectedDebugAndroidTest \
- *     -Pandroid.testInstrumentationRunnerArguments.class=com.eyadmkv.mawja.ScreenshotTest
+ *   adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest \
+ *     com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner
  *
  * The PNGs land in the app's external files directory under shots/.
  */
@@ -47,17 +47,19 @@ class ScreenshotTest {
 
         tap("الرئيسية")
         pause(4_000)
-        playFirstStation()
-        pause(8_000)
-        shot("04-playing")
 
-        openPlayerBar()
-        pause(4_000)
-        shot("05-now-playing")
+        playFirstStation()
+        pause(10_000)
+        declineIfShown("ليس الآن")
+
+        openNowPlaying()
+        pause(6_000)
+        declineIfShown("ليس الآن")
+        shot("04-now-playing")
 
         tap("مؤقت النوم")
-        pause(3_000)
-        shot("06-sleep-timer")
+        pause(4_000)
+        shot("05-sleep-timer")
     }
 
     private fun launch() {
@@ -67,13 +69,10 @@ class ScreenshotTest {
             .executeShellCommand("am start -W -n com.eyadmkv.mawja/.MainActivity")
             .close()
         device.wait(Until.hasObject(By.pkg("com.eyadmkv.mawja")), 30_000)
-        // The notification rationale is the app's own sheet; the system prompt only follows if it is
-        // accepted, and neither belongs in a screenshot.
         declineIfShown("ليس الآن")
-        declineIfShown("Don’t allow")
-        declineIfShown("Don't allow")
     }
 
+    /** The notification rationale is the app's own sheet, and it is not part of a screen. */
     private fun declineIfShown(label: String) {
         val node = device.findObject(By.textContains(label)) ?: return
         node.click()
@@ -91,7 +90,7 @@ class ScreenshotTest {
         pause(1_500)
     }
 
-    /** Every station card carries a play button; the first one is the top of the list. */
+    /** Every station card plays on its own, so the first row starts a station. */
     private fun playFirstStation() {
         val play = device.findObjects(By.descContains("تشغيل")).firstOrNull()
         if (play != null) {
@@ -102,9 +101,15 @@ class ScreenshotTest {
         pause(1_500)
     }
 
-    /** The player bar runs along the bottom, above the navigation bar. */
-    private fun openPlayerBar() {
-        device.click(device.displayWidth / 2, device.displayHeight - 140)
+    /** Home's playing card is the way into the full player. */
+    private fun openNowPlaying() {
+        val card = device.findObject(By.descContains("يُشغَّل الآن"))
+        if (card != null) {
+            card.click()
+        } else {
+            device.click(device.displayWidth / 2, (device.displayHeight * 0.22f).toInt())
+        }
+        pause(2_000)
     }
 
     private fun pause(ms: Long) = Thread.sleep(ms)

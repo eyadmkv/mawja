@@ -46,6 +46,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           disable-animations: true
           script: |
             set -x
@@ -54,20 +55,12 @@ jobs:
             ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm grant com.eyadmkv.mawja android.permission.POST_NOTIFICATIONS || true
             adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner
             adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
             mkdir -p shots
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ || true
             ls -l shots
-
-      - name: Show the test results
-        if: always()
-        run: |
-          ls -la app/build/outputs/androidTest-results/connected/debug/ || true
-          for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do
-            echo "== $f"
-            head -80 "$f"
-          done
 
       - name: Upload the screenshots
         if: always()
