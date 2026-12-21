@@ -217,7 +217,7 @@ class UpdateChecker(private val context: Context) {
     )
 
     companion object {
-        private const val LATEST_RELEASE = "https://api.github.com/repos/eyadmkv/radio/releases/latest"
+        private const val LATEST_RELEASE = "https://api.github.com/repos/eyadmkv/mawja/releases/latest"
         private const val UPDATE_FILE = "update.apk"
         private const val BUFFER_BYTES = 8 * 1024
         private const val USER_AGENT = "Mawja-Update"
