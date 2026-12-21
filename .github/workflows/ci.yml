@@ -111,7 +111,9 @@ jobs:
             rm -rf "$RUNNER_TEMP/dex-$FLAVOR"
             mkdir -p "$RUNNER_TEMP/dex-$FLAVOR"
             unzip -q -o "$APK" 'classes*.dex' -d "$RUNNER_TEMP/dex-$FLAVOR"
-            if grep -qa "com/eyadmkv/mawja/update/UpdateChecker" "$RUNNER_TEMP"/dex-$FLAVOR/classes*.dex; then
+            # The updater's own class name is obfuscated by R8 in a release build, so the marker is
+            # the release URL it asks for: no other code in the app contains that address.
+            if grep -qa "api.github.com/repos/eyadmkv/mawja" "$RUNNER_TEMP"/dex-$FLAVOR/classes*.dex; then
               HAS_UPDATER=yes
             else
               HAS_UPDATER=no
