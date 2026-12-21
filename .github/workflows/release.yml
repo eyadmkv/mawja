@@ -58,10 +58,17 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          ./gradlew --no-daemon --stacktrace :app:assembleGithubRelease
 
-          APK="app/build/outputs/apk/release/app-release.apk"
-          BADGING=$("$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2" dump badging "$APK" | head -1)
+          APK="app/build/outputs/apk/github/release/app-github-release.apk"
+          AAPT="$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2"
+          # A release is the GitHub build, the one with the updater. The store build shares the
+          # version and the package, so this refuses to publish it by mistake.
+          if ! "$AAPT" dump permissions "$APK" | grep -q "android.permission.REQUEST_INSTALL_PACKAGES"; then
+            echo "$APK is not the github build: it has no install-packages permission"
+            exit 1
+          fi
+          BADGING=$("$AAPT" dump badging "$APK" | head -1)
           VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
           echo "built version $VERSION (versionCode $CODE)"
@@ -75,7 +82,7 @@ jobs:
             exit 1
           fi
 
-          SIGNED="app/build/outputs/apk/release/mawja-${VERSION}.apk"
+          SIGNED="app/build/outputs/apk/github/release/mawja-${VERSION}.apk"
           APKSIGNER="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \

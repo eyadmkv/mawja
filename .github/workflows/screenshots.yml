@@ -52,9 +52,9 @@ jobs:
             set -x
             # Installed by hand rather than with connectedDebugAndroidTest: that task uninstalls the
             # app when it finishes, and the app's external files go with it.
-            ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
-            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            ./gradlew --no-daemon :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest
+            adb install -r -t app/build/outputs/apk/github/debug/app-github-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/github/debug/app-github-debug-androidTest.apk
             adb shell pm grant com.eyadmkv.mawja android.permission.POST_NOTIFICATIONS || true
 
             # The same walk twice, in each of the app's two languages. The language is set the way a
@@ -68,7 +68,7 @@ jobs:
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ar/ || true
 
             adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales en
-            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest,com.eyadmkv.mawja.SurfaceIconsScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
             grep -q "OK (" instrument-en.log
             mkdir -p shots/en
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/en/ || true

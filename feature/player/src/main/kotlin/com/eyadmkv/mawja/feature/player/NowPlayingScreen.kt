@@ -1,7 +1,5 @@
 package com.eyadmkv.mawja.feature.player
 
-import android.app.Activity
-import android.view.WindowInsetsController
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -26,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +31,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.model.Station
+import com.eyadmkv.mawja.core.ui.SystemBarIconsFollowSurface
 import com.eyadmkv.mawja.core.ui.R as UiR
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
 import com.eyadmkv.mawja.core.ui.component.LiveChip
@@ -107,20 +104,10 @@ fun NowPlayingScreen(
         label = "playerAccent",
     )
 
-    // A derived surface is dark by construction, so the system's dark status bar icons would vanish
-    // on it. The screen asks for light icons while it is open and puts the old look back on leave.
-    val view = LocalView.current
-    DisposableEffect(APPLY_ARTWORK_PALETTE) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.insetsController
-        if (APPLY_ARTWORK_PALETTE && controller != null) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-            controller.setSystemBarsAppearance(0, light)
-            onDispose { controller.setSystemBarsAppearance(light, light) }
-        } else {
-            onDispose { }
-        }
-    }
+    // The system bars follow the surface this screen actually drew: a surface derived from the
+    // artwork is dark, the fallback is the theme's, and a pale cover that yields no palette at all
+    // leaves the light one underneath. Assuming dark put white icons on a near-white background.
+    SystemBarIconsFollowSurface(if (APPLY_ARTWORK_PALETTE) palette.surface else fallbackPalette.surface)
 
     // On a derived surface the screen's own colours come from the palette, because the theme's ink
     // is meant for a light background and would disappear on a dark one.

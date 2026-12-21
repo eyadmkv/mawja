@@ -46,14 +46,39 @@ android {
         versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
-        // F-Droid builds pass -Pmawja.disableUpdater=true. Their APK is signed with F-Droid's
-        // key, so an APK from the GitHub releases cannot install over it and the updater would
-        // only offer an install Android then refuses. Every other build keeps the updater.
-        buildConfigField(
-            "boolean",
-            "UPDATER_ENABLED",
-            (providers.gradleProperty("mawja.disableUpdater").orNull != "true").toString(),
-        )
+    }
+
+    /*
+     * Two builds of one app, differing only in how it updates itself.
+     *
+     * github: the APK from the releases page, with the in-app updater, exactly as before.
+     * store: the same app for Huawei AppGallery and Samsung Galaxy Store, where an app that
+     *        installs its own updates is refused outright. The update check and the permission
+     *        that installs the APK are gone from that build, and from nothing else.
+     *
+     * The applicationId stays the same on purpose: it is one app, and a store install has to be
+     * able to replace a sideloaded one. The versionName carries no suffix for the same reason.
+     */
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            // F-Droid builds pass -Pmawja.disableUpdater=true. Their APK is signed with F-Droid's
+            // key, so an APK from the GitHub releases cannot install over it and the updater would
+            // only offer an install Android then refuses.
+            buildConfigField(
+                "boolean",
+                "UPDATER_ENABLED",
+                (providers.gradleProperty("mawja.disableUpdater").orNull != "true").toString(),
+            )
+        }
+        create("store") {
+            dimension = "distribution"
+            // Never, and there is no property that turns it on: see src/store/AndroidManifest.xml
+            // for the permission that goes with it.
+            buildConfigField("boolean", "UPDATER_ENABLED", "false")
+        }
     }
 
     compileOptions {

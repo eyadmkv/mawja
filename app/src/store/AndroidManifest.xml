@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The store build is the same app with the updater taken out (UPDATER_ENABLED is false), so the
+  permission that let it hand an APK to the installer, and the FileProvider that served the file,
+  are removed from the merged manifest instead of being declared and never used. Huawei's review
+  guideline 3.9 and Samsung's distribution guide both refuse an app that updates itself, and both
+  refuse the install-packages permission asked for that purpose.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+
+    <application>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            tools:node="remove" />
+    </application>
+
+</manifest>

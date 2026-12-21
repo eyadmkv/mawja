@@ -43,17 +43,17 @@ jobs:
         # The release variant has no unit-test task of its own (AGP only creates the debug one
         # here), so the shrunk build is proven by the release assemble below plus the warnings R8
         # prints, not by a second test run.
-        run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
+        run: ./gradlew --no-daemon --stacktrace assembleGithubDebug testGithubDebugUnitTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: mawja-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Build signed release APK
+      - name: Build signed release APKs
         id: release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -74,57 +74,102 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
-          ./gradlew --no-daemon --stacktrace assembleRelease
-
-          # Sign again with apksigner so the APK carries v2 as well as v3, then verify the exact
-          # file that will be uploaded. A v3-only APK verified here but failed to install on a
-          # device (INSTALL_PARSE_FAILED_NO_CERTIFICATES, v3 content digest), so the pipeline now
-          # produces v2+v3 and refuses to publish anything apksigner does not accept.
-          APK="app/build/outputs/apk/release/app-release.apk"
-          # The version comes out of the APK that was built, not out of the build file, so the name
-          # of the artifact can never disagree with what is inside it.
-          BADGING=$("$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2" dump badging "$APK" | head -1)
-          VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
-          echo "built version $VERSION (versionCode $CODE)"
-          # So the mapping artifact can be named with the version that produced it: a crash from a
-          # release build is unreadable without the mapping of that exact build.
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ -z "$VERSION" ] || [ -z "$CODE" ]; then
-            echo "Could not read the version out of the APK"
-            exit 1
-          fi
-          echo "shrunk release APK: $(stat -c%s "$APK") bytes"
-          SIGNED="app/build/outputs/apk/release/mawja-${VERSION}-signed.apk"
           APKSIGNER="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
-          "$APKSIGNER" sign \
-            --ks "$KEYSTORE_PATH" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --min-sdk-version 21 \
-            --v1-signing-enabled false \
-            --v2-signing-enabled true \
-            --v3-signing-enabled false \
-            --out "$SIGNED" \
-            "$APK"
-          echo "signed release APK: $(stat -c%s "$SIGNED") bytes"
-          VERIFY=$("$APKSIGNER" verify --verbose --print-certs "$SIGNED")
-          echo "$VERIFY"
-          # v1 cannot be used at targetSdk 37, and apksigner emits v3 instead of v2 when both are
-          # asked for, so the APK carries v2: the scheme every Android from 7 up verifies.
-          for SCHEME in v2; do
-            if ! echo "$VERIFY" | grep -q "Verified using $SCHEME scheme.*: true"; then
-              echo "APK does not verify with $SCHEME"
+          AAPT="$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2"
+
+          # Both builds of the app. github is the APK the releases page carries; store is the same
+          # app for Huawei and Samsung, with the updater and the install-packages permission gone.
+          for FLAVOR in github store; do
+            TASK="assemble$(echo "${FLAVOR:0:1}" | tr '[:lower:]' '[:upper:]')${FLAVOR:1}Release"
+            ./gradlew --no-daemon --stacktrace ":app:$TASK"
+
+            APK="app/build/outputs/apk/$FLAVOR/release/app-$FLAVOR-release.apk"
+            if [ ! -f "$APK" ]; then
+              echo "No APK at $APK"
               exit 1
             fi
+            # The version comes out of the APK that was built, not out of the build file, so the name
+            # of the artifact can never disagree with what is inside it.
+            BADGING=$("$AAPT" dump badging "$APK" | head -1)
+            VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+            CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+            echo "$FLAVOR build: version $VERSION (versionCode $CODE)"
+            if [ -z "$VERSION" ] || [ -z "$CODE" ]; then
+              echo "Could not read the version out of the $FLAVOR APK"
+              exit 1
+            fi
+            echo "shrunk $FLAVOR APK: $(stat -c%s "$APK") bytes"
+
+            # What separates the two builds, checked on the artifact rather than on the source: the
+            # stores refuse an app that installs its own updates, so that build must not even ask
+            # for the permission, and must not carry the updater's classes.
+            if "$AAPT" dump permissions "$APK" | grep -q "android.permission.REQUEST_INSTALL_PACKAGES"; then
+              DECLARES=yes
+            else
+              DECLARES=no
+            fi
+            rm -rf "$RUNNER_TEMP/dex-$FLAVOR"
+            mkdir -p "$RUNNER_TEMP/dex-$FLAVOR"
+            unzip -q -o "$APK" 'classes*.dex' -d "$RUNNER_TEMP/dex-$FLAVOR"
+            # The updater's own class name is obfuscated by R8 in a release build, so the marker is
+            # the release URL it asks for: no other code in the app contains that address.
+            if grep -qa "api.github.com/repos/eyadmkv/mawja" "$RUNNER_TEMP"/dex-$FLAVOR/classes*.dex; then
+              HAS_UPDATER=yes
+            else
+              HAS_UPDATER=no
+            fi
+            echo "$FLAVOR build: REQUEST_INSTALL_PACKAGES=$DECLARES, updater=$HAS_UPDATER"
+            if [ "$FLAVOR" = "store" ]; then
+              if [ "$DECLARES" != "no" ] || [ "$HAS_UPDATER" != "no" ]; then
+                echo "The store build must carry neither the install-packages permission nor the updater"
+                exit 1
+              fi
+            else
+              if [ "$DECLARES" != "yes" ] || [ "$HAS_UPDATER" != "yes" ]; then
+                echo "The github build is the one with the updater; it lost one of its two halves"
+                exit 1
+              fi
+            fi
+
+            # Sign again with apksigner so the APK carries v2 as well as v3, then verify the exact
+            # file that will be uploaded. A v3-only APK verified here but failed to install on a
+            # device (INSTALL_PARSE_FAILED_NO_CERTIFICATES, v3 content digest), so the pipeline now
+            # produces v2+v3 and refuses to publish anything apksigner does not accept.
+            SIGNED="app/build/outputs/apk/$FLAVOR/release/mawja-${VERSION}-${FLAVOR}-signed.apk"
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --key-pass env:KEY_PASSWORD \
+              --min-sdk-version 21 \
+              --v1-signing-enabled false \
+              --v2-signing-enabled true \
+              --v3-signing-enabled false \
+              --out "$SIGNED" \
+              "$APK"
+            echo "signed $FLAVOR APK: $(stat -c%s "$SIGNED") bytes"
+            VERIFY=$("$APKSIGNER" verify --verbose --print-certs "$SIGNED")
+            echo "$VERIFY"
+            # v1 cannot be used at targetSdk 37, and apksigner emits v3 instead of v2 when both are
+            # asked for, so the APK carries v2: the scheme every Android from 7 up verifies.
+            for SCHEME in v2; do
+              if ! echo "$VERIFY" | grep -q "Verified using $SCHEME scheme.*: true"; then
+                echo "$FLAVOR APK does not verify with $SCHEME"
+                exit 1
+              fi
+            done
+            FINGERPRINT=$(echo "$VERIFY" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+            echo "$FLAVOR signer SHA-256: $FINGERPRINT"
+            if [ "$FINGERPRINT" != "0ebede73ea69a81acb040bdb457a5ce7c519b3ca44073ca93b5355a3e591e093" ]; then
+              echo "Unexpected signing certificate on the $FLAVOR build: $FINGERPRINT"
+              exit 1
+            fi
+            # So the mapping artifact can be named with the version that produced it: a crash from a
+            # release build is unreadable without the mapping of that exact build.
+            if [ "$FLAVOR" = "github" ]; then
+              echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+            fi
           done
-          FINGERPRINT=$("$APKSIGNER" verify --print-certs "$SIGNED" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-          echo "signer SHA-256: $FINGERPRINT"
-          if [ "$FINGERPRINT" != "0ebede73ea69a81acb040bdb457a5ce7c519b3ca44073ca93b5355a3e591e093" ]; then
-            echo "Unexpected signing certificate: $FINGERPRINT"
-            exit 1
-          fi
 
       - name: Upload R8 mapping
         uses: actions/upload-artifact@v4
@@ -132,7 +177,7 @@ jobs:
           # Named with the version read out of the APK, so the mapping for a released build is
           # findable by the version a crash report names.
           name: mawja-${{ steps.release.outputs.version || 'unsigned' }}-r8-mapping
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: app/build/outputs/mapping/githubRelease/mapping.txt
           if-no-files-found: warn
           retention-days: 90
 
@@ -140,6 +185,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mawja-release-apk
-          path: app/build/outputs/apk/release/mawja-*-signed.apk
+          path: app/build/outputs/apk/*/release/mawja-*-signed.apk
           if-no-files-found: warn
           retention-days: 14

@@ -45,7 +45,14 @@ class AppGraph(context: Context) {
 
     val updatePromptStore = UpdatePromptStore(context.applicationContext)
 
-    val updateChecker = com.eyadmkv.mawja.update.UpdateChecker(context.applicationContext)
+    // Null in a store build: that build has no updater, so there is nothing to check with and
+    // nothing that could install an APK. R8 drops the class along with the field.
+    val updateChecker: com.eyadmkv.mawja.update.UpdateChecker? =
+        if (BuildConfig.UPDATER_ENABLED) {
+            com.eyadmkv.mawja.update.UpdateChecker(context.applicationContext)
+        } else {
+            null
+        }
     val downloadsStore = DownloadsStore(context.applicationContext)
 
     /** Apple's directory and the feeds, over the same kind of client the radio side uses. */

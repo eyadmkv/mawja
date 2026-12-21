@@ -30,7 +30,7 @@ The interface is Arabic first: written in Arabic, with English written beside it
 
 There is a home screen widget in 4×2 and 2×2, so play and pause never need the app open, and Android Auto shows the station list and your favourites on the car screen.
 
-Favourites can be dragged into order and swiped away with undo. Backup writes favourites, subscriptions, downloads and settings into one JSON file and restores it in one go or refuses it whole. The theme is light, dark, AMOLED, or whatever the system is doing. The app checks for a new release once a day and installs it when you say so.
+Favourites can be dragged into order and swiped away with undo. Backup writes favourites, subscriptions, downloads and settings into one JSON file and restores it in one go or refuses it whole. The theme is light, dark, AMOLED, or whatever the system is doing. In the build from the releases page, the app checks for a new release once a day and installs it when you say so.
 
 ## Stack
 Kotlin · Jetpack Compose · Material 3 1.5 · Media3 · Navigation 3 · Hilt · Room · DataStore · Retrofit · Coil
@@ -42,10 +42,27 @@ Kotlin · Jetpack Compose · Material 3 1.5 · Media3 · Navigation 3 · Hilt ·
 You need JDK 17 or newer, and the Android SDK with platform 37.2 and build-tools 37.0.0.
 
 ```
-./gradlew :app:assembleDebug
+./gradlew :app:assembleGithubDebug
 ```
 
-The APK lands in `app/build/outputs/apk/debug/`. Unit tests run with `./gradlew testDebugUnitTest`. A release build needs a keystore; without one the module still configures and debug builds still work.
+The APK lands in `app/build/outputs/apk/github/debug/`. Unit tests run with
+`./gradlew testGithubDebugUnitTest`. A release build needs a keystore; without one the module still
+configures and debug builds still work.
+
+### Two builds of one app
+
+`github` is the build the releases page carries: it has the in-app updater. `store` is the same app
+for Huawei AppGallery and Samsung Galaxy Store, where an app that installs its own updates is
+refused, so that build has neither the update check nor the install-packages permission. Both use
+the same package name and the same signing key, so a store install replaces a sideloaded one.
+
+```
+./gradlew :app:assembleStoreRelease
+```
+
+The store flavour is the only one that changes anything: the updater's classes are dropped from it,
+and `app/src/store/AndroidManifest.xml` removes the permission and the file provider the updater
+used. CI builds both and fails if the store APK ever carries either of them.
 
 ## Docs
 | File | What’s in it |
@@ -59,7 +76,10 @@ The APK lands in `app/build/outputs/apk/debug/`. Unit tests run with `./gradlew 
 
 ## Privacy
 
-No accounts, no ads, no analytics. Favourites and settings stay on the device. [PRIVACY.md](PRIVACY.md) lists the servers the app talks to and what each of them sees.
+No accounts, no ads, no analytics. Favourites and settings stay on the device. [PRIVACY.md](PRIVACY.md)
+lists the servers the app talks to, what each of them sees, and how to have anything deleted. The
+same policy, in both languages, is at <https://eyadmkv.vercel.app/mawja/privacy>, which is what the
+privacy row in Settings opens.
 
 ## Licence
 
