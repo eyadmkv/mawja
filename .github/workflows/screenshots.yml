@@ -48,10 +48,22 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.eyadmkv.mawja.ScreenshotTest
+            set -x
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            adb shell 'ls -la /sdcard/Android/data/com.eyadmkv.mawja/files' || true
+            adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
             mkdir -p shots
-            adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/
+            adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ || true
             ls -l shots
+
+      - name: Show the test results
+        if: always()
+        run: |
+          ls -la app/build/outputs/androidTest-results/connected/debug/ || true
+          for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do
+            echo "== $f"
+            head -80 "$f"
+          done
 
       - name: Upload the screenshots
         if: always()
