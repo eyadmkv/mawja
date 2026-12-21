@@ -33,27 +33,30 @@ data class BroadcastStream(val url: String, val artworkUrl: String?)
  * Three steps, and only the middle one is awkward:
  *  1. the player's own configuration names the HLS master;
  *  2. the master sits on a CDN that answers a browser and refuses most other clients (see
- *     [fetchMaster]);
+ *     [BroadcastResolver]);
  *  3. the master lists one audio-only rendition per bitrate, and the loudest is the one to play.
  *
  * The rendition URL carries a signature that expires, so nothing here is cached: a broadcast is
  * resolved when it is asked for, and resolved again when the player reports the stream gone.
+ *
+ * Once the master is in hand the rest is plain HLS that any client can fetch: measured 20 December
+ * 2026, the rendition playlist, its init segment and its media segments all answer the app's own
+ * OkHttp with 200, and only the master is picky about who asks.
  */
 class BroadcastSource(
-    private val context: Context,
+    context: Context,
     private val userAgent: String,
     private val client: OkHttpClient = OkHttpClient(),
 ) {
 
+    private val resolver = BroadcastResolver(
+        configuration = { url -> httpGet(url) },
+        master = { url -> httpGet(url) },
+        browser = BrowserTextFetcher(context),
+    )
+
     /** The audio-only rendition and its picture, for one of the broadcaster's live videos. */
-    suspend fun resolve(videoId: String): BroadcastStream {
-        val configuration = httpGet(metadataUrl(videoId)) ?: throw BroadcastUnavailable("player configuration")
-        val masterUrl = masterManifestUrl(configuration) ?: throw BroadcastUnavailable("no master manifest")
-        val master = fetchMaster(masterUrl) ?: throw BroadcastUnavailable("master manifest refused")
-        val rendition = audioRendition(master, masterUrl)
-            ?: throw BroadcastUnavailable("no audio-only rendition")
-        return BroadcastStream(url = rendition, artworkUrl = broadcastArtworkUrl(configuration))
-    }
+    suspend fun resolve(videoId: String): BroadcastStream = resolver.resolve(videoId)
 
     private suspend fun httpGet(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
@@ -70,22 +73,6 @@ class BroadcastSource(
         }.getOrNull()
     }
 
-    /**
-     * The master manifest, from the host that will not talk to most clients.
-     *
-     * `cdndirector.dailymotion.com` answers 403 (x-error-code E005) to curl, wget, Java's own client
-     * and node, and 200 to a browser, for the same URL with the same headers: the refusal is of the
-     * client, not of the request, and it moves: python's client was served one evening and refused
-     * the next. The segments themselves are not protected at all. A phone's
-     * OkHttp is another client again, so the first attempt is OkHttp and the fallback is the WebView
-     * the phone already has, which is a browser by construction. Measured December 2026: if the CDN
-     * ever stops refusing, the first attempt wins and the fallback never runs.
-     */
-    private suspend fun fetchMaster(url: String): String? {
-        httpGet(url)?.let { return it }
-        return BrowserTextFetcher(context).fetch(url)
-    }
-
     companion object {
         private const val REFERER = "https://www.dailymotion.com/"
 
@@ -97,6 +84,85 @@ class BroadcastSource(
         internal fun metadataUrl(videoId: String): String =
             "https://www.dailymotion.com/player/metadata/video/" + videoId +
                 "?embedder=https%3A%2F%2Fwww.maspero.eg"
+    }
+}
+
+/**
+ * One broadcast, resolved in the order the network allows, and never without a reason.
+ *
+ * `cdndirector.dailymotion.com` answers 403 (x-error-code E005) to curl, wget, Java's own client
+ * and node, and 200 to a browser, for the same URL with the same headers: the refusal is of the
+ * client, not of the request. So there are three attempts, cheapest first:
+ *
+ *  1. the app's own client asks for everything. Measured December 2026 it is refused at the
+ *     master, and it stays because it is the cheapest path on the day that changes;
+ *  2. the phone's browser asks for both, from inside a page Dailymotion served. The master's
+ *     signature is minted for the client that asked for the configuration, so the same browser
+ *     makes both requests;
+ *  3. the master as a page of its own, for the case where a page's cross-origin request is refused
+ *     but a navigation is not.
+ *
+ * Every attempt that fails leaves its reason behind, and when all of them fail those reasons are
+ * what [BroadcastUnavailable] carries. A station that cannot play says why; it does not go quiet.
+ */
+internal class BroadcastResolver(
+    private val configuration: suspend (String) -> String?,
+    private val master: suspend (String) -> String?,
+    private val browser: BroadcastBrowser,
+) {
+
+    suspend fun resolve(videoId: String): BroadcastStream {
+        val configurationUrl = BroadcastSource.metadataUrl(videoId)
+        val reasons = mutableListOf<String>()
+
+        val playerConfiguration = configuration(configurationUrl)
+        if (playerConfiguration == null) reasons += "the player configuration could not be read"
+        val artwork = playerConfiguration?.let { broadcastArtworkUrl(it) }
+        val namedMaster = playerConfiguration?.let { masterManifestUrl(it) }
+        if (namedMaster == null) reasons += "the player configuration named no master"
+
+        // 1. The app's own client. A refused master leaves an empty body behind, and an empty body
+        //    is not a playlist, so this cannot pass for success.
+        if (namedMaster != null) {
+            val manifest = master(namedMaster)?.let { playlistOrNull(it) }
+            if (manifest == null) {
+                reasons += "the app's own request for the master was refused"
+            } else {
+                val rendition = audioRendition(manifest, namedMaster)
+                if (rendition != null) return BroadcastStream(rendition, artwork)
+                reasons += "the master named no audio-only rendition"
+            }
+        }
+
+        // 2. The phone's browser, from a page on Dailymotion's own origin.
+        val answered = browser.manifest(configurationUrl)
+        val answeredManifest = answered.manifest
+        if (answeredManifest == null) {
+            answered.reason?.let { reasons += it }
+        } else {
+            val base = answered.masterUrl ?: namedMaster
+            val rendition = base?.let { audioRendition(answeredManifest, it) }
+            if (rendition != null) return BroadcastStream(rendition, artwork)
+            reasons += "the master named no audio-only rendition"
+        }
+
+        // 3. The master as the document the browser navigated to.
+        val masterUrl = answered.masterUrl ?: namedMaster
+        if (masterUrl == null) {
+            reasons += "the master's address was never learned"
+        } else {
+            val page = browser.document(masterUrl)
+            val pageManifest = page.manifest
+            if (pageManifest == null) {
+                page.reason?.let { reasons += it }
+            } else {
+                val rendition = audioRendition(pageManifest, masterUrl)
+                if (rendition != null) return BroadcastStream(rendition, artwork)
+                reasons += "the master named no audio-only rendition"
+            }
+        }
+
+        throw BroadcastUnavailable(reasons.joinToString("; "))
     }
 }
 
