@@ -16,7 +16,7 @@ Podcasts are searched and browsed in Arabic, and you can subscribe, download epi
 
 The player takes its colours from the artwork, has a sleep timer with a dial, and comes with the media notification, the lock screen and headset buttons.
 
-The interface is Arabic first: written in Arabic, with English written beside it rather than translated into it. Arabic reads right to left, with the transport controls the other way round and the arrows pointing the way the text does; English reads left to right. The phone decides which one you get, and on Android 13 and up the app appears in the system's per-app language settings. A phone in any other language gets Arabic, which is what the app is.
+The interface is Arabic first: written in Arabic, with English written beside it rather than translated into it. Arabic reads right to left, with the transport controls mirrored so the skip arrows and the chevrons point the way the text reads; English reads left to right. The phone decides which one you get, and on Android 13 and up the app appears in the system's per-app language settings. A phone in any other language gets Arabic, which is what the app is.
 
 There is a home screen widget in 4×2 and 2×2, so play and pause never need the app open, and Android Auto shows the station list and your favourites on the car screen.
 

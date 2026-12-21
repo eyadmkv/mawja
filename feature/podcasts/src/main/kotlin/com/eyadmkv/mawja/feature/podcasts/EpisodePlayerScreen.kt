@@ -432,8 +432,8 @@ private fun ListenTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            // Back 15 on the right with an anticlockwise curl, forward 30 on the left with a
-            // clockwise one: positions swap in RTL, the glyphs never mirror.
+            // Back 15 on the right and forward 30 on the left in Arabic, the other way round in
+            // English, and each glyph mirrored with the layout so its arrow points that way too.
             SkipControl(
                 icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_replay_15,
                 label = stringResource(R.string.player_back_15),
@@ -589,7 +589,9 @@ private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onCli
             icon = icon,
             contentDescription = label,
             tint = palette.onSurface.copy(alpha = if (pressed) 1f else 0.8f),
-            modifier = Modifier.size(30.dp),
+            // The curl and the arrowhead point the way the text reads: right in an RTL layout,
+            // left in an LTR one. The number beside it is text and never flips.
+            modifier = Modifier.size(30.dp).then(mirroredInRtl()),
         )
     }
 }

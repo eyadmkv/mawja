@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Mawja icon: ic_forward_30. A circular arrow with the gap where the number sits; the number itself is
-     drawn as text beside it, so it stays Latin digits in an RTL layout. Single colour for tinting. -->
+     drawn as text beside it, so it stays Latin digits in an RTL layout while this arrow, and only
+     this arrow, is mirrored with the layout. Single colour for tinting. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
