@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Test
@@ -79,37 +80,64 @@ class ScreenshotTest {
         pause(1_500)
     }
 
+    /**
+     * Taps the first node carrying [label]. The list re-renders while it is being read, which
+     * invalidates a node that was just found, so a stale node is looked up again instead of
+     * failing the run.
+     */
     private fun tap(label: String) {
-        val node = device.findObject(By.textContains(label))
-            ?: device.findObject(By.descContains(label))
-        if (node == null) {
-            println("ScreenshotTest: not found: $label")
-        } else {
-            node.click()
+        repeat(4) {
+            try {
+                val node = device.findObject(By.textContains(label))
+                    ?: device.findObject(By.descContains(label))
+                if (node == null) {
+                    println("ScreenshotTest: not found: $label")
+                    return
+                }
+                node.click()
+                pause(1_500)
+                return
+            } catch (stale: StaleObjectException) {
+                pause(1_000)
+            }
         }
-        pause(1_500)
+        println("ScreenshotTest: gave up on: $label")
     }
 
     /** Every station card plays on its own, so the first row starts a station. */
     private fun playFirstStation() {
-        val play = device.findObjects(By.descContains("تشغيل")).firstOrNull()
-        if (play != null) {
-            play.click()
-        } else {
-            device.click(device.displayWidth / 2, (device.displayHeight * 0.40f).toInt())
+        repeat(3) {
+            try {
+                val play = device.findObjects(By.descContains("تشغيل")).firstOrNull()
+                if (play != null) {
+                    play.click()
+                } else {
+                    device.click(device.displayWidth / 2, (device.displayHeight * 0.40f).toInt())
+                }
+                pause(1_500)
+                return
+            } catch (stale: StaleObjectException) {
+                pause(1_000)
+            }
         }
-        pause(1_500)
     }
 
     /** Home's playing card is the way into the full player. */
     private fun openNowPlaying() {
-        val card = device.findObject(By.descContains("يُشغَّل الآن"))
-        if (card != null) {
-            card.click()
-        } else {
-            device.click(device.displayWidth / 2, (device.displayHeight * 0.22f).toInt())
+        repeat(3) {
+            try {
+                val card = device.findObject(By.descContains("يُشغَّل الآن"))
+                if (card != null) {
+                    card.click()
+                } else {
+                    device.click(device.displayWidth / 2, (device.displayHeight * 0.22f).toInt())
+                }
+                pause(2_000)
+                return
+            } catch (stale: StaleObjectException) {
+                pause(1_000)
+            }
         }
-        pause(2_000)
     }
 
     private fun pause(ms: Long) = Thread.sleep(ms)
