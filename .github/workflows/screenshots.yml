@@ -56,12 +56,8 @@ jobs:
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm grant com.eyadmkv.mawja android.permission.POST_NOTIFICATIONS || true
-            INSTRUMENT=$(adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner || true)
-            echo "$INSTRUMENT"
-            case "$INSTRUMENT" in
-              *"OK ("*) ;;
-              *) echo "the screenshot test did not pass"; exit 1 ;;
-            esac
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log
+            grep -q "OK (" instrument.log
             adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
             mkdir -p shots
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ || true
