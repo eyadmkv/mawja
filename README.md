@@ -4,7 +4,7 @@
 
 An internet radio app for Android, Arabic first and English too, built for my family and my portfolio. No ads, no accounts, no tracking, nothing to buy.
 
-**Latest release: 1.0.9**, 19 December 2026. [Download the APK](https://github.com/eyadmkv/mawja/releases/latest). Sideload it; the app is not on any store.
+**Latest release: 1.1.0**, 21 December 2026. [Download the APK](https://github.com/eyadmkv/mawja/releases/latest). Sideload it; the app is not on any store.
 
 <p>
   <img src="docs/screenshots/home.png" width="150" alt="Home: the most listened to stations in Egypt">

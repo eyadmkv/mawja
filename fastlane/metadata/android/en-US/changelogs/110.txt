@@ -1,0 +1,5 @@
+1.1.0 — English, and the authority's stations play.
+
+The app speaks English now: every screen, the notification, the widget and the car. It follows the phone's language, right to left in Arabic and left to right in English, and on Android 13 and up it appears in the system's per-app language settings. Numbers are Latin in both.
+
+البرنامج العام, البرنامج الثقافى ودراما إف إم, الشرق الاوسط and صوت العرب play again: they were being handed the broadcaster's web page instead of the audio. A station that cannot be reached says تعذّر تشغيل البث with its name, offers a retry, and links to the broadcaster's page.
