@@ -1,5 +1,6 @@
 package com.eyadmkv.mawja.feature.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -69,6 +71,10 @@ fun SettingsScreen(
 ) {
     var countrySheet by remember { mutableStateOf(false) }
     var themeSheet by remember { mutableStateOf(false) }
+    // Android 13 owns the per-app language, so the row is a shortcut to its own screen rather than a
+    // picker of the app's: the app stores no language of its own and the system still decides.
+    val context = LocalContext.current
+    val languageSettings = remember(context) { perAppLanguageSettings(context) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -144,6 +150,20 @@ fun SettingsScreen(
             }
 
             SettingsSection(stringResource(R.string.settings_section_look)) {
+                if (languageSettings != null) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_language),
+                        subtitle = stringResource(R.string.settings_language_hint),
+                        onClick = { runCatching { context.startActivity(languageSettings) } },
+                    )
+                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    // Nothing to open on this Android, so the row explains where the language comes
+                    // from instead of doing nothing when tapped.
+                    SettingsRow(
+                        title = stringResource(R.string.settings_language),
+                        subtitle = stringResource(R.string.settings_language_follows_phone),
+                    )
+                }
                 SettingsRow(
                     title = stringResource(R.string.settings_theme),
                     value = stringResource(themeMode.label()),
@@ -227,4 +247,18 @@ private fun ThemeMode.label(): Int = when (this) {
     ThemeMode.Light -> R.string.settings_theme_light
     ThemeMode.Dark -> R.string.settings_theme_dark
     ThemeMode.Amoled -> R.string.settings_theme_amoled
+}
+
+/**
+ * The system's per-app language screen for this app, or null where there is none: below Android 13
+ * the platform has no such setting, and a build without it (or a device that does not answer the
+ * intent) must not show a row that goes nowhere.
+ */
+private fun perAppLanguageSettings(context: android.content.Context): android.content.Intent? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    val intent = android.content.Intent(
+        android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
+        android.net.Uri.fromParts("package", context.packageName, null),
+    )
+    return intent.takeIf { it.resolveActivity(context.packageManager) != null }
 }

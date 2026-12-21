@@ -19,6 +19,9 @@
         <item quantity="many">%1$s محطة</item>
         <item quantity="other">%1$s محطة</item>
     </plurals>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_hint">العربية أو الإنجليزية، من إعدادات أندرويد</string>
+    <string name="settings_language_follows_phone">اللغة تتبع الهاتف في هذا الإصدار من أندرويد.</string>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_light">فاتح</string>
     <string name="settings_theme_system">حسب النظام</string>
