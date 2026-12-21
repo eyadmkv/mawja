@@ -68,7 +68,7 @@ jobs:
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ar/ || true
 
             adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales en
-            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest,com.eyadmkv.mawja.SurfaceIconsScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
             grep -q "OK (" instrument-en.log
             mkdir -p shots/en
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/en/ || true

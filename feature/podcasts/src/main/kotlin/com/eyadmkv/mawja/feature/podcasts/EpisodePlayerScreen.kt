@@ -63,6 +63,7 @@ import com.eyadmkv.mawja.core.podcast.Transcript
 import com.eyadmkv.mawja.core.ui.component.Odometer
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.SystemBarIconsFollowSurface
 import com.eyadmkv.mawja.core.ui.palette.ArtworkPalette
 import com.eyadmkv.mawja.core.ui.palette.rememberArtworkPalette
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
@@ -127,6 +128,9 @@ fun EpisodePlayerScreen(
         onSurface = MaterialTheme.colorScheme.onBackground,
     )
     val palette = rememberArtworkPalette(episode.imageUrl ?: show.imageUrl, fallback)
+    // This screen paints the whole window with the artwork's surface, so the system bars sit on it
+    // too: on a dark cover the default dark icons would be invisible.
+    SystemBarIconsFollowSurface(palette.surface)
     var tab by remember { mutableStateOf(PlayerTab.Listen) }
     // Search over the transcript lives in the top bar, beside share, and only on that tab.
     var searching by remember { mutableStateOf(false) }
