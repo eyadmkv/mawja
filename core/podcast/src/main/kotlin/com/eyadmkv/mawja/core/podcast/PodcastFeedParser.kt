@@ -316,7 +316,7 @@ private class FeedHandler(
         val title = FeedText.title(channel.title, limits.maxTitleChars)
             ?: FeedText.title(channel.itunesTitle, limits.maxTitleChars)
             ?: source.fallbackTitle
-            ?: FALLBACK_TITLE
+            ?: ""
         val firstItemImage = items.firstNotNullOfOrNull { it.imageHref }
         val image = channel.imageHref ?: channel.imageUrl ?: firstItemImage ?: source.fallbackImageUrl
         return PodcastShow(
@@ -362,7 +362,8 @@ private class FeedHandler(
             ?: item.mediaDuration?.trim()?.toDoubleOrNull()?.let { java.time.Duration.ofSeconds(it.toLong()) }
         val title = FeedText.title(item.title, limits.maxTitleChars)
             ?: FeedText.title(item.itunesTitle, limits.maxTitleChars)
-            ?: EPISODE_FALLBACK_TITLE
+            ?: source.fallbackEpisodeTitle
+            ?: ""
 
         return PodcastEpisode(
             id = id,
@@ -395,8 +396,7 @@ private class FeedHandler(
     }
 
     private companion object {
-        const val FALLBACK_TITLE = "بودكاست"
-        const val EPISODE_FALLBACK_TITLE = "حلقة"
+
 
         /** Per-element text cap while streaming. */
         const val MAX_ELEMENT_CHARS = 32_768

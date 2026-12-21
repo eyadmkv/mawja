@@ -57,6 +57,8 @@ class AppGraph(context: Context) {
         subscriptions = SubscriptionsStore(context.applicationContext),
         http = podcastSource,
         feedUrls = com.eyadmkv.mawja.core.datastore.FeedUrlStore(context.applicationContext),
+        fallbackShowTitle = context.getString(R.string.podcast_fallback_title),
+        fallbackEpisodeTitle = context.getString(R.string.podcast_fallback_episode_title),
     )
 
     /** Downloads live in the app's own files directory, one file per episode. */

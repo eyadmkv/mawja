@@ -20,7 +20,10 @@ import java.io.FileOutputStream
  *   adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest \
  *     com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner
  *
- * The PNGs land in the app's external files directory under shots/.
+ * The PNGs land in the app's external files directory under shots/. The test finds its way by the
+ * labels the app draws and tries each one in both languages, so the same walk runs on an Arabic
+ * build and an English one; which language it gets is decided outside it, by the phone or by the
+ * per-app language in system settings.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -38,29 +41,36 @@ class ScreenshotTest {
         pause(15_000)
         shot("01-home")
 
-        tap("استكشف")
+        tap("الإعدادات", "Settings")
+        pause(3_000)
+        shot("02-settings")
+        device.pressBack()
+        pause(2_000)
+
+        tapTab(listOf("استكشف", "Explore"), listOf("المحطات", "Stations"))
         pause(8_000)
-        shot("02-explore")
+        shot("03-explore")
 
-        tap("بودكاست")
+        tapTab(listOf("بودكاست", "Podcasts"), listOf("ابحث عن بودكاست", "Search podcasts"))
         pause(10_000)
-        shot("03-podcasts")
+        shot("04-podcasts")
 
-        tap("الرئيسية")
+
+        tapTab(listOf("الرئيسية", "Home"), listOf("الأكثر استماعًا", "Most played"))
         pause(4_000)
 
         playFirstStation()
         pause(10_000)
-        declineIfShown("ليس الآن")
+        declineIfShown("ليس الآن", "Not now")
 
         openNowPlaying()
         pause(6_000)
-        declineIfShown("ليس الآن")
-        shot("04-now-playing")
+        declineIfShown("ليس الآن", "Not now")
+        shot("05-now-playing")
 
-        tap("مؤقت النوم")
+        tap("مؤقت النوم", "Sleep timer")
         pause(4_000)
-        shot("05-sleep-timer")
+        shot("06-sleep-timer")
     }
 
     private fun launch() {
@@ -70,45 +80,66 @@ class ScreenshotTest {
             .executeShellCommand("am start -W -n com.eyadmkv.mawja/.MainActivity")
             .close()
         device.wait(Until.hasObject(By.pkg("com.eyadmkv.mawja")), 30_000)
-        declineIfShown("ليس الآن")
+        declineIfShown("ليس الآن", "Not now")
     }
 
     /** The notification rationale is the app's own sheet, and it is not part of a screen. */
-    private fun declineIfShown(label: String) {
-        val node = device.findObject(By.textContains(label)) ?: return
-        node.click()
-        pause(1_500)
+    private fun declineIfShown(vararg labels: String) {
+        for (label in labels) {
+            val node = device.findObject(By.textContains(label)) ?: continue
+            node.click()
+            pause(1_500)
+            return
+        }
     }
 
     /**
-     * Taps the first node carrying [label]. The list re-renders while it is being read, which
-     * invalidates a node that was just found, so a stale node is looked up again instead of
-     * failing the run.
+     * A tab: tapped by its label, then checked by something only that tab shows. A tab whose label
+     * is also its heading (Explore, Podcasts) would otherwise look reached when it was not.
      */
-    private fun tap(label: String) {
+    private fun tapTab(tab: List<String>, marker: List<String>) {
+        repeat(3) {
+            tap(*tab.toTypedArray())
+            pause(2_000)
+            if (marker.any { device.findObject(By.textContains(it)) != null }) return
+        }
+        println("ScreenshotTest: tab not reached: ${tab.joinToString(" / ")}")
+    }
+
+    /**
+     * Taps the first node carrying any of [labels], which are the same control in each of the app's
+     * languages: the run has to work in Arabic and in English. The list re-renders while it is
+     * being read, which invalidates a node that was just found, so a stale node is looked up again
+     * instead of failing the run.
+     */
+    private fun tap(vararg labels: String) {
         repeat(4) {
             try {
-                val node = device.findObject(By.textContains(label))
-                    ?: device.findObject(By.descContains(label))
-                if (node == null) {
-                    println("ScreenshotTest: not found: $label")
-                    return
+                for (label in labels) {
+                    val node = device.findObject(By.textContains(label))
+                        ?: device.findObject(By.descContains(label))
+                    if (node != null) {
+                        node.click()
+                        pause(1_500)
+                        return
+                    }
                 }
-                node.click()
-                pause(1_500)
+                println("ScreenshotTest: not found: ${labels.joinToString(" / ")}")
                 return
             } catch (stale: StaleObjectException) {
                 pause(1_000)
             }
         }
-        println("ScreenshotTest: gave up on: $label")
+        println("ScreenshotTest: gave up on: ${labels.joinToString(" / ")}")
     }
 
     /** Every station card plays on its own, so the first row starts a station. */
     private fun playFirstStation() {
         repeat(3) {
             try {
-                val play = device.findObjects(By.descContains("تشغيل")).firstOrNull()
+                val play = listOf("تشغيل", "Play")
+                .flatMap { device.findObjects(By.descContains(it)) }
+                .firstOrNull()
                 if (play != null) {
                     play.click()
                 } else {
@@ -127,6 +158,7 @@ class ScreenshotTest {
         repeat(3) {
             try {
                 val card = device.findObject(By.descContains("يُشغَّل الآن"))
+                    ?: device.findObject(By.descContains("Now playing"))
                 if (card != null) {
                     card.click()
                 } else {

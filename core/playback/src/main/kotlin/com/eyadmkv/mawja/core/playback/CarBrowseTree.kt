@@ -10,6 +10,9 @@ import com.eyadmkv.mawja.core.model.Station
  * runtime: [CarBrowseTree.build] takes what is cached and returns what the car will be shown, and
  * the service is the only place that turns a node into a `MediaItem`.
  */
+/** The three labels the car shows, in the app's own language, resolved by the service. */
+data class CarTitles(val root: String, val stations: String, val favorites: String)
+
 data class BrowseNode(
     val id: String,
     val title: String,
@@ -67,33 +70,34 @@ object CarBrowseTree {
     const val STATIONS_ID = "mawja:stations"
     const val FAVORITES_ID = "mawja:favorites"
 
-    private const val ROOT_TITLE = "موجة"
-    private const val STATIONS_TITLE = "المحطات"
-    private const val FAVORITES_TITLE = "المفضلة"
-
-    fun root(): BrowseNode = BrowseNode(
+    fun root(titles: CarTitles): BrowseNode = BrowseNode(
         id = ROOT_ID,
-        title = ROOT_TITLE,
+        title = titles.root,
         children = listOf(
-            BrowseNode(id = STATIONS_ID, title = STATIONS_TITLE),
-            BrowseNode(id = FAVORITES_ID, title = FAVORITES_TITLE),
+            BrowseNode(id = STATIONS_ID, title = titles.stations),
+            BrowseNode(id = FAVORITES_ID, title = titles.favorites),
         ),
     )
 
     /** The tree from what is cached, in the order the app itself would show it. */
-    fun build(stations: List<Station>, favorites: List<Station>): BrowseNode = BrowseNode(
+    fun build(
+        stations: List<Station>,
+        favorites: List<Station>,
+        titles: CarTitles,
+        language: String = "ar",
+    ): BrowseNode = BrowseNode(
         id = ROOT_ID,
-        title = ROOT_TITLE,
+        title = titles.root,
         children = listOf(
             BrowseNode(
                 id = STATIONS_ID,
-                title = STATIONS_TITLE,
-                children = stations.map { it.toNode() },
+                title = titles.stations,
+                children = stations.map { it.toNode(language) },
             ),
             BrowseNode(
                 id = FAVORITES_ID,
-                title = FAVORITES_TITLE,
-                children = favorites.map { it.toNode() },
+                title = titles.favorites,
+                children = favorites.map { it.toNode(language) },
             ),
         ),
     )
@@ -116,10 +120,10 @@ object CarBrowseTree {
         return null
     }
 
-    private fun Station.toNode(): BrowseNode = BrowseNode(
+    private fun Station.toNode(language: String): BrowseNode = BrowseNode(
         id = id,
         title = name,
-        subtitle = city ?: Countries.nameOf(countryCode),
+        subtitle = city ?: Countries.nameOf(countryCode, language),
         artworkUrl = logoUrl,
         playable = true,
     )

@@ -20,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.mawja.core.data.CustomStationError
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 
 /**
@@ -64,7 +64,7 @@ fun CustomStationsScreen(
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.settings_back),
-                    modifier = Modifier.graphicsLayer { scaleX = -1f },
+                    modifier = mirroredInRtl(),
                 )
             }
             Text(

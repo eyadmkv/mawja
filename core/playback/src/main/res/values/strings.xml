@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="playback_notification_channel_name">التشغيل</string>
+    <string name="car_root_title">موجة</string>
+    <string name="car_stations_title">المحطات</string>
+    <string name="car_favorites_title">المفضلة</string>
 </resources>

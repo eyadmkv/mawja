@@ -242,7 +242,7 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> = answerItem {
-            LibraryResult.ofItem(CarBrowseTree.root().toMediaItem(), params)
+            LibraryResult.ofItem(CarBrowseTree.root(carTitles()).toMediaItem(), params)
         }
 
         override fun onGetChildren(
@@ -309,12 +309,21 @@ class PlaybackService : MediaLibraryService() {
             }.toMutableList()
         }
 
+        /** The car's labels, in the language the app resolved for itself. */
+        private fun carTitles(): CarTitles = CarTitles(
+            root = getString(R.string.car_root_title),
+            stations = getString(R.string.car_stations_title),
+            favorites = getString(R.string.car_favorites_title),
+        )
+
+        private fun carLanguage(): String = resources.configuration.locales[0].language
+
         private fun tree(): BrowseNode = runBlocking {
             val source = CarLibrary.source
             if (source == null) {
-                CarBrowseTree.build(emptyList(), emptyList())
+                CarBrowseTree.build(emptyList(), emptyList(), carTitles(), carLanguage())
             } else {
-                CarBrowseTree.build(source.stations(), source.favorites())
+                CarBrowseTree.build(source.stations(), source.favorites(), carTitles(), carLanguage())
             }
         }
 

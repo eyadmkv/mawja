@@ -12,7 +12,12 @@ class PodcastFeedParserEdgeCaseTest {
 
     private val parser = PodcastFeedParser()
     private val fetchedAt = Instant.parse("2026-12-17T19:00:00Z")
-    private val source = FeedSource(feedUrl = "https://example.test/feed.rss", showId = "show-1")
+    private val source = FeedSource(
+        feedUrl = "https://example.test/feed.rss",
+        showId = "show-1",
+        fallbackTitle = "بودكاست",
+        fallbackEpisodeTitle = "حلقة",
+    )
 
     private fun parse(name: String): FeedResult =
         parser.parse(fixture(name), source, fetchedAt)
@@ -102,7 +107,11 @@ class PodcastFeedParserEdgeCaseTest {
         assertEquals("show-1", withId.show.id)
         val without = parser.parse(
             fixture("rss_minimal.xml"),
-            FeedSource(feedUrl = "https://example.test/feed.rss"),
+            FeedSource(
+                feedUrl = "https://example.test/feed.rss",
+                fallbackTitle = "بودكاست",
+                fallbackEpisodeTitle = "حلقة",
+            ),
             fetchedAt,
         )
         assertEquals("https://example.test/feed.rss", (without as FeedResult.Ok).feed.show.id)

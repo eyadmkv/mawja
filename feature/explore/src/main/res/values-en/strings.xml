@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_title">Explore</string>
+    <string name="explore_search">Search</string>
+    <string name="explore_genre">Genre</string>
+    <string name="explore_language">Language</string>
+    <string name="explore_country">Country</string>
+    <string name="explore_all">All</string>
+    <string name="explore_stations">Stations</string>
+    <string name="explore_sort_popular">Most played</string>
+    <string name="explore_sort_voted">Highest rated</string>
+    <string name="explore_sort_name">A to Z</string>
+    <string name="explore_empty">No stations match these filters.</string>
+    <string name="explore_empty_body">Try another genre or country.</string>
+    <string name="explore_clear">Clear filters</string>
+    <string name="explore_offline">Could not reach the station directory.</string>
+    <string name="explore_offline_body">Check your connection and try again.</string>
+    <string name="explore_retry">Try again</string>
+    <string name="station_play">Play</string>
+    <string name="station_add_favorite">Add to favorites</string>
+    <string name="station_remove_favorite">Remove from favorites</string>
+    <string name="genre_quran">Quran</string>
+    <string name="genre_islamic">Islamic</string>
+    <string name="genre_pop">Pop</string>
+    <string name="genre_news">News</string>
+    <string name="genre_classical">Classical</string>
+    <string name="genre_tarab">Tarab</string>
+    <string name="genre_sport">Sports</string>
+    <string name="genre_comedy">Comedy</string>
+    <string name="genre_talk">Talk</string>
+    <string name="language_arabic">Arabic</string>
+    <string name="language_english">English</string>
+    <string name="language_french">French</string>
+</resources>

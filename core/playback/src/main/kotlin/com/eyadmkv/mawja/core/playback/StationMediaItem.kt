@@ -23,7 +23,7 @@ import java.io.ByteArrayOutputStream
 fun Station.toMediaItem(context: Context? = null, mimeType: String? = null): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(name)
-        .setArtist(artistLine())
+        .setArtist(artistLine(languageOf(context)))
         .setIsBrowsable(false)
         .setIsPlayable(true)
 
@@ -80,8 +80,15 @@ fun Station.toBroadcastMediaItem(context: Context? = null, playback: BroadcastPl
         .toMediaItem(context, playback.mimeType)
 
 /** What sits under the station name on the lock screen: the city if there is one, else the country. */
-private fun Station.artistLine(): String =
-    city ?: Countries.nameOf(countryCode)
+private fun Station.artistLine(language: String): String =
+    city ?: Countries.nameOf(countryCode, language)
+
+/**
+ * The language the app resolved, read from the context the player was built with. Arabic is the
+ * default resource set, so a context that cannot say reads as Arabic rather than as nothing.
+ */
+private fun languageOf(context: Context?): String =
+    context?.resources?.configuration?.locales?.get(0)?.language ?: "ar"
 
 /** The fallback mark as PNG bytes, drawn from the same vector the app uses. */
 private fun waveMarkArtwork(context: Context, size: Int = 512): ByteArray? = runCatching {

@@ -12,7 +12,13 @@
     <string name="settings_country">الدولة</string>
     <string name="settings_country_hint">المحطات التي تُعرض في الرئيسية والبحث</string>
     <string name="settings_favorites">المفضلة</string>
-    <string name="settings_favorites_count">%1$d محطة</string>
+    <plurals name="settings_favorites_count">
+        <item quantity="one">%1$s محطة</item>
+        <item quantity="two">%1$s محطتان</item>
+        <item quantity="few">%1$s محطات</item>
+        <item quantity="many">%1$s محطة</item>
+        <item quantity="other">%1$s محطة</item>
+    </plurals>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_light">فاتح</string>
     <string name="settings_theme_system">حسب النظام</string>
@@ -49,7 +55,7 @@
     <string name="settings_backup_import_hint">يقرأ الملف كاملًا أو يرفضه، ولا يطبّق نصفه</string>
     <string name="settings_backup_done">تم حفظ النسخة الاحتياطية.</string>
     <string name="settings_backup_failed">تعذّر حفظ الملف.</string>
-    <string name="settings_backup_restored">استُعيدت %1$d محطة و%2$d متابعة.</string>
+    <string name="settings_backup_restored">استُعيدت %1$s محطة و%2$s متابعة.</string>
     <string name="settings_backup_refused">هذا الملف ليس نسخة احتياطية من موجة.</string>
     <string name="settings_backup_read_failed">تعذّر قراءة الملف.</string>
 </resources>

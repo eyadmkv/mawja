@@ -22,6 +22,7 @@ class PodcastFeedParserTest {
         showId = "985515827",
         fallbackTitle = "عنوان من الدليل",
         fallbackImageUrl = "https://example.test/art.jpg",
+        fallbackEpisodeTitle = "حلقة",
     )
 
     private fun parse(name: String, feedSource: FeedSource = source): FeedResult =
@@ -167,7 +168,11 @@ class PodcastFeedParserTest {
             <rss version="2.0"><channel>
               <item><title>حلقة</title><enclosure url="https://example.test/x.mp3"/></item>
             </channel></rss>""".toByteArray()
-        val result = parser.parse(xml, FeedSource("https://example.test/blank.rss"), fetchedAt)
+        val result = parser.parse(
+            xml,
+            FeedSource("https://example.test/blank.rss", fallbackTitle = "بودكاست"),
+            fetchedAt,
+        )
         val feed = (result as FeedResult.Ok).feed
         assertEquals("بودكاست", feed.show.title)
         assertEquals("https://example.test/blank.rss", feed.show.id)

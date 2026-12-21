@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="station_live">Live</string>
+    <string name="station_more">More options</string>
+    <string name="station_share">Share station</string>
+    <string name="favorites_entry">Favorites</string>
+    <string name="settings_entry">Settings</string>
+    <string name="sleep_dial">Sleep timer</string>
+    <string name="sleep_dial_unit">min</string>
+    <string name="sleep_dial_more">Add five minutes</string>
+    <string name="sleep_dial_less">Remove five minutes</string>
+</resources>

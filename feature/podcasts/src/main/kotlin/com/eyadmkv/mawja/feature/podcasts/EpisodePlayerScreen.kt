@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import java.util.Locale
 import com.eyadmkv.mawja.core.podcast.PodcastEpisode
 import com.eyadmkv.mawja.core.podcast.PodcastShow
@@ -149,8 +149,8 @@ fun EpisodePlayerScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = palette.onSurface,
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.size(24.dp).graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = Modifier.size(24.dp).then(mirroredInRtl()),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -399,10 +399,11 @@ private fun ListenTab(
                 // The index counts from one, so the first episode is index 1 and has nothing before it.
                 IconButton(onClick = onPrevious, enabled = position.index > 1, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
                         contentDescription = stringResource(R.string.player_previous_episode),
                         tint = palette.onSurface.copy(alpha = if (position.index > 1) 0.8f else 0.3f),
-                        modifier = Modifier.size(20.dp),
+                        // the glyph points left, and is mirrored only when the layout reads right to left
+                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
                     )
                 }
                 PositionIndicator(
@@ -412,10 +413,11 @@ private fun ListenTab(
                 )
                 IconButton(onClick = onNext, enabled = position.index < position.total, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
                         contentDescription = stringResource(R.string.player_next_episode),
                         tint = palette.onSurface.copy(alpha = if (position.index < position.total) 0.8f else 0.3f),
-                        modifier = Modifier.size(20.dp),
+                        // the glyph points right, and is mirrored only when the layout reads right to left
+                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
                     )
                 }
             }
@@ -430,8 +432,8 @@ private fun ListenTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            // Back 15 on the right with an anticlockwise curl, forward 30 on the left with a
-            // clockwise one: positions swap in RTL, the glyphs never mirror.
+            // Back 15 on the right and forward 30 on the left in Arabic, the other way round in
+            // English, and each glyph mirrored with the layout so its arrow points that way too.
             SkipControl(
                 icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_replay_15,
                 label = stringResource(R.string.player_back_15),
@@ -549,7 +551,7 @@ private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
         animationSpec = if (motionReduced) snap() else tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "episode position",
     )
-    val spoken = stringResource(R.string.player_position, index, total)
+    val spoken = stringResource(R.string.player_position, index.toString(), total.toString())
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -560,7 +562,7 @@ private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
             color = palette.onSurface.copy(alpha = 0.75f),
         )
         Text(
-            text = stringResource(R.string.player_position_of, total),
+            text = stringResource(R.string.player_position_of, total.toString()),
             style = MaterialTheme.typography.labelMedium,
             color = palette.onSurface.copy(alpha = 0.75f),
             modifier = Modifier.padding(start = 4.dp),
@@ -587,7 +589,9 @@ private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onCli
             icon = icon,
             contentDescription = label,
             tint = palette.onSurface.copy(alpha = if (pressed) 1f else 0.8f),
-            modifier = Modifier.size(30.dp),
+            // The curl and the arrowhead point the way the text reads: right in an RTL layout,
+            // left in an LTR one. The number beside it is text and never flips.
+            modifier = Modifier.size(30.dp).then(mirroredInRtl()),
         )
     }
 }

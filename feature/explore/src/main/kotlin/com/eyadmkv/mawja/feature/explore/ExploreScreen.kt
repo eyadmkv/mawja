@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -293,7 +294,7 @@ fun ExploreScreen(
                 Picker.Genre -> GENRES.map { it.value to stringResource(it.label) }
                 Picker.Language -> LANGUAGES.map { it.value to stringResource(it.label) }
                 Picker.Country -> listOf<Pair<String?, String>>(null to stringResource(R.string.explore_all)) +
-                    Countries.all.map { it.code to it.arabicName }
+                    Countries.all.map { it.code to it.name(LocalConfiguration.current.locales[0].language) }
             },
             optionKey = { it.first ?: "all" },
             isSelected = { option ->
@@ -356,7 +357,8 @@ private fun languageLabel(value: String?): String {
 @Composable
 private fun countryLabel(code: String?): String {
     val country = Countries.all.firstOrNull { it.code == code }
-    return country?.arabicName ?: stringResource(R.string.explore_all)
+    return country?.name(LocalConfiguration.current.locales[0].language)
+        ?: stringResource(R.string.explore_all)
 }
 
 @Composable

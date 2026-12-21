@@ -93,11 +93,12 @@ change the market.
    radio is live and has no timeline. A podcast is a recording with a fixed length, so the hero of
    that screen is the seek bar. The wave stays where it means something: live radio, the player bar,
    and the row that is playing.
-2. **Skip direction is fixed, not mirrored.** The right-hand control goes back 15 seconds and its
-   arrow curls anticlockwise; the left-hand one goes forward 30 and curls clockwise. Positions swap
-   for RTL, glyphs do not: a mirrored rewind arrow reads as "forward" to anyone who has used a
-   player in either direction, and the number inside would then contradict the curl. This needs two
-   new icons in the app's line style, drawn unmirrored, and no screen applies a horizontal flip to
+2. **Skip direction follows the language.** The right-hand control goes back 15 seconds and the
+   left-hand one forward 30, so the positions swap for RTL, and the glyphs mirror with the layout as
+   well: in Arabic the rewind arrow curls to the right and the forward arrow to the left. That is his
+   call, made after this note first kept the glyphs unmirrored. Neither icon carries a number, as in
+   the mockup he approved, so the curl is the only thing saying which way is which. This needs two
+   new icons in the app's line style, mirrored only in an RTL layout, and no screen applies a
    them.
 3. **The signal orange follows the design system's current rule.** It means live and running: the
    play/pause control and an active sleep timer, and nothing else. Where both appear on one screen,
@@ -106,7 +107,10 @@ change the market.
    object and the sleep chip's `29:14` is accent text on a neutral container. On the show page the
    episode rows carry plain `onSurfaceVariant` play glyphs on `surfaceContainerHighest`, because the
    bar's button is already the one signal object there.
-4. **Numbers are Latin digits, left to right**, matching `SleepDial`'s counter ("Numbers read left
+4. **Numbers are Latin digits, left to right**, everywhere, the sleep sheet's preset chips included:
+   the chips used to take their digits from the Arabic resources and showed ٦٠/٤٥/٣٠/١٥ while the
+   dial beside them showed 30. Every count string now takes an already-formatted number, so the
+   digits do not change with the language. This matches `SleepDial`'s counter ("Numbers read left
    to right even in an RTL app"). Times are `42:10` and `-1:30:55`, not `٤٢:١٠`.
 5. **The player bar shows the episode title, not the show name.** It answers "what is playing".
 6. **The podcast surfaces keep the system palette.** The artwork palette from M4 will tint the
@@ -121,7 +125,7 @@ change the market.
    which covers stations and shows in one change.
 3. **The player and media session.** Episodes need the same service with `seekTo`, resume position
    and a speed parameter.
-4. **Two new icons** in the app's line style: replay-15 and forward-30, drawn unmirrored. Everything
+4. **Two new icons** in the app's line style: replay-15 and forward-30, mirrored with the layout. Everything
    else in the three screens already exists in `core/ui/res/drawable`, including `ic_timer` for the
    sleep control, which landed with the sleep timer itself.
 5. **Module wiring**: `settings.gradle.kts`, the version catalog if the parser needs a dependency (it

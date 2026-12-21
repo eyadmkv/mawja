@@ -74,11 +74,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -157,6 +156,11 @@ class MainActivity : ComponentActivity() {
     /** The station id from a link, cold or warm; the app clears it once it has acted on it. */
     private val incomingLink = mutableStateOf<String?>(null)
 
+    /** The activity attaches to a context whose language the app resolved for itself. */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -181,10 +185,9 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.Dark, ThemeMode.Amoled -> true
                 }
                 MawjaTheme(darkTheme = dark, amoled = themeMode == ThemeMode.Amoled) {
-                    // Arabic only: the layout direction is the app's, not the device's.
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        MawjaApp(graph, incomingLink, themeMode)
-                    }
+                    // The layout direction follows the resolved locale: Arabic reads right to left,
+                    // English left to right, and nothing here forces either.
+                    MawjaApp(graph, incomingLink, themeMode)
                 }
             }
         }
@@ -433,8 +436,8 @@ private fun MawjaApp(
                 is RestoreOutcome.Restored ->
                     context.getString(
                         SettingsR.string.settings_backup_restored,
-                        outcome.report.favorites,
-                        outcome.report.subscriptions,
+                        outcome.report.favorites.toString(),
+                        outcome.report.subscriptions.toString(),
                     )
             }
             favorites = repository.favoriteIds()
@@ -734,7 +737,9 @@ private fun MawjaApp(
                             val podcastsState by podcastsViewModel.state.collectWhileStarted()
                             PodcastsScreen(
                                 state = podcastsState,
-                                countryName = Countries.byCode(currentCountry)?.arabicName.orEmpty(),
+                                countryName = Countries.byCode(currentCountry)
+                                    ?.name(LocalConfiguration.current.locales[0].language)
+                                    .orEmpty(),
                                 onQueryChange = podcastsViewModel::onQueryChange,
                                 onGenre = podcastsViewModel::selectGenre,
                                 onToggleSubscription = podcastsViewModel::toggleSubscription,
@@ -945,7 +950,10 @@ private fun MawjaApp(
                                 countryCode = currentCountry,
                                 sleepTimerValue = sleep.label
                                     ?: stringResource(SettingsR.string.settings_sleep_timer_off),
-                                countryLabel = homeState.countryLabel,
+                                countryLabel = Countries.nameOf(
+                                    currentCountry,
+                                    LocalConfiguration.current.locales[0].language,
+                                ),
                                 favoritesCount = favoriteStations.size,
                                 versionName = BuildConfig.VERSION_NAME,
                                 onCountrySelected = homeViewModel::selectCountry,
@@ -1422,7 +1430,7 @@ private fun UpdatePrompt(graph: AppGraph) {
                         Text(
                             text = stringResource(
                                 R.string.update_downloading_body,
-                                (progress * 100f).toInt().coerceIn(0, 100),
+                                (progress * 100f).toInt().coerceIn(0, 100).toString(),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -25,8 +25,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val stations: List<Station> = emptyList(),
     val offline: Boolean = false,
-    /** The market the list is for: the Arabic name in the header, the code for the switcher. */
-    val countryLabel: String = Countries.default.arabicName,
+    /** The market the list is for; the header names it in the app's own language. */
     val countryCode: String = Countries.default.code,
 )
 
@@ -47,7 +46,6 @@ class HomeViewModel(
                 if (code == currentCountry && _state.value.stations.isNotEmpty()) return@collect
                 currentCountry = code
                 _state.value = HomeUiState(
-                    countryLabel = Countries.nameOf(code),
                     countryCode = code,
                     isLoading = true,
                 )
@@ -75,7 +73,6 @@ class HomeViewModel(
                     stations = stations,
                     offline = !reached && stations.isEmpty(),
                     isLoading = false,
-                    countryLabel = Countries.nameOf(country),
                     countryCode = country,
                 )
             }

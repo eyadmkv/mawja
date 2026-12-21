@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_back">Back</string>
+    <string name="favorites_empty">No saved stations yet. Tap the star on any station to keep it here.</string>
+    <string name="favorites_reorder_handle">Reorder handle</string>
+    <string name="favorites_move_up">Move up</string>
+    <string name="favorites_move_down">Move down</string>
+</resources>

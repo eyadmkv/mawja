@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_title">Now playing</string>
+    <string name="now_playing_close">Close</string>
+    <string name="now_playing_share">Share this station</string>
+    <string name="sleep_sheet_title">Sleep timer</string>
+    <string name="sleep_start">Start</string>
+    <string name="sleep_cancel">Cancel</string>
+    <string name="sleep_stop">Stop timer</string>
+    <string name="sleep_running">Sound stops in</string>
+    <string name="sleep_minutes_chip">%1$s</string>
+    <string name="now_playing_sleep">Sleep timer</string>
+    <string name="now_playing_volume">Volume</string>
+</resources>

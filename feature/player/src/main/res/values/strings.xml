@@ -8,7 +8,7 @@
     <string name="sleep_cancel">إلغاء</string>
     <string name="sleep_stop">أوقف المؤقت</string>
     <string name="sleep_running">يتوقف الصوت بعد</string>
-    <string name="sleep_minutes_chip">%1$d</string>
+    <string name="sleep_minutes_chip">%1$s</string>
     <string name="now_playing_sleep">مؤقت النوم</string>
     <string name="now_playing_volume">مستوى الصوت</string>
 </resources>
