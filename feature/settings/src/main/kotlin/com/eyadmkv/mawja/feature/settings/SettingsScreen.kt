@@ -207,6 +207,14 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_app_hint),
                     value = versionName,
                 )
+                // Both stores ask for the policy inside the app, not only in the listing. One page
+                // on the web serves both languages, so this opens it rather than keeping a second
+                // copy here that could drift from the published one.
+                SettingsRow(
+                    title = stringResource(R.string.settings_privacy),
+                    subtitle = stringResource(R.string.settings_privacy_hint),
+                    onClick = { openPrivacyPolicy(context) },
+                )
             }
 
             // Room to scroll the last row clear of the gesture bar, whatever height that bar is.
@@ -261,4 +269,22 @@ private fun perAppLanguageSettings(context: android.content.Context): android.co
         android.net.Uri.fromParts("package", context.packageName, null),
     )
     return intent.takeIf { it.resolveActivity(context.packageManager) != null }
+}
+
+/**
+ * Opens the privacy policy in the browser. The page is the app's own and covers both languages, so
+ * the app keeps no copy of the text; a device with nothing to open a web page is the only case
+ * where the link has to say the address instead of following it.
+ */
+private fun openPrivacyPolicy(context: android.content.Context) {
+    val url = context.getString(R.string.settings_privacy_url)
+    val intent = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse(url),
+    )
+    if (intent.resolveActivity(context.packageManager) == null) {
+        android.widget.Toast.makeText(context, url, android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    context.startActivity(intent)
 }

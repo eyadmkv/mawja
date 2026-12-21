@@ -27,6 +27,9 @@
     <string name="settings_theme_dark_soon">Dark mode is still being designed</string>
     <string name="settings_app_name">Mawja</string>
     <string name="settings_app_hint">Arabic radio, with no ads and no account</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_privacy_hint">What stays on your phone and what leaves it</string>
+    <string name="settings_privacy_url" translatable="false">https://eyadmkv.vercel.app/mawja/privacy</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_downloads_mobile_data">Download episodes over mobile data</string>
     <string name="settings_downloads_mobile_data_hint">Off, so your data is not used without you knowing.</string>
