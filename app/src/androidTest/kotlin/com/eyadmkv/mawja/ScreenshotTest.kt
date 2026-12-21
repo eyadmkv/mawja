@@ -55,6 +55,15 @@ class ScreenshotTest {
         pause(10_000)
         shot("04-podcasts")
 
+        // One episode open, because the transport row is the one place where a glyph has to point
+        // the way the language reads. The chart is live data, so this is a tap by position: the
+        // first show, then the first episode on it.
+        tapAt(0.5f, 0.32f)
+        pause(9_000)
+        tapAt(0.5f, 0.58f)
+        pause(7_000)
+        shot("05-episode-player")
+
         tap("الرئيسية", "Home")
         pause(4_000)
 
@@ -65,11 +74,11 @@ class ScreenshotTest {
         openNowPlaying()
         pause(6_000)
         declineIfShown("ليس الآن", "Not now")
-        shot("05-now-playing")
+        shot("06-now-playing")
 
         tap("مؤقت النوم", "Sleep timer")
         pause(4_000)
-        shot("06-sleep-timer")
+        shot("07-sleep-timer")
     }
 
     private fun launch() {
@@ -156,6 +165,12 @@ class ScreenshotTest {
                 pause(1_000)
             }
         }
+    }
+
+    /** A tap at a fraction of the screen, for the lists whose content is live data. */
+    private fun tapAt(x: Float, y: Float) {
+        device.click((device.displayWidth * x).toInt(), (device.displayHeight * y).toInt())
+        pause(1_500)
     }
 
     private fun pause(ms: Long) = Thread.sleep(ms)
