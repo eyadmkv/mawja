@@ -48,8 +48,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.eyadmkv.mawja.ScreenshotTest
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.eyadmkv.mawja.ScreenshotTest
             mkdir -p shots
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/
             ls -l shots

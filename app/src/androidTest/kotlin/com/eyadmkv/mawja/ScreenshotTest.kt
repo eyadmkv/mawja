@@ -91,9 +91,15 @@ class ScreenshotTest {
         pause(1_500)
     }
 
-    /** The first station sits under the header and the country pill. */
+    /** Every station card carries a play button; the first one is the top of the list. */
     private fun playFirstStation() {
-        device.click(device.displayWidth / 2, (device.displayHeight * 0.40f).toInt())
+        val play = device.findObjects(By.descContains("تشغيل")).firstOrNull()
+        if (play != null) {
+            play.click()
+        } else {
+            device.click(device.displayWidth / 2, (device.displayHeight * 0.40f).toInt())
+        }
+        pause(1_500)
     }
 
     /** The player bar runs along the bottom, above the navigation bar. */
