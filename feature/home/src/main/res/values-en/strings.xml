@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mawja</string>
+    <string name="home_top_heading">Most played</string>
+    <string name="home_choose_country">Choose a country</string>
+    <string name="home_offline">Offline. Showing the stations saved on this device.</string>
+    <string name="home_saved_to_favorites">Added to favorites</string>
+    <string name="home_removed_from_favorites">Removed from favorites</string>
+    <string name="home_search">Search</string>
+    <string name="action_undo">Undo</string>
+    <string name="home_now_playing">Now playing</string>
+    <string name="home_show_grid">Show as grid</string>
+    <string name="home_show_list">Show as list</string>
+</resources>

@@ -22,7 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.eyadmkv.mawja.core.model.ThemeMode
 import com.eyadmkv.mawja.core.ui.R as UiR
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import com.eyadmkv.mawja.core.ui.component.ChoiceSheet
 import com.eyadmkv.mawja.core.ui.component.SettingsRow
 import com.eyadmkv.mawja.core.ui.component.SettingsSection
@@ -80,8 +81,8 @@ fun SettingsScreen(
                 MawjaIcon(
                     icon = UiR.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.settings_back),
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = mirroredInRtl(),
                 )
             }
             Text(
@@ -118,13 +119,13 @@ fun SettingsScreen(
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_favorites),
-                    value = stringResource(R.string.settings_favorites_count, favoritesCount),
+                    value = pluralStringResource(R.plurals.settings_favorites_count, favoritesCount, favoritesCount),
                     onClick = onFavorites,
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_custom_stations),
                     subtitle = stringResource(R.string.settings_custom_stations_hint),
-                    value = stringResource(R.string.settings_favorites_count, customStationsCount),
+                    value = pluralStringResource(R.plurals.settings_favorites_count, customStationsCount, customStationsCount),
                     onClick = onCustomStations,
                 )
             }

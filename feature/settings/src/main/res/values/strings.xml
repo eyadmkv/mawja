@@ -12,7 +12,13 @@
     <string name="settings_country">الدولة</string>
     <string name="settings_country_hint">المحطات التي تُعرض في الرئيسية والبحث</string>
     <string name="settings_favorites">المفضلة</string>
-    <string name="settings_favorites_count">%1$d محطة</string>
+    <plurals name="settings_favorites_count">
+        <item quantity="one">%1$d محطة</item>
+        <item quantity="two">%1$d محطتان</item>
+        <item quantity="few">%1$d محطات</item>
+        <item quantity="many">%1$d محطة</item>
+        <item quantity="other">%1$d محطة</item>
+    </plurals>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_light">فاتح</string>
     <string name="settings_theme_system">حسب النظام</string>

@@ -44,6 +44,7 @@ import com.eyadmkv.mawja.core.ui.component.stationMeta
 import com.eyadmkv.mawja.core.ui.component.stationRowShape
 import com.eyadmkv.mawja.core.ui.component.StationTile
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 
 /**
  * Search: the same rows as the stream, so a result looks like the thing you were already looking at.
@@ -94,8 +95,8 @@ fun SearchScreen(
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.search_back),
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = mirroredInRtl(),
                 )
             }
             TextField(

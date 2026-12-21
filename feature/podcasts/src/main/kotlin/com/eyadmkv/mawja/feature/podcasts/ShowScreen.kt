@@ -44,9 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -56,6 +57,7 @@ import com.eyadmkv.mawja.core.podcast.PodcastShow
 import com.eyadmkv.mawja.core.ui.component.MawjaSheet
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.rememberMotionReduced
 import java.time.Duration
@@ -63,6 +65,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.eyadmkv.mawja.core.ui.theme.rememberLargeText
+import java.util.Locale
 
 /**
  * A show: its artwork and publisher, one subscribe control, and its episodes newest first.
@@ -103,8 +106,8 @@ fun ShowScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.size(24.dp).graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = Modifier.size(24.dp).then(mirroredInRtl()),
                 )
             }
         }
@@ -144,7 +147,7 @@ fun ShowScreen(
                 val count = state.episodes.size
                 if (count > 0) {
                     Text(
-                        text = stringResource(R.string.podcasts_episode_count, count),
+                        text = pluralStringResource(R.plurals.podcasts_episode_count, count, count),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
@@ -477,7 +480,7 @@ private fun EpisodeRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val meta = episodeMeta(episode)
+            val meta = episodeMeta(episode, LocalConfiguration.current.locales[0])
             if (meta.isNotEmpty()) {
                 Text(
                     text = meta,
@@ -504,20 +507,19 @@ private fun EpisodeRow(
     }
 }
 
-/** The published date and the duration, when the feed gave one. Latin digits, as the app writes numbers. */
-private fun episodeMeta(episode: PodcastEpisode): String = buildList {
-    episode.publishedAt?.let { add(formatDate(it)) }
+/**
+ * The published date and the duration, when the feed gave one. Latin digits, as the app writes
+ * numbers, with the month named in the app's own language rather than a list kept in the code.
+ */
+private fun episodeMeta(episode: PodcastEpisode, locale: Locale): String = buildList {
+    episode.publishedAt?.let { add(formatDate(it, locale)) }
     episode.duration?.let { add(formatDuration(it)) }
 }.joinToString(" \u00B7 ")
 
-private val MONTHS = listOf(
-    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
-)
-
-private fun formatDate(instant: Instant): String {
+private fun formatDate(instant: Instant, locale: Locale): String {
     val date = instant.atZone(ZoneId.systemDefault()).toLocalDate()
-    return "%d %s".format(date.dayOfMonth, MONTHS[date.monthValue - 1])
+    val month = date.format(DateTimeFormatter.ofPattern("MMMM", locale))
+    return "${date.dayOfMonth} $month"
 }
 
 private fun formatDuration(duration: Duration): String {
