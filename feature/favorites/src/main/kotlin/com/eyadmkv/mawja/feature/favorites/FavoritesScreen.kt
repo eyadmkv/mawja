@@ -54,6 +54,7 @@ import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.FavoriteButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
 
@@ -105,8 +106,8 @@ fun FavoritesScreen(
                 MawjaIcon(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.favorites_back),
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = mirroredInRtl(),
                 )
             }
             Text(

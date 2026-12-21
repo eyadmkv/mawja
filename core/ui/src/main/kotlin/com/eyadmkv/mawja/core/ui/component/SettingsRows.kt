@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.eyadmkv.mawja.core.ui.R
+import com.eyadmkv.mawja.core.ui.forwardChevronRotation
 import com.eyadmkv.mawja.core.ui.icon.MawjaIcon
 import com.eyadmkv.mawja.core.ui.theme.Containers
 import com.eyadmkv.mawja.core.ui.theme.MawjaSpacing
@@ -104,6 +105,8 @@ fun SettingsRow(
     leading: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    // Read here, in composition: the chevron's turn follows the layout direction.
+    val chevronRotation = forwardChevronRotation()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -142,10 +145,10 @@ fun SettingsRow(
             MawjaIcon(
                 icon = R.drawable.ic_chevron_down,
                 contentDescription = null,
-                // points the way the app reads: left, because RTL reads right to left
+                // points the way the app reads: right in an LTR layout, left in an RTL one
                 modifier = Modifier
                     .padding(start = MawjaSpacing.small)
-                    .graphicsLayer { rotationZ = 90f },
+                    .graphicsLayer { rotationZ = chevronRotation },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

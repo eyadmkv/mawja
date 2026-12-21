@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import java.util.Locale
 import com.eyadmkv.mawja.core.podcast.PodcastEpisode
 import com.eyadmkv.mawja.core.podcast.PodcastShow
@@ -149,8 +149,8 @@ fun EpisodePlayerScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = palette.onSurface,
-                    // the glyph points left; RTL needs it pointing right
-                    modifier = Modifier.size(24.dp).graphicsLayer { scaleX = -1f },
+                    // the glyph points left, and is mirrored only when the layout reads right to left
+                    modifier = Modifier.size(24.dp).then(mirroredInRtl()),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -399,10 +399,11 @@ private fun ListenTab(
                 // The index counts from one, so the first episode is index 1 and has nothing before it.
                 IconButton(onClick = onPrevious, enabled = position.index > 1, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
                         contentDescription = stringResource(R.string.player_previous_episode),
                         tint = palette.onSurface.copy(alpha = if (position.index > 1) 0.8f else 0.3f),
-                        modifier = Modifier.size(20.dp),
+                        // the glyph points left, and is mirrored only when the layout reads right to left
+                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
                     )
                 }
                 PositionIndicator(
@@ -412,10 +413,11 @@ private fun ListenTab(
                 )
                 IconButton(onClick = onNext, enabled = position.index < position.total, modifier = Modifier.heightIn(min = 48.dp)) {
                     MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
+                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
                         contentDescription = stringResource(R.string.player_next_episode),
                         tint = palette.onSurface.copy(alpha = if (position.index < position.total) 0.8f else 0.3f),
-                        modifier = Modifier.size(20.dp),
+                        // the glyph points right, and is mirrored only when the layout reads right to left
+                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
                     )
                 }
             }

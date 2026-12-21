@@ -19,6 +19,11 @@ class MawjaApplication : Application(), SingletonImageLoader.Factory {
 
     val graph: AppGraph by lazy { AppGraph(this) }
 
+    /** Everything the app builds from this context speaks the language the app resolved. */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The car may start the service before any screen exists, so the tree's source is filled in

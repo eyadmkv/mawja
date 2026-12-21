@@ -84,4 +84,9 @@ data class FeedSource(
     val showId: String? = null,
     val fallbackTitle: String? = null,
     val fallbackImageUrl: String? = null,
+    /**
+     * What an episode with no title of its own is called. Supplied by the app, in its own language,
+     * because the parser is pure Kotlin and has no resources to read.
+     */
+    val fallbackEpisodeTitle: String? = null,
 )

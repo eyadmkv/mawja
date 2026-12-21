@@ -29,9 +29,11 @@ class CarBrowseTreeTest {
     )
     private val favorites = listOf(station("s2", "الدحيح"))
 
+    private val titles = CarTitles(root = "موجة", stations = "المحطات", favorites = "المفضلة")
+
     @Test
     fun `the root is browsable and carries the two categories`() {
-        val tree = CarBrowseTree.build(stations, favorites)
+        val tree = CarBrowseTree.build(stations, favorites, titles)
 
         assertEquals(CarBrowseTree.ROOT_ID, tree.id)
         assertTrue("the root must be browsable or the car cannot open it", tree.browsable)
@@ -44,7 +46,7 @@ class CarBrowseTreeTest {
 
     @Test
     fun `stations are playable items with their own identity`() {
-        val tree = CarBrowseTree.build(stations, favorites)
+        val tree = CarBrowseTree.build(stations, favorites, titles)
         val children = CarBrowseTree.childrenOf(tree, CarBrowseTree.STATIONS_ID)
 
         assertEquals(listOf("s1", "s2"), children.map { it.id })
@@ -56,13 +58,13 @@ class CarBrowseTreeTest {
 
     @Test
     fun `favourites are their own category and can be empty without disappearing`() {
-        val withFavorites = CarBrowseTree.build(stations, favorites)
+        val withFavorites = CarBrowseTree.build(stations, favorites, titles)
         assertEquals(
             listOf("s2"),
             CarBrowseTree.childrenOf(withFavorites, CarBrowseTree.FAVORITES_ID).map { it.id },
         )
 
-        val empty = CarBrowseTree.build(stations, emptyList())
+        val empty = CarBrowseTree.build(stations, emptyList(), titles)
         assertTrue(
             "an empty favourites category must still be there, or the car looks broken",
             empty.children.any { it.id == CarBrowseTree.FAVORITES_ID },
@@ -72,21 +74,21 @@ class CarBrowseTreeTest {
 
     @Test
     fun `a tree with nothing cached still answers`() {
-        val empty = CarBrowseTree.build(emptyList(), emptyList())
+        val empty = CarBrowseTree.build(emptyList(), emptyList(), titles)
         assertEquals(2, empty.children.size)
         assertTrue(CarBrowseTree.childrenOf(empty, CarBrowseTree.STATIONS_ID).isEmpty())
     }
 
     @Test
     fun `an unknown id resolves to nothing rather than to a wrong item`() {
-        val tree = CarBrowseTree.build(stations, favorites)
+        val tree = CarBrowseTree.build(stations, favorites, titles)
         assertNull(CarBrowseTree.nodeOf(tree, "no-such-station"))
         assertTrue(CarBrowseTree.childrenOf(tree, "no-such-category").isEmpty())
     }
 
     @Test
     fun `every node can be found by id, which is what the car asks for`() {
-        val tree = CarBrowseTree.build(stations, favorites)
+        val tree = CarBrowseTree.build(stations, favorites, titles)
         assertEquals("s1", CarBrowseTree.nodeOf(tree, "s1")?.id)
         assertEquals(CarBrowseTree.STATIONS_ID, CarBrowseTree.nodeOf(tree, CarBrowseTree.STATIONS_ID)?.id)
         assertEquals(CarBrowseTree.ROOT_ID, CarBrowseTree.nodeOf(tree, CarBrowseTree.ROOT_ID)?.id)

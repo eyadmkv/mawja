@@ -35,6 +35,9 @@ class PodcastRepository(
     private val reader: TranscriptReader = TranscriptReader(),
     private val feedUrls: FeedUrlCache = InMemoryFeedUrlCache(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** What a feed that gives no show title, or no episode title, is called. The app's language. */
+    private val fallbackShowTitle: String = "Podcast",
+    private val fallbackEpisodeTitle: String = "Episode",
 ) {
 
     suspend fun topShows(countryCode: String, limit: Int = CHART_LIMIT): DirectoryResult<List<PodcastShow>> =
@@ -80,8 +83,9 @@ class PodcastRepository(
             source = FeedSource(
                 feedUrl = url,
                 showId = show.id,
-                fallbackTitle = show.title,
+                fallbackTitle = show.title.ifBlank { fallbackShowTitle },
                 fallbackImageUrl = show.imageUrl,
+                fallbackEpisodeTitle = fallbackEpisodeTitle,
             ),
         )
     }

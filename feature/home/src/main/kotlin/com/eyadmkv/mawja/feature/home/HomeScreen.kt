@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.model.Countries
 import com.eyadmkv.mawja.core.model.LayoutMode
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.CountrySheet
@@ -233,7 +235,10 @@ fun HomeScreen(
                         )
                     }
                     CountryPill(
-                        label = state.countryLabel,
+                        label = Countries.nameOf(
+                            state.countryCode,
+                            LocalConfiguration.current.locales[0].language,
+                        ),
                         onClick = { countrySheet = true },
                     )
                 }

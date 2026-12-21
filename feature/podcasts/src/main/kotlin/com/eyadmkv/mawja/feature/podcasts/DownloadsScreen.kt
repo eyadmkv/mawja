@@ -22,12 +22,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.eyadmkv.mawja.core.ui.mirroredInRtl
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,10 +74,10 @@ fun DownloadsScreen(
                     icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.podcasts_back),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    // the glyph points left; RTL needs it pointing right
+                    // the glyph points left, and is mirrored only when the layout reads right to left
                     modifier = Modifier
                         .size(24.dp)
-                        .graphicsLayer { scaleX = -1f },
+                        .then(mirroredInRtl()),
                 )
             }
             Text(
