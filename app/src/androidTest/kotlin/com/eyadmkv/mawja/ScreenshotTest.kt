@@ -47,24 +47,16 @@ class ScreenshotTest {
         device.pressBack()
         pause(2_000)
 
-        tap("استكشف", "Explore")
+        tapTab(listOf("استكشف", "Explore"), listOf("المحطات", "Stations"))
         pause(8_000)
         shot("03-explore")
 
-        tap("بودكاست", "Podcasts")
+        tapTab(listOf("بودكاست", "Podcasts"), listOf("ابحث عن بودكاست", "Search podcasts"))
         pause(10_000)
         shot("04-podcasts")
 
-        // One episode open, because the transport row is the one place where a glyph has to point
-        // the way the language reads. The chart is live data, so this is a tap by position: the
-        // first show, then the first episode on it.
-        tapAt(0.5f, 0.32f)
-        pause(9_000)
-        tapAt(0.5f, 0.58f)
-        pause(7_000)
-        shot("05-episode-player")
 
-        tap("الرئيسية", "Home")
+        tapTab(listOf("الرئيسية", "Home"), listOf("الأكثر استماعًا", "Most played"))
         pause(4_000)
 
         playFirstStation()
@@ -74,11 +66,11 @@ class ScreenshotTest {
         openNowPlaying()
         pause(6_000)
         declineIfShown("ليس الآن", "Not now")
-        shot("06-now-playing")
+        shot("05-now-playing")
 
         tap("مؤقت النوم", "Sleep timer")
         pause(4_000)
-        shot("07-sleep-timer")
+        shot("06-sleep-timer")
     }
 
     private fun launch() {
@@ -99,6 +91,19 @@ class ScreenshotTest {
             pause(1_500)
             return
         }
+    }
+
+    /**
+     * A tab: tapped by its label, then checked by something only that tab shows. A tab whose label
+     * is also its heading (Explore, Podcasts) would otherwise look reached when it was not.
+     */
+    private fun tapTab(tab: List<String>, marker: List<String>) {
+        repeat(3) {
+            tap(*tab.toTypedArray())
+            pause(2_000)
+            if (marker.any { device.findObject(By.textContains(it)) != null }) return
+        }
+        println("ScreenshotTest: tab not reached: ${tab.joinToString(" / ")}")
     }
 
     /**
@@ -165,12 +170,6 @@ class ScreenshotTest {
                 pause(1_000)
             }
         }
-    }
-
-    /** A tap at a fraction of the screen, for the lists whose content is live data. */
-    private fun tapAt(x: Float, y: Float) {
-        device.click((device.displayWidth * x).toInt(), (device.displayHeight * y).toInt())
-        pause(1_500)
     }
 
     private fun pause(ms: Long) = Thread.sleep(ms)

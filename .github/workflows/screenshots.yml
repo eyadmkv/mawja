@@ -61,14 +61,14 @@ jobs:
             # person sets it, through the per-app language in system settings, which is also the
             # check that that route works on Android 13 and up.
             adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales ar
-            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-ar.log
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-ar.log
             grep -q "OK (" instrument-ar.log
             adb shell 'find /sdcard/Android/data/com.eyadmkv.mawja -name "*.png"' || true
             mkdir -p shots/ar
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/ar/ || true
 
             adb shell cmd locale set-app-locales com.eyadmkv.mawja --locales en
-            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
+            adb shell am instrument -w -e class com.eyadmkv.mawja.ScreenshotTest,com.eyadmkv.mawja.TransportRowScreenshotTest com.eyadmkv.mawja.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-en.log
             grep -q "OK (" instrument-en.log
             mkdir -p shots/en
             adb pull /sdcard/Android/data/com.eyadmkv.mawja/files/shots/. shots/en/ || true
