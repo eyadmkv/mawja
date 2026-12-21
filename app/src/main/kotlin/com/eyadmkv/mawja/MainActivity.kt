@@ -1369,6 +1369,8 @@ private fun TranscriptEffect(session: EpisodeSession, graph: AppGraph) {
  */
 @Composable
 private fun UpdatePrompt(graph: AppGraph) {
+    // Only ever called from a build that has the updater; a store build has no checker to give it.
+    val checker = graph.updateChecker ?: return
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var update by remember { mutableStateOf<UpdateResult.Available?>(null) }
@@ -1383,7 +1385,7 @@ private fun UpdatePrompt(graph: AppGraph) {
         if (graph.updatePromptStore.lastCheckedOn.first() == today) return@LaunchedEffect
         graph.updatePromptStore.setLastCheckedOn(today)
         val lastPrompted = graph.updatePromptStore.lastPromptedOn.first()
-        val result = graph.updateChecker.check(BuildConfig.VERSION_NAME)
+        val result = checker.check(BuildConfig.VERSION_NAME)
         if (result is UpdateResult.Available &&
             UpdatePolicy.shouldPrompt(
                 installed = BuildConfig.VERSION_NAME,
@@ -1446,7 +1448,7 @@ private fun UpdatePrompt(graph: AppGraph) {
                             val url = available.apkUrl
                             downloading = 0f
                             scope.launch {
-                                val outcome = graph.updateChecker.downloadAndInstall(url) { fraction ->
+                                val outcome = checker.downloadAndInstall(url) { fraction ->
                                     // The download reports from its own thread; the dialog is drawn
                                     // from the main one.
                                     scope.launch { downloading = fraction }
@@ -1467,7 +1469,7 @@ private fun UpdatePrompt(graph: AppGraph) {
                                     }
 
                                     UpdateInstall.NeedsPermission -> {
-                                        graph.updateChecker.requestInstallPermission()
+                                        checker.requestInstallPermission()
                                         Toast.makeText(
                                             context,
                                             R.string.update_needs_permission,
