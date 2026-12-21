@@ -525,7 +525,10 @@ private fun MawjaApp(
     }
 
     // The update prompt: dismissible, at most once a day, and it never blocks the app.
-    UpdatePrompt(graph)
+    // F-Droid builds switch it off; see app/build.gradle.kts.
+    if (BuildConfig.UPDATER_ENABLED) {
+        UpdatePrompt(graph)
+    }
 
     // Asked the first time something is playing, not at launch: the notification is only worth
     // anything once there is something to control, and a refusal changes nothing about playback.

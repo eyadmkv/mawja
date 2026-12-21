@@ -1,0 +1,3 @@
+1.0.9 — the authority's stations play.
+
+البرنامج العام, البرنامج الثقافى ودراما إف إم, الشرق الاوسط and صوت العرب were being handed the broadcaster's web page instead of the audio, so pressing one gave up in silence. They now get the stream that was just resolved. A station that cannot be reached says تعذّر تشغيل البث with its name, offers a retry, and links to the broadcaster's page. A broadcast that drops reconnects on a fresh stream.

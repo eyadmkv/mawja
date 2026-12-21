@@ -1,0 +1,17 @@
+Mawja is an Arabic internet radio and podcast app for Android.
+
+Stations come from Radio Browser, the community-run directory, so the list is what people actually listen to rather than a shortlist someone picked. You can filter by genre, language or country, sort by listeners, votes or name, and paste a stream URL to add a station the directory does not have.
+
+The Egyptian Radio stations (البرنامج العام, البرنامج الثقافى ودراما إف إم, الشرق الاوسط and صوت العرب) play in the app's own player with the screen off, instead of handing you to the broadcaster's page in a browser.
+
+Podcasts are searched and browsed in Arabic. You can subscribe, download episodes over Wi-Fi to listen offline, resume where you stopped, change the speed, and read the publisher's transcript when there is one.
+
+The player takes its colours from the artwork, has a sleep timer with a dial, and comes with the media notification, the lock screen and the headset buttons. The interface is right to left all the way through, transport controls included, because it is written in Arabic rather than translated into it.
+
+There is a home screen widget in 4×2 and 2×2, so play and pause never need the app open, and Android Auto shows the station list and your favourites on the car screen.
+
+Favourites can be dragged into order and swiped away with undo. Backup writes favourites, subscriptions, downloads and settings into one JSON file and restores it in one go or refuses it whole. The theme is light, dark, AMOLED, or whatever the system is doing.
+
+No accounts, no ads, no analytics. Favourites, subscriptions and downloads stay on the device.
+
+Mawja is MIT licensed. The source is at https://github.com/eyadmkv/mawja

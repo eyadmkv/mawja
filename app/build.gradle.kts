@@ -46,6 +46,14 @@ android {
         versionName = "1.0.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+        // F-Droid builds pass -Pmawja.disableUpdater=true. Their APK is signed with F-Droid's
+        // key, so an APK from the GitHub releases cannot install over it and the updater would
+        // only offer an install Android then refuses. Every other build keeps the updater.
+        buildConfigField(
+            "boolean",
+            "UPDATER_ENABLED",
+            (providers.gradleProperty("mawja.disableUpdater").orNull != "true").toString(),
+        )
     }
 
     compileOptions {
