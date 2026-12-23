@@ -1,4 +1,14 @@
 package com.eyadmkv.mawja.core.playback
+import android.os.Bundle
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,6 +35,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import com.eyadmkv.mawja.core.model.ArabicText
 import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
@@ -62,6 +73,36 @@ class PlaybackService : MediaLibraryService() {
     private var leftLiveEdgeAtMs: Long? = null
     private var reconnecting = false
     private var reconnectAttempts = 0
+    private var retry: Job? = null
+    private var sleep: Job? = null
+
+    /** Held in memory only, so a restarted service never brings back an old timer. */
+    private fun setSleep(endsAt: Long) {
+        sleep?.cancel()
+        player.volume = 1f
+        session.setSessionExtras(Bundle().apply { putLong(SleepCommand.ENDS_AT, endsAt) })
+        if (endsAt <= 0L) return
+        sleep = work.launch(Dispatchers.Main) {
+            while (true) {
+                val left = endsAt - System.currentTimeMillis()
+                if (left <= 0L) break
+                if (left <= SleepCommand.FADE_MS) player.volume = left.toFloat() / SleepCommand.FADE_MS
+                delay(200L)
+            }
+            player.pause()
+            player.volume = 1f
+            session.setSessionExtras(Bundle())
+        }
+    }
+
+    /** A network coming back is worth a fresh set of attempts for a station that had failed. */
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            if (player.playerError == null || !player.playWhenReady) return
+            reconnectAttempts = 0
+            scheduleRetry()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -80,6 +121,22 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         player.addListener(LiveEdgeListener())
+        getSystemService(ConnectivityManager::class.java)
+            .registerDefaultNetworkCallback(network, Handler(Looper.getMainLooper()))
+        player.addListener(
+            object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(
+                            Player.EVENT_IS_PLAYING_CHANGED,
+                            Player.EVENT_PLAYBACK_STATE_CHANGED,
+                            Player.EVENT_MEDIA_METADATA_CHANGED,
+                        )
+                    ) {
+                        sendBroadcast(Intent("com.eyadmkv.mawja.widget.REFRESH").setPackage(packageName))
+                    }
+                }
+            },
+        )
 
         // The session sees the live wrapper, never the raw ExoPlayer, so the notification and the
         // lock screen present a live stream instead of a 00:00 timeline.
@@ -109,6 +166,16 @@ class PlaybackService : MediaLibraryService() {
      * Reconnects at the live edge: a fresh connection starts at the broadcast as it is now,
      * instead of continuing from whatever was buffered when playback stopped.
      */
+    private fun scheduleRetry() {
+        val wait = ReconnectBackoff.delayMs(reconnectAttempts + 1) ?: return
+        reconnectAttempts++
+        retry?.cancel()
+        retry = work.launch(Dispatchers.Main) {
+            delay(wait)
+            reconnectAtLiveEdge()
+        }
+    }
+
     private fun reconnectAtLiveEdge() {
         val item = player.currentMediaItem ?: return
         val source = CarLibrary.source
@@ -118,8 +185,10 @@ class PlaybackService : MediaLibraryService() {
             // first, and the item keeps its id and its metadata so the notification does not change.
             work.launch {
                 val rendition = runCatching { source.rendition(item.mediaId) }.getOrNull()
-                    ?: return@launch
                 withContext(Dispatchers.Main) {
+                    // The listener may have moved to another station while this one was resolving.
+                    if (player.currentMediaItem?.mediaId != item.mediaId) return@withContext
+                    if (rendition == null) return@withContext scheduleRetry()
                     reconnect(item.buildUpon().setUri(rendition.url).build())
                 }
             }
@@ -130,6 +199,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun reconnect(item: MediaItem) {
         reconnecting = true
+        leftLiveEdgeAtMs = null
         try {
             player.setMediaItem(item)
             player.prepare()
@@ -159,9 +229,17 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlayerError(error: PlaybackException) {
             // A dropped stream would otherwise resume from the buffered position, which for live
             // radio is stale audio. Reconnect a bounded number of times rather than looping.
-            if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
-            reconnectAttempts++
-            reconnectAtLiveEdge()
+            scheduleRetry()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reconnecting) return
+            retry?.cancel()
+            reconnectAttempts = 0
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady) retry?.cancel()
         }
     }
 
@@ -221,6 +299,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
         work.cancel()
         session.release()
         player.release()
@@ -236,6 +315,29 @@ class PlaybackService : MediaLibraryService() {
      * here touches the phone app's screens or its player.
      */
     private inner class LibraryCallback : MediaLibraryService.MediaLibrarySession.Callback {
+
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+            if (controller.packageName == packageName) {
+                commands.add(SessionCommand(SleepCommand.ACTION, Bundle.EMPTY))
+            }
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands.build())
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == SleepCommand.ACTION) setSleep(args.getLong(SleepCommand.ENDS_AT))
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
 
         override fun onGetLibraryRoot(
             session: MediaLibraryService.MediaLibrarySession,
@@ -296,7 +398,14 @@ class PlaybackService : MediaLibraryService() {
                 // item that already carries a URL is finished: resolving it again would only make
                 // the listener wait for a second metadata and master fetch.
                 if (item.localConfiguration?.uri != null) return@map item
-                val station = stations[item.mediaId] ?: return@map item
+                // A spoken request ("play … on Mawja") arrives as a query with no id.
+                val query = item.requestMetadata.searchQuery
+                val station = if (query == null) {
+                    stations[item.mediaId]
+                } else {
+                    stations.values.firstOrNull { ArabicText.matches(it.name, query) }
+                        ?: source?.favorites()?.firstOrNull().takeIf { query.isBlank() }
+                } ?: return@map item
                 if (!BroadcastStations.isBroadcast(station.id)) {
                     return@map station.toMediaItem(this@PlaybackService)
                 }
@@ -373,8 +482,6 @@ class PlaybackService : MediaLibraryService() {
         const val NOTIFICATION_CHANNEL_ID = "mawja_playback"
 
         /** Bounded so a dead station cannot turn into an endless reconnect loop. */
-        const val MAX_RECONNECT_ATTEMPTS = 3
-
         const val USER_AGENT = "Mawja/0.2 (Android radio player)"
         const val TIMEOUT_MS = 15_000
     }

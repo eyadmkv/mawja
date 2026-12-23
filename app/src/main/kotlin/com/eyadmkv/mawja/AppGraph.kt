@@ -87,6 +87,7 @@ class AppGraph(context: Context) {
     val stationRepository: StationRepository = StationRepository(
         client = directory,
         stationDao = database.stationDao(),
+        historyDao = database.historyDao(),
     )
 
     /** One file for everything the app keeps, used by the two rows in settings. */

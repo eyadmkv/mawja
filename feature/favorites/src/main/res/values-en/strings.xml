@@ -6,4 +6,7 @@
     <string name="favorites_reorder_handle">Reorder handle</string>
     <string name="favorites_move_up">Move up</string>
     <string name="favorites_move_down">Move down</string>
+    <string name="history_title">History</string>
+    <string name="history_clear">Clear all</string>
+    <string name="history_empty">Nothing played yet</string>
 </resources>

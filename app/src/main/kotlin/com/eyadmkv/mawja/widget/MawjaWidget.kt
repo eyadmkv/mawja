@@ -37,6 +37,11 @@ abstract class MawjaWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_REFRESH) {
+            val manager = AppWidgetManager.getInstance(context)
+            onUpdate(context, manager, manager.getAppWidgetIds(ComponentName(context, javaClass)))
+            return
+        }
         if (intent.action != ACTION_TOGGLE) {
             super.onReceive(context, intent)
             return
@@ -51,9 +56,9 @@ abstract class MawjaWidget : AppWidgetProvider() {
                 val controller = connectController(appContext)
                 if (controller != null) {
                     try {
-                        if (controller.isPlaying) controller.pause() else controller.play()
+                        onMain(appContext) { if (controller.isPlaying) controller.pause() else controller.play() }
                     } finally {
-                        controller.release()
+                        onMain(appContext) { controller.release() }
                     }
                 }
                 val manager = AppWidgetManager.getInstance(appContext)
@@ -76,9 +81,9 @@ abstract class MawjaWidget : AppWidgetProvider() {
         val controller = connectController(context)
         if (controller != null) {
             try {
-                state = controller.nowPlaying()
+                state = onMain(context) { controller.nowPlaying() }
             } finally {
-                controller.release()
+                onMain(context) { controller.release() }
             }
         }
         val artwork = loadArtwork(state.artworkUri, ARTWORK_MAX_PX)
@@ -140,6 +145,7 @@ abstract class MawjaWidget : AppWidgetProvider() {
 
     private companion object {
         const val ARTWORK_MAX_PX = 192
+        const val ACTION_REFRESH = "com.eyadmkv.mawja.widget.REFRESH"
         const val ACTION_TOGGLE = "com.eyadmkv.mawja.widget.TOGGLE"
         val EXECUTOR = Executors.newSingleThreadExecutor()
     }

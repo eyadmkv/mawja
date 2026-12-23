@@ -1,5 +1,10 @@
 package com.eyadmkv.mawja.core.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import com.eyadmkv.mawja.core.database.HistoryDao
+import com.eyadmkv.mawja.core.database.HistoryEntity
 import com.eyadmkv.mawja.core.database.CacheMetaEntity
 import com.eyadmkv.mawja.core.database.FavoriteEntity
 import com.eyadmkv.mawja.core.database.StationDao
@@ -25,7 +30,44 @@ class StationRepository(
     private val client: StationDirectory,
     private val stationDao: StationDao,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val historyDao: HistoryDao? = null,
 ) {
+
+    suspend fun history(): List<HistoryEntity> = historyDao?.newestFirst().orEmpty()
+
+    fun recentStations(limit: Int = 6): Flow<List<Station>> =
+        historyDao?.recentStations(limit)?.map { entries ->
+            entries.map {
+                Station(
+                    id = it.id, name = it.title, streamUrl = it.url, countryCode = it.countryCode,
+                    logoUrl = it.logoUrl, city = it.city, isCustom = it.isCustom,
+                )
+            }
+        } ?: flowOf(emptyList())
+
+    suspend fun clearHistory() {
+        historyDao?.clear()
+    }
+
+    suspend fun recordStation(station: Station) {
+        historyDao?.upsert(
+            HistoryEntity(
+                id = station.id, isEpisode = false, title = station.name, url = station.streamUrl,
+                logoUrl = station.logoUrl, countryCode = station.countryCode, city = station.city,
+                isCustom = station.isCustom, showId = null, showTitle = null, lastPlayedAt = clock(),
+            ),
+        )
+    }
+
+    suspend fun recordEpisode(id: String, title: String, url: String, logoUrl: String?, showId: String, showTitle: String) {
+        historyDao?.upsert(
+            HistoryEntity(
+                id = id, isEpisode = true, title = title, url = url, logoUrl = logoUrl,
+                countryCode = null, city = null, isCustom = false,
+                showId = showId, showTitle = showTitle, lastPlayedAt = clock(),
+            ),
+        )
+    }
 
     /**
      * The country's list, with the broadcaster's own stations first when the country is theirs.

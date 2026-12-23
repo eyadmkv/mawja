@@ -1,5 +1,6 @@
 package com.eyadmkv.mawja.feature.player
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ data class PlayerBarState(
     val buffering: Boolean = false,
     /** The sleep timer's remaining time, when one is running. */
     val sleepRemaining: String? = null,
+    val failed: Boolean = false,
 )
 
 /**
@@ -98,7 +100,14 @@ fun MawjaPlayerBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.failed) {
+                Text(
+                    text = stringResource(R.string.player_failed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                )
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
                 StationWave(
                     levels = levels,
                     playing = state.playing && !state.buffering,

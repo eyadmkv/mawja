@@ -23,6 +23,8 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:scaleType="centerCrop"
+                android:background="@drawable/widget_button"
+                android:clipToOutline="true"
                 android:contentDescription="@null"
                 android:src="@drawable/widget_artwork_fallback" />
 

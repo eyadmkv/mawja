@@ -72,6 +72,7 @@ fun FavoritesScreen(
     onMove: (String, Int) -> Unit,
     onRemove: (Station) -> Unit,
     onBack: () -> Unit,
+    onHistory: () -> Unit,
     modifier: Modifier = Modifier,
     /** False when this is a tab root: a tab does not have a way back, the system gesture leaves. */
     showBack: Boolean = true,
@@ -116,8 +117,12 @@ fun FavoritesScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .padding(start = MawjaSpacing.xSmall)
+                    .weight(1f)
                     .semantics { heading() },
             )
+            androidx.compose.material3.TextButton(onClick = onHistory) {
+                Text(stringResource(R.string.history_title))
+            }
         }
 
         if (stations.isEmpty()) {

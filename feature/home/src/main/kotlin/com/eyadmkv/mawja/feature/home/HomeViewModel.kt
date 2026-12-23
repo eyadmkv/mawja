@@ -25,6 +25,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val stations: List<Station> = emptyList(),
     val offline: Boolean = false,
+    val recent: List<Station> = emptyList(),
     /** The market the list is for; the header names it in the app's own language. */
     val countryCode: String = Countries.default.code,
 )
@@ -42,12 +43,16 @@ class HomeViewModel(
 
     init {
         viewModelScope.launch {
+            repository.recentStations().collect { recent -> _state.update { it.copy(recent = recent) } }
+        }
+        viewModelScope.launch {
             countryCode.collect { code ->
                 if (code == currentCountry && _state.value.stations.isNotEmpty()) return@collect
                 currentCountry = code
                 _state.value = HomeUiState(
                     countryCode = code,
                     isLoading = true,
+                    recent = _state.value.recent,
                 )
                 load()
             }

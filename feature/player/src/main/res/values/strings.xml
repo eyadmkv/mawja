@@ -11,4 +11,5 @@
     <string name="sleep_minutes_chip">%1$s</string>
     <string name="now_playing_sleep">مؤقت النوم</string>
     <string name="now_playing_volume">مستوى الصوت</string>
+    <string name="player_failed">تعذر التشغيل. اضغط للمحاولة مجددًا</string>
 </resources>

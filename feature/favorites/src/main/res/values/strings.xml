@@ -6,4 +6,7 @@
     <string name="favorites_reorder_handle">مقبض الترتيب</string>
     <string name="favorites_move_up">انقل لأعلى</string>
     <string name="favorites_move_down">انقل لأسفل</string>
+    <string name="history_title">السجل</string>
+    <string name="history_clear">مسح الكل</string>
+    <string name="history_empty">لم تستمع إلى شيء بعد</string>
 </resources>

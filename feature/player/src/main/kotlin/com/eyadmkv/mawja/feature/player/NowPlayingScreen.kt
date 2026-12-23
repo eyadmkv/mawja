@@ -74,6 +74,7 @@ fun NowPlayingScreen(
     sleepRemaining: String?,
     onSleepTimer: () -> Unit,
     artworkModifier: Modifier = Modifier,
+    failed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // The player surface takes the artwork's colour when the pipeline clears its contrast guards;
@@ -228,7 +229,7 @@ fun NowPlayingScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val meta = stationMeta(station)
+                        val meta = if (failed) stringResource(R.string.player_failed) else stationMeta(station)
                         if (meta.isNotEmpty()) {
                             Text(
                                 text = meta,

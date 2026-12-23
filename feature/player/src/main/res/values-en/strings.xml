@@ -11,4 +11,5 @@
     <string name="sleep_minutes_chip">%1$s</string>
     <string name="now_playing_sleep">Sleep timer</string>
     <string name="now_playing_volume">Volume</string>
+    <string name="player_failed">Didn’t play. Tap play to retry</string>
 </resources>

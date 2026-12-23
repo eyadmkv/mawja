@@ -76,4 +76,8 @@
     <string name="podcasts_downloads_open">التنزيلات</string>
     <string name="podcasts_download_deleted">تم حذف التنزيل</string>
     <string name="podcasts_undo">تراجع</string>
+    <string name="player_save">حفظ</string>
+    <string name="player_download">تنزيل</string>
+    <string name="player_download_state">التنزيل</string>
+    <string name="player_sleep">مؤقت النوم</string>
 </resources>

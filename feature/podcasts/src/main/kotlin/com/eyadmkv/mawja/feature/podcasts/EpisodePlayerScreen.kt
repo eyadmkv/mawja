@@ -1,6 +1,15 @@
 package com.eyadmkv.mawja.feature.podcasts
 
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -94,6 +103,7 @@ private enum class PlayerTab { Listen, Details, Transcript }
  * tab rather than a screen, with the spoken line highlighted, what is past dimmed, and a line that
  * seeks when tapped.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpisodePlayerScreen(
     show: PodcastShow,
@@ -110,12 +120,14 @@ fun EpisodePlayerScreen(
     onTogglePlay: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onSeekBy: (Long) -> Unit,
-    onSpeed: () -> Unit,
+    onSpeed: (Float) -> Unit,
     onSleepTimer: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    episodeTitles: List<String> = emptyList(),
+    onSelectEpisode: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
     download: EpisodeDownloadState = EpisodeDownloadState.NotDownloaded,
@@ -157,7 +169,14 @@ fun EpisodePlayerScreen(
                     modifier = Modifier.size(24.dp).then(mirroredInRtl()),
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = show.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             if (tab == PlayerTab.Transcript) {
                 IconButton(onClick = { searching = !searching }) {
                     MawjaIcon(
@@ -168,61 +187,168 @@ fun EpisodePlayerScreen(
                     )
                 }
             }
-            DownloadControl(
-                state = download,
-                palette = palette,
-                onDownload = onDownload,
-                onCancel = onCancelDownload,
-            )
-            IconButton(onClick = onShare) {
-                MawjaIcon(
-                    icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_share,
-                    contentDescription = stringResource(R.string.podcasts_share),
-                    tint = palette.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
         }
 
         Tabs(selected = tab, palette = palette, onSelect = { tab = it })
 
-        when (tab) {
-            PlayerTab.Listen -> ListenTab(
-                show = show,
-                episode = episode,
-                playing = playing,
-                buffering = buffering,
-                saved = saved,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                speed = speed,
-                position = position,
-                palette = palette,
-                onTogglePlay = onTogglePlay,
-                onSeekTo = onSeekTo,
-                onSeekBy = onSeekBy,
-                onSpeed = onSpeed,
-                onSleepTimer = onSleepTimer,
-                onToggleFavorite = onToggleFavorite,
-                onShare = onShare,
-                onPrevious = onPrevious,
-                onNext = onNext,
-            )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val art = episode.imageUrl ?: show.imageUrl
+            if (tab == PlayerTab.Listen) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EpisodeArt(art, show.title, 120.dp)
+                    EpisodeTitle(episode.title, palette, Modifier.padding(horizontal = 24.dp))
+                }
+            } else {
+                Column {
+                    Row(
+                        modifier = Modifier.height(56.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        EpisodeArt(art, show.title, 40.dp)
+                        EpisodeTitle(episode.title, palette, Modifier.weight(1f))
+                    }
+                    if (tab == PlayerTab.Details) {
+                        DetailsTab(episode = episode, palette = palette)
+                    } else {
+                        TranscriptTab(
+                            transcript = transcript, positionMs = positionMs, palette = palette,
+                            onSeekTo = onSeekTo, searching = searching, query = query,
+                            onQueryChange = { query = it },
+                        )
+                    }
+                }
+            }
+        }
 
-            PlayerTab.Details -> DetailsTab(episode = episode, palette = palette)
+        // The player block sits outside the tabs, so switching tabs never moves a control.
+        var sheet by remember { mutableStateOf<String?>(null) }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(32.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (position != null) {
+                StepButton(com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left, R.string.player_previous_episode, position.index > 1, palette, onPrevious)
+                Text(
+                    text = localDigits(stringResource(R.string.player_position, position.index.toString(), position.total.toString())),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = palette.onSurface,
+                    modifier = Modifier.clickable { sheet = "episodes" }.padding(horizontal = 12.dp),
+                )
+                StepButton(com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right, R.string.player_next_episode, position.index < position.total, palette, onNext)
+            }
+        }
+        Scrubber(positionMs = positionMs, durationMs = durationMs, palette = palette, onSeekTo = onSeekTo)
+        Row(
+            modifier = Modifier.fillMaxWidth().height(64.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            TextButton(onClick = { sheet = "speed" }) { Text(formatSpeed(speed), color = palette.onSurface) }
+            SkipControl(com.eyadmkv.mawja.core.ui.R.drawable.ic_replay_15, stringResource(R.string.player_back_15), palette) { onSeekBy(-15_000L) }
+            PlayControl(playing = playing, buffering = buffering, onClick = onTogglePlay)
+            SkipControl(com.eyadmkv.mawja.core.ui.R.drawable.ic_forward_30, stringResource(R.string.player_forward_30), palette) { onSeekBy(30_000L) }
+            IconButton(onClick = onSleepTimer) {
+                MawjaIcon(com.eyadmkv.mawja.core.ui.R.drawable.ic_timer, stringResource(R.string.player_sleep), tint = palette.onSurface)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            TextButton(onClick = onToggleFavorite) {
+                MawjaIcon(
+                    com.eyadmkv.mawja.core.ui.R.drawable.ic_star_accent, null,
+                    tint = if (saved) MaterialTheme.colorScheme.primary else palette.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(stringResource(R.string.player_save), color = palette.onSurface, modifier = Modifier.padding(start = 4.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DownloadControl(download, palette, onDownload, onCancelDownload)
+                Text(
+                    stringResource(if (download == EpisodeDownloadState.NotDownloaded) R.string.player_download else R.string.player_download_state),
+                    style = MaterialTheme.typography.labelLarge, color = palette.onSurface,
+                )
+            }
+            TextButton(onClick = onShare) {
+                MawjaIcon(com.eyadmkv.mawja.core.ui.R.drawable.ic_share, null, tint = palette.onSurface, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.podcasts_share), color = palette.onSurface, modifier = Modifier.padding(start = 4.dp))
+            }
+        }
 
-            PlayerTab.Transcript -> TranscriptTab(
-                transcript = transcript,
-                positionMs = positionMs,
-                palette = palette,
-                onSeekTo = onSeekTo,
-                searching = searching,
-                query = query,
-                onQueryChange = { query = it },
-            )
+        if (sheet != null) {
+            ModalBottomSheet(onDismissRequest = { sheet = null }) {
+                val choices = if (sheet == "speed") {
+                    listOf(0.8f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { formatSpeed(it) to { onSpeed(it) } }
+                } else {
+                    episodeTitles.mapIndexed { index, title -> title to { onSelectEpisode(index) } }
+                }
+                LazyColumn {
+                    items(choices) { (label, choose) ->
+                        ListItem(
+                            headlineContent = { Text(label) },
+                            modifier = Modifier.clickable {
+                                choose()
+                                sheet = null
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun EpisodeArt(url: String?, showTitle: String, size: Dp) {
+    val shape = RoundedCornerShape(12.dp)
+    if (url != null) {
+        StationArtwork(logoUrl = url, size = size, shape = shape, contentDescription = null)
+    } else {
+        // Letters, not a waveform: a drawn wave reads as information about the audio.
+        Box(
+            modifier = Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(showTitle.take(2), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun EpisodeTitle(title: String, palette: ArtworkPalette, modifier: Modifier) {
+    Text(
+        text = title,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+        color = palette.onSurface,
+        textAlign = TextAlign.Center,
+        maxLines = if (rememberLargeText()) 1 else 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun StepButton(icon: Int, label: Int, enabled: Boolean, palette: ArtworkPalette, onClick: () -> Unit) {
+    // The row is 32dp tall and the touch target stays 48dp.
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.requiredSize(48.dp)) {
+        MawjaIcon(
+            icon, stringResource(label),
+            tint = palette.onSurface.copy(alpha = if (enabled) 0.8f else 0.3f),
+            modifier = Modifier.size(20.dp).then(mirroredInRtl()),
+        )
+    }
+}
+
+/** Arabic-Indic digits in the Arabic locale, on this screen only. */
+@Composable
+private fun localDigits(text: String): String =
+    if (LocalConfiguration.current.locales[0].language != "ar") text
+    else text.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")
 
 /**
  * The episode's download, beside share.
@@ -324,167 +450,6 @@ private fun Tabs(selected: PlayerTab, palette: ArtworkPalette, onSelect: (Player
 }
 
 @Composable
-private fun ListenTab(
-    show: PodcastShow,
-    episode: PodcastEpisode,
-    playing: Boolean,
-    buffering: Boolean,
-    saved: Boolean,
-    positionMs: Long,
-    durationMs: Long,
-    speed: Float,
-    position: EpisodePosition?,
-    palette: ArtworkPalette,
-    onTogglePlay: () -> Unit,
-    onSeekTo: (Long) -> Unit,
-    onSeekBy: (Long) -> Unit,
-    onSpeed: () -> Unit,
-    onSleepTimer: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onShare: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-) {
-    val largeText = rememberLargeText()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-    // The artwork is as big as ever when there is room and gives way when there is not, and the
-    // player always scrolls: at large text or on a short screen it is taller than the screen, and
-    // scrolling beats pushing the transport and the action pill off the bottom edge.
-    val artSize = minOf(248.dp, maxHeight * 0.34f).coerceAtLeast(112.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        StationArtwork(
-            logoUrl = episode.imageUrl ?: show.imageUrl,
-            size = artSize,
-            shape = MaterialTheme.shapes.extraLarge,
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(top = 8.dp),
-        )
-        Text(
-            text = show.title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.onSurface.copy(alpha = 0.75f),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 0.dp)
-                .padding(top = 16.dp),
-        )
-        Text(
-            text = episode.title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = palette.onSurface,
-            textAlign = TextAlign.Center,
-            // Three lines at normal scale, two once the text is large: the title must never reach
-            // the tab row, and it is the tabs that lose when it does.
-            maxLines = if (largeText) 2 else 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 2.dp),
-        )
-
-        if (position != null && position.total > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                // The index counts from one, so the first episode is index 1 and has nothing before it.
-                IconButton(onClick = onPrevious, enabled = position.index > 1, modifier = Modifier.heightIn(min = 48.dp)) {
-                    MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_left,
-                        contentDescription = stringResource(R.string.player_previous_episode),
-                        tint = palette.onSurface.copy(alpha = if (position.index > 1) 0.8f else 0.3f),
-                        // the glyph points left, and is mirrored only when the layout reads right to left
-                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
-                    )
-                }
-                PositionIndicator(
-                    index = position.index,
-                    total = position.total,
-                    palette = palette,
-                )
-                IconButton(onClick = onNext, enabled = position.index < position.total, modifier = Modifier.heightIn(min = 48.dp)) {
-                    MawjaIcon(
-                        icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_chevron_right,
-                        contentDescription = stringResource(R.string.player_next_episode),
-                        tint = palette.onSurface.copy(alpha = if (position.index < position.total) 0.8f else 0.3f),
-                        // the glyph points right, and is mirrored only when the layout reads right to left
-                        modifier = Modifier.size(20.dp).then(mirroredInRtl()),
-                    )
-                }
-            }
-        }
-
-        Scrubber(positionMs = positionMs, durationMs = durationMs, palette = palette, onSeekTo = onSeekTo)
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            // Back 15 on the right and forward 30 on the left in Arabic, the other way round in
-            // English, and each glyph mirrored with the layout so its arrow points that way too.
-            SkipControl(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_replay_15,
-                label = stringResource(R.string.player_back_15),
-                palette = palette,
-                onClick = { onSeekBy(-15_000L) },
-            )
-            PlayControl(playing = playing, buffering = buffering, onClick = onTogglePlay)
-            SkipControl(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_forward_30,
-                label = stringResource(R.string.player_forward_30),
-                palette = palette,
-                onClick = { onSeekBy(30_000L) },
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            GroupItem(label = formatSpeed(speed), palette = palette, onClick = onSpeed)
-            GroupItem(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_timer,
-                palette = palette,
-                onClick = onSleepTimer,
-            )
-            GroupItem(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_star_accent,
-                palette = palette,
-                tint = if (saved) MaterialTheme.colorScheme.primary else palette.onSurface.copy(alpha = 0.7f),
-                onClick = onToggleFavorite,
-            )
-            GroupItem(
-                icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_share,
-                palette = palette,
-                onClick = onShare,
-            )
-        }
-    }
-    }
-}
-
-@Composable
 private fun Scrubber(
     positionMs: Long,
     durationMs: Long,
@@ -499,8 +464,9 @@ private fun Scrubber(
         known -> (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
         else -> 0f
     }
-    Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 24.dp).height(48.dp)) {
         Slider(
+            modifier = Modifier.height(32.dp),
             value = fraction,
             onValueChange = {
                 dragging = true
@@ -519,7 +485,7 @@ private fun Scrubber(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = formatTime(if (dragging && known) (dragged * durationMs).toLong() else positionMs),
+                text = localDigits(formatTime(if (dragging && known) (dragged * durationMs).toLong() else positionMs)),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.75f),
                 maxLines = 1,
@@ -529,7 +495,7 @@ private fun Scrubber(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = if (known) "-" + formatTime((durationMs - positionMs).coerceAtLeast(0L)) else "--:--",
+                text = if (known) localDigits("-" + formatTime((durationMs - positionMs).coerceAtLeast(0L))) else "--:--",
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.75f),
                 maxLines = 1,
@@ -541,39 +507,6 @@ private fun Scrubber(
     }
 }
 
-/**
- * Which episode of how many, with the number rolling the way the sleep dial's does when the player
- * steps to the next one. Only the index rolls: the total never changes while the player is open,
- * and elapsed and remaining time are plain text on purpose, because a clock that rolls is a clock
- * that lies about the second it is showing.
- */
-@Composable
-private fun PositionIndicator(index: Int, total: Int, palette: ArtworkPalette) {
-    val motionReduced = rememberMotionReduced()
-    val rolled by animateFloatAsState(
-        targetValue = index.toFloat(),
-        animationSpec = if (motionReduced) snap() else tween(durationMillis = 340, easing = FastOutSlowInEasing),
-        label = "episode position",
-    )
-    val spoken = stringResource(R.string.player_position, index.toString(), total.toString())
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-    ) {
-        Odometer(
-            value = rolled,
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.onSurface.copy(alpha = 0.75f),
-        )
-        Text(
-            text = stringResource(R.string.player_position_of, total.toString()),
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.onSurface.copy(alpha = 0.75f),
-            modifier = Modifier.padding(start = 4.dp),
-        )
-    }
-}
-
 @Composable
 private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onClick: () -> Unit) {
     // A hand-drawn glyph gets no ripple of its own, so the press shows as a tonal disc behind it.
@@ -581,7 +514,7 @@ private fun SkipControl(icon: Int, label: String, palette: ArtworkPalette, onCli
     val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier = Modifier
-            .size(56.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(
                 if (pressed) palette.onSurface.copy(alpha = 0.12f) else Color.Transparent,
@@ -607,8 +540,7 @@ private fun PlayControl(playing: Boolean, buffering: Boolean, onClick: () -> Uni
     val label = stringResource(if (playing) R.string.player_pause else R.string.player_play)
     Box(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .size(76.dp)
+            .size(64.dp)
             .clip(if (playing) MaterialTheme.shapes.large else CircleShape)
             .background(SignalColor)
             .semantics { contentDescription = label }

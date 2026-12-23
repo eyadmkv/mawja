@@ -268,6 +268,26 @@ fun HomeScreen(
                 }
             }
 
+            if (state.recent.isNotEmpty()) {
+                item(key = "recent-title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(R.string.home_recent) }
+                itemsIndexed(
+                    items = state.recent,
+                    key = { _, station -> "recent-" + station.id },
+                    span = { _, _ -> GridItemSpan(maxLineSpan) },
+                ) { index, station ->
+                    StationListItem(
+                        station = station,
+                        saved = station.id in favorites,
+                        shape = stationRowShape(index, state.recent.size),
+                        subtitle = stationMeta(station).ifEmpty { station.city },
+                        onClick = { onPlay(station) },
+                        onToggleFavorite = { toggleWithUndo(station) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                item(key = "top-title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(R.string.home_top) }
+            }
+
             itemsIndexed(
                 items = state.stations,
                 key = { _, station -> station.id },
@@ -564,4 +584,16 @@ private fun CountryPill(
                 .size(18.dp),
         )
     }
+}
+
+@Composable
+private fun SectionTitle(text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { heading() },
+    )
 }

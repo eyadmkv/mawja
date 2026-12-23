@@ -1,5 +1,6 @@
 package com.eyadmkv.mawja.widget
 
+import java.util.concurrent.FutureTask
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
@@ -90,4 +91,11 @@ private fun open(uri: String): HttpURLConnection = (URL(uri).openConnection() as
     connectTimeout = TimeUnit.SECONDS.toMillis(4).toInt()
     readTimeout = TimeUnit.SECONDS.toMillis(4).toInt()
     instanceFollowRedirects = true
+}
+
+/** A MediaController only accepts calls on its application thread, which is the main one here. */
+fun <T> onMain(context: Context, block: () -> T): T {
+    val task = FutureTask(block)
+    context.mainExecutor.execute(task)
+    return task.get()
 }

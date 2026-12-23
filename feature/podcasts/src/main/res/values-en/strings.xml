@@ -73,4 +73,8 @@
     <string name="podcasts_downloads_open">Downloads</string>
     <string name="podcasts_download_deleted">Download deleted</string>
     <string name="podcasts_undo">Undo</string>
+    <string name="player_save">Save</string>
+    <string name="player_download">Download</string>
+    <string name="player_download_state">Download</string>
+    <string name="player_sleep">Sleep timer</string>
 </resources>

@@ -11,4 +11,6 @@
     <string name="home_now_playing">يُشغَّل الآن</string>
     <string name="home_show_grid">اعرض شبكة</string>
     <string name="home_show_list">اعرض قائمة</string>
+    <string name="home_recent">سمعتها مؤخرًا</string>
+    <string name="home_top">الأكثر استماعًا</string>
 </resources>

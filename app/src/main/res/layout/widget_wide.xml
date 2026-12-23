@@ -22,6 +22,8 @@
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:scaleType="centerCrop"
+                android:background="@drawable/widget_button"
+                android:clipToOutline="true"
             android:contentDescription="@null"
             android:src="@drawable/widget_artwork_fallback" />
 
@@ -39,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="2"
                 android:ellipsize="end"
-                android:textSize="15sp"
+                android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="@color/widget_text"
                 android:text="@string/widget_idle_title" />
@@ -58,9 +60,9 @@
 
         <ImageView
             android:id="@+id/widget_toggle"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="12dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:padding="18dp"
             android:background="@drawable/widget_button"
             android:contentDescription="@string/widget_play"
             android:src="@drawable/widget_play" />

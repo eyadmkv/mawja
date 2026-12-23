@@ -23,6 +23,8 @@ data class StationEntity(
     val city: String?,
     /** True for a station the user typed in, which no refresh may delete. */
     val isCustom: Boolean = false,
+    val codec: String? = null,
+    val bitrate: Int? = null,
 )
 
 fun StationEntity.toStation(): Station = Station(
@@ -33,6 +35,8 @@ fun StationEntity.toStation(): Station = Station(
     logoUrl = logoUrl,
     city = city,
     isCustom = isCustom,
+    codec = codec,
+    bitrateKbps = bitrate,
 )
 
 fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
@@ -45,4 +49,6 @@ fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
     cachedCountry = cachedCountry,
     city = city,
     isCustom = isCustom,
+    codec = codec,
+    bitrate = bitrateKbps,
 )
