@@ -208,7 +208,8 @@ private enum class Screen {
  * The tab roots, in the order the bar shows them. The bar appears on these screens and only these:
  * search, settings and now playing are pushed over a tab rather than living inside the bar.
  */
-private val TAB_SCREENS = listOf(Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts)
+private val TAB_SCREENS =
+    listOf(Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts, Screen.Settings)
 
 /**
  * The screens the bar is drawn on. A show page is pushed over the podcasts tab but keeps the bar,
@@ -226,8 +227,8 @@ private val NAV_BAR_HEIGHT = 64.dp
  */
 private val Screen.depth: Int
     get() = when (this) {
-        Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts -> 0
-        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.Settings, Screen.NowPlaying, Screen.History -> 1
+        Screen.Home, Screen.Explore, Screen.Favorites, Screen.Podcasts, Screen.Settings -> 0
+        Screen.PodcastShow, Screen.Downloads, Screen.Search, Screen.NowPlaying, Screen.History -> 1
         Screen.EpisodePlayer, Screen.CustomStations -> 2
     }
 
@@ -472,12 +473,14 @@ private fun MawjaApp(
     val tabExplore = stringResource(R.string.tab_explore)
     val tabFavorites = stringResource(R.string.tab_favorites)
     val tabPodcasts = stringResource(R.string.tab_podcasts)
+    val tabSettings = stringResource(R.string.tab_settings)
     val navItems = remember(tabHome, tabExplore, tabFavorites, tabPodcasts) {
         listOf(
             MawjaNavItem(tabHome, UiR.drawable.ic_home),
             MawjaNavItem(tabExplore, UiR.drawable.ic_search_radio),
             MawjaNavItem(tabFavorites, UiR.drawable.ic_favorite),
             MawjaNavItem(tabPodcasts, UiR.drawable.ic_mic),
+            MawjaNavItem(tabSettings, UiR.drawable.ic_settings),
         )
     }
 
@@ -747,7 +750,6 @@ private fun MawjaApp(
                                 onSearch = { nav.go(Screen.Search) },
                                 onToggleLayout = toggleLayout,
                                 onFavorites = { nav.selectTab(Screen.Favorites) },
-                                onSettings = { nav.go(Screen.Settings) },
                                 onCountrySelected = homeViewModel::selectCountry,
                                 onCollapseChange = { collapse ->
                                     heroCollapse.floatValue = collapse

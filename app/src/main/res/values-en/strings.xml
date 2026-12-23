@@ -10,6 +10,7 @@
     <string name="notification_rationale_allow">Allow</string>
     <string name="notification_rationale_not_now">Not now</string>
     <string name="tab_podcasts">Podcasts</string>
+    <string name="tab_settings">Settings</string>
     <string name="update_title">Update available</string>
     <string name="update_body">Version %1$s is available. You are on %2$s.</string>
     <string name="update_now">Update</string>

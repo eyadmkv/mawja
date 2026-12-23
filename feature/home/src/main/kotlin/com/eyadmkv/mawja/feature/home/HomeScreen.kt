@@ -100,7 +100,6 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onToggleLayout: () -> Unit,
     onFavorites: () -> Unit,
-    onSettings: () -> Unit,
     onCountrySelected: (String) -> Unit,
     onCollapseChange: (Float) -> Unit,
     artworkModifier: Modifier = Modifier,
@@ -227,13 +226,6 @@ fun HomeScreen(
                             .weight(1f)
                             .semantics { heading() },
                     )
-                    IconButton(onClick = onSettings) {
-                        MawjaIcon(
-                            icon = com.eyadmkv.mawja.core.ui.R.drawable.ic_settings,
-                            contentDescription = stringResource(com.eyadmkv.mawja.core.ui.R.string.settings_entry),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     CountryPill(
                         label = Countries.nameOf(
                             state.countryCode,
