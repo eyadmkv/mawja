@@ -45,6 +45,7 @@ android {
         versionCode = 110
         versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testOptions { unitTests.isIncludeAndroidResources = true }
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -161,6 +162,11 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    // JVM tests for things that used to need a device: Robolectric hosts Compose on the JVM.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.test.runner)

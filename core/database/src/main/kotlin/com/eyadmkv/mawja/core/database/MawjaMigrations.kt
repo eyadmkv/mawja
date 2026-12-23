@@ -51,5 +51,32 @@ object MawjaMigrations {
         }
     }
 
-    val all: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    /**
+     * 7 -> 8: what a station says about itself, and the collections the user makes.
+     *
+     * Both station columns are nullable and added without a default: a station already in the
+     * cache has no description until the directory is asked again. The collection tables are new,
+     * so no existing row is touched.
+     */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE stations ADD COLUMN description TEXT")
+            db.execSQL("ALTER TABLE stations ADD COLUMN homepage TEXT")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS collections (id TEXT NOT NULL, name TEXT NOT NULL, " +
+                    "position INTEGER NOT NULL, createdAt INTEGER NOT NULL, PRIMARY KEY(id))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS collection_items (collectionId TEXT NOT NULL, " +
+                    "itemId TEXT NOT NULL, kind TEXT NOT NULL, position INTEGER NOT NULL, " +
+                    "addedAt INTEGER NOT NULL, PRIMARY KEY(collectionId, itemId))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_collection_items_collectionId " +
+                    "ON collection_items (collectionId)",
+            )
+        }
+    }
+
+    val all: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }

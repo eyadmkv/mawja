@@ -45,6 +45,9 @@ data class BackupStation(
     val logoUrl: String? = null,
     val city: String? = null,
     val isCustom: Boolean = false,
+    /** Added after format 1 shipped: absent in an older file, which reads as "no description". */
+    val description: String? = null,
+    val homepage: String? = null,
 ) {
     fun toStation(): Station = Station(
         id = id,
@@ -54,6 +57,8 @@ data class BackupStation(
         logoUrl = logoUrl,
         city = city,
         isCustom = isCustom,
+        description = description,
+        homepage = homepage,
     )
 
     companion object {
@@ -65,6 +70,8 @@ data class BackupStation(
             logoUrl = station.logoUrl,
             city = station.city,
             isCustom = station.isCustom,
+            description = station.description,
+            homepage = station.homepage,
         )
     }
 }

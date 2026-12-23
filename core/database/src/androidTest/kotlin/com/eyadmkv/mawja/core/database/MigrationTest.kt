@@ -30,7 +30,7 @@ class MigrationTest {
     )
 
     @Test
-    fun migrate5to7KeepsFavouritesAndAddsHistoryAndQuality() {
+    fun migrate5to8KeepsFavouritesAndAddsHistoryQualityAndCollections() {
         helper.createDatabase(TEST_DB, 5).use { db ->
             db.execSQL(
                 "INSERT INTO stations (id, name, streamUrl, countryCode, logoUrl, clickCount, " +
@@ -43,10 +43,11 @@ class MigrationTest {
 
         helper.runMigrationsAndValidate(
             TEST_DB,
-            7,
+            8,
             true,
             MawjaMigrations.MIGRATION_5_6,
             MawjaMigrations.MIGRATION_6_7,
+            MawjaMigrations.MIGRATION_7_8,
         ).use { db ->
             // The favourite survived the two schema changes: this is what the destructive fallback
             // would have taken.
@@ -62,6 +63,21 @@ class MigrationTest {
                 assertTrue(cursor.moveToFirst())
                 assertTrue("codec should be null on a row that predates the column", cursor.isNull(0))
                 assertTrue("bitrate should be null on a row that predates the column", cursor.isNull(1))
+            }
+
+            // 7 -> 8 adds what a station says about itself, absent until the directory is asked.
+            db.query("SELECT description, homepage FROM stations WHERE id = 'station-1'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue("description should be null on a row that predates the column", cursor.isNull(0))
+                assertTrue("homepage should be null on a row that predates the column", cursor.isNull(1))
+            }
+            db.query("SELECT COUNT(*) FROM collections").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(0, cursor.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM collection_items").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(0, cursor.getInt(0))
             }
 
             // 5 -> 6 adds history, empty on an upgraded install.

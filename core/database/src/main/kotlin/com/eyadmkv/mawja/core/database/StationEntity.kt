@@ -25,6 +25,9 @@ data class StationEntity(
     val isCustom: Boolean = false,
     val codec: String? = null,
     val bitrate: Int? = null,
+    /** The station's own tags, as the directory publishes them; null when it has none. */
+    val description: String? = null,
+    val homepage: String? = null,
 )
 
 fun StationEntity.toStation(): Station = Station(
@@ -37,6 +40,8 @@ fun StationEntity.toStation(): Station = Station(
     isCustom = isCustom,
     codec = codec,
     bitrateKbps = bitrate,
+    description = description,
+    homepage = homepage,
 )
 
 fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
@@ -51,4 +56,6 @@ fun Station.toEntity(cachedCountry: String?): StationEntity = StationEntity(
     isCustom = isCustom,
     codec = codec,
     bitrate = bitrateKbps,
+    description = description,
+    homepage = homepage,
 )

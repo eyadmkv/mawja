@@ -18,6 +18,13 @@ data class Station(
     /** The directory's `state` field: the city or governorate, when it publishes one. */
     val city: String? = null,
     /**
+     * What the station says it is, from the directory's own tags. This is not prose the app wrote:
+     * it is the station's own words, joined, and it is null when the directory has none.
+     */
+    val description: String? = null,
+    /** The station's own site, when the directory publishes one, so a listener can read more. */
+    val homepage: String? = null,
+    /**
      * Typed in by hand rather than fetched from the directory. A custom station is kept out of the
      * country cache, so refreshing a country never deletes it, and it behaves like any other
      * station everywhere else: it plays, it can be favourited, it shows in search.

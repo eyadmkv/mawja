@@ -7,6 +7,7 @@
     <string name="station_live">Live</string>
     <string name="station_more">More options</string>
     <string name="station_share">Share station</string>
+    <string name="station_report_broken">Report a problem with this station</string>
     <string name="favorites_entry">Favorites</string>
     <string name="settings_entry">Settings</string>
     <string name="sleep_dial">Sleep timer</string>

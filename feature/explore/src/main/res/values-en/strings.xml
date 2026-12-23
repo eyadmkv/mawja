@@ -10,6 +10,7 @@
     <string name="explore_sort_popular">Most played</string>
     <string name="explore_sort_voted">Highest rated</string>
     <string name="explore_sort_name">A to Z</string>
+    <string name="explore_sort_recent">Recently added</string>
     <string name="explore_empty">No stations match these filters.</string>
     <string name="explore_empty_body">Try another genre or country.</string>
     <string name="explore_clear">Clear filters</string>

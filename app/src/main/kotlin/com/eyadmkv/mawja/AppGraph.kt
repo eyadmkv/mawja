@@ -84,6 +84,14 @@ class AppGraph(context: Context) {
         userAgent = "Mawja/${BuildConfig.VERSION_NAME}",
     )
 
+    /** The stations the listener has reported as dead, kept on the device. */
+    val reportedStations = com.eyadmkv.mawja.core.datastore.ReportedStationsStore(context.applicationContext)
+
+    /** The collections the user makes out of stations and shows. */
+    val collectionRepository = com.eyadmkv.mawja.core.data.CollectionRepository(
+        dao = database.collectionDao(),
+    )
+
     val stationRepository: StationRepository = StationRepository(
         client = directory,
         stationDao = database.stationDao(),

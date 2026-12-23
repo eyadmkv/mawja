@@ -20,6 +20,11 @@ data class StationDto(
     @SerialName("codec") val codec: String = "",
     @SerialName("bitrate") val bitrate: Int = 0,
     @SerialName("state") val state: String = "",
+    /** Comma-separated tags, which is the closest the directory gets to a description. */
+    @SerialName("tags") val tags: String = "",
+    @SerialName("homepage") val homepage: String = "",
+    /** When the directory last changed this station, used for the "recently added" order. */
+    @SerialName("lastchangetime_iso8601") val lastChangeTime: String = "",
 )
 
 /**
@@ -38,5 +43,7 @@ fun StationDto.toStationOrNull(): Station? {
         codec = codec.ifBlank { null },
         bitrateKbps = bitrate.takeIf { it > 0 },
         city = state.trim().ifBlank { null },
+        description = tags.trim().ifBlank { null },
+        homepage = homepage.trim().takeIf { it.startsWith("http") },
     )
 }

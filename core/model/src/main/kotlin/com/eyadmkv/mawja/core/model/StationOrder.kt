@@ -13,4 +13,11 @@ enum class StationOrder(val apiValue: String, val descending: Boolean) {
 
     /** A to Z, so a station can be found when its name is the only thing known. */
     Name("name", descending = false),
+
+    /**
+     * What the directory changed most recently, which is the honest reading of "recently added":
+     * a station just added and a station just fixed are the same thing to a listener. The
+     * directory's order key is `changetimestamp`; `lastchangetime` is its field, not its key.
+     */
+    Recent("changetimestamp", descending = true),
 }

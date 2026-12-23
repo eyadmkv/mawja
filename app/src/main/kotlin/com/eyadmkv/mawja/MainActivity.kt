@@ -514,6 +514,13 @@ private fun MawjaApp(
             // it is one of the broadcaster's stations, it must also say so: the station stays in
             // the list, and the dialog offers a fresh resolve or the broadcaster's own page.
             override fun onPlayerError(error: PlaybackException) {
+                // A listener runs on the player's own thread; anything it throws reaches the main
+                // thread and ends the process. Nothing in here is worth that.
+                runCatching { handlePlayerError(error) }
+                    .onFailure { Log.w(BROADCAST_LOG_TAG, "player error handling failed", it) }
+            }
+
+            private fun handlePlayerError(error: PlaybackException) {
                 // The bar can already name a station the player has not been given yet, while a
                 // broadcast resolves; the error belongs to whatever the player actually holds.
                 val failed = playerState.station
@@ -693,8 +700,15 @@ private fun MawjaApp(
                     animatedVisibilityScope = this,
                     boundsTransform = artBounds,
                 )
+                // Whether this page draws the bar at all. One answer, used twice: by the bar's
+                // visibility and by who may hold the shared artwork. When those two disagreed the
+                // transition could be animating a node that had just been removed, which is a
+                // layout-time crash with no useful stack.
+                val barShown = target != Screen.NowPlaying &&
+                    target != Screen.EpisodePlayer &&
+                    hasPlayerBar
                 // The card owns the artwork until it has scrolled away; then the bar does.
-                val barOwns = barOwnsArt.value
+                val barOwns = artworkOwnerIsBar(barOwnsArt.value, barShown)
                 val cardArt = if (!barOwns) sharedArt else Modifier
                 val barArt = if (barOwns) sharedArt else Modifier
 
@@ -737,7 +751,12 @@ private fun MawjaApp(
                                 onCountrySelected = homeViewModel::selectCountry,
                                 onCollapseChange = { collapse ->
                                     heroCollapse.floatValue = collapse
-                                    barOwnsArt.value = collapse >= ART_HANDOFF_COLLAPSE
+                                    // Ownership of the shared artwork may not change mid-transition:
+                                    // the animation is holding one of the two nodes, and moving the
+                                    // modifier to the other one leaves it measuring a detached node.
+                                    if (!screens.isRunning) {
+                                        barOwnsArt.value = collapse >= ART_HANDOFF_COLLAPSE
+                                    }
                                 },
                                 artworkModifier = cardArt,
                                 bottomBarHeight = bottomBarHeight,
@@ -932,6 +951,9 @@ private fun MawjaApp(
                                 onClearFilters = exploreViewModel::clearFilters,
                                 onRetry = exploreViewModel::retry,
                                 onSearch = { nav.go(Screen.Search) },
+                                onReportBroken = { station ->
+                                    scope.launch { graph.reportedStations.report(station.id) }
+                                },
                                 bottomBarHeight = bottomBarHeight,
                             )
                         }
@@ -1097,7 +1119,7 @@ private fun MawjaApp(
                             .fillMaxWidth(),
                     ) {
                         AnimatedVisibility(
-                            visible = target != Screen.NowPlaying && target != Screen.EpisodePlayer && hasPlayerBar,
+                            visible = barShown,
                             enter = if (motionReduced) {
                                 EnterTransition.None
                             } else {
@@ -1618,6 +1640,15 @@ internal fun episodeDurationMs(controllerDurationMs: Long?, feedDurationMs: Long
 
 /** The floating bar's height, so a list's last row can clear it. */
 private val PLAYER_BAR_HEIGHT = 88.dp
+
+/**
+ * Who holds the shared artwork: the bar, or the card behind it.
+ *
+ * One expression, and it is a function so it can be tested: the bar may only own the artwork on a
+ * page that actually draws the bar. When those two disagreed, a transition could be animating a
+ * node that the same frame had removed, which fails inside the frame with no useful stack.
+ */
+internal fun artworkOwnerIsBar(barOwnsArt: Boolean, barShown: Boolean): Boolean = barOwnsArt && barShown
 private const val TRANSITION_MS = 260
 
 /** A page travels a 24th of the screen's height: enough to read as movement, not enough to read as a slide. */

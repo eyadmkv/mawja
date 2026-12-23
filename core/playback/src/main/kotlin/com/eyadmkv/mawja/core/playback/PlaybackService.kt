@@ -35,7 +35,6 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
-import com.eyadmkv.mawja.core.model.ArabicText
 import com.eyadmkv.mawja.core.model.BroadcastStations
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
@@ -398,14 +397,7 @@ class PlaybackService : MediaLibraryService() {
                 // item that already carries a URL is finished: resolving it again would only make
                 // the listener wait for a second metadata and master fetch.
                 if (item.localConfiguration?.uri != null) return@map item
-                // A spoken request ("play … on Mawja") arrives as a query with no id.
-                val query = item.requestMetadata.searchQuery
-                val station = if (query == null) {
-                    stations[item.mediaId]
-                } else {
-                    stations.values.firstOrNull { ArabicText.matches(it.name, query) }
-                        ?: source?.favorites()?.firstOrNull().takeIf { query.isBlank() }
-                } ?: return@map item
+                val station = stations[item.mediaId] ?: return@map item
                 if (!BroadcastStations.isBroadcast(station.id)) {
                     return@map station.toMediaItem(this@PlaybackService)
                 }

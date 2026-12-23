@@ -100,6 +100,7 @@ fun ExploreScreen(
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onSearch: () -> Unit,
+    onReportBroken: (Station) -> Unit,
     modifier: Modifier = Modifier,
     /** Room for the bar, so the last station is never trapped underneath it. */
     bottomBarHeight: Dp = 0.dp,
@@ -338,6 +339,11 @@ fun ExploreScreen(
                 onToggleFavorite(station, station.id !in favorites)
             },
             onDismiss = { sheetStation = null },
+            onReportBroken = {
+                val reported = station
+                sheetStation = null
+                onReportBroken(reported)
+            },
         )
     }
 }
@@ -367,6 +373,7 @@ private fun orderLabel(order: StationOrder): String = stringResource(
         StationOrder.Popular -> R.string.explore_sort_popular
         StationOrder.Voted -> R.string.explore_sort_voted
         StationOrder.Name -> R.string.explore_sort_name
+        StationOrder.Recent -> R.string.explore_sort_recent
     },
 )
 
