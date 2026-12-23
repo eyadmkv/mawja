@@ -64,12 +64,8 @@ class MigrationTest {
                 assertTrue("bitrate should be null on a row that predates the column", cursor.isNull(1))
             }
 
-            // 5 -> 6 adds history and its log, empty on an upgraded install.
+            // 5 -> 6 adds history, empty on an upgraded install.
             db.query("SELECT COUNT(*) FROM history").use { cursor ->
-                cursor.moveToFirst()
-                assertEquals(0, cursor.getInt(0))
-            }
-            db.query("SELECT COUNT(*) FROM history_events").use { cursor ->
                 cursor.moveToFirst()
                 assertEquals(0, cursor.getInt(0))
             }
