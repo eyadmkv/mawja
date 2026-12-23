@@ -206,7 +206,13 @@ fun EpisodePlayerScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val side = minOf(maxWidth, maxHeight, ART_MAX).coerceAtLeast(ART_MIN)
+                        // The artwork takes the room it is given, capped by ART_MAX. ART_MIN is a
+                        // floor only where the box can hold it: on a short box - landscape, or
+                        // large text under a tall chrome - the artwork shrinks with the box rather
+                        // than asking for more height than there is and spilling over the row
+                        // below it.
+                        val room = minOf(maxWidth, maxHeight, ART_MAX)
+                        val side = room.coerceIn(minOf(ART_MIN, room), room)
                         EpisodeArt(art, show.title, side)
                     }
                     EpisodeTitle(episode.title, palette, Modifier.padding(horizontal = 24.dp))
