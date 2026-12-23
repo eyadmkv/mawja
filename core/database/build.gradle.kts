@@ -20,6 +20,11 @@ android {
     /* The exported schemas are the fixture the migration test reads, so they ship with the test APK. */
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
+    /* The data-preservation migration test runs on the JVM, so it needs the Android resources. */
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -50,6 +55,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
