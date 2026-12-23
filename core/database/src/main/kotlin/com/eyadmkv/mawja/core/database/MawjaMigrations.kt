@@ -39,8 +39,15 @@ object MawjaMigrations {
     /** 6 -> 7: quality survives the cache. Both columns are nullable, so no row needs a value. */
     val MIGRATION_6_7 = object : Migration(6, 7) {
         override fun migrate(db: SupportSQLiteDatabase) {
+            // Quality, carried through the cache so a station read back from Room still knows it.
             db.execSQL("ALTER TABLE stations ADD COLUMN codec TEXT")
             db.execSQL("ALTER TABLE stations ADD COLUMN bitrate INTEGER")
+            // History gains a count and a resume position. Both are NOT NULL, so they are added
+            // with a default: an existing row has been played at least never, and starts at zero.
+            db.execSQL("ALTER TABLE history ADD COLUMN playCount INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE history ADD COLUMN lastPositionMs INTEGER NOT NULL DEFAULT 0")
+            // Recents is "the newest N", which is a full scan without this.
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_history_lastPlayedAt ON history (lastPlayedAt)")
         }
     }
 
