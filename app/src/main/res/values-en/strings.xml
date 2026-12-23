@@ -22,7 +22,7 @@
     <string name="widget_idle_title">Mawja</string>
     <string name="widget_idle_body">Nothing playing</string>
     <string name="broadcast_unavailable_title">Could not play the broadcast</string>
-    <string name="broadcast_unavailable_body">%1$s did not respond. Try again, or open the broadcaster page in the browser.</string>
+    <string name="broadcast_off_air_title">Station off air</string>
     <string name="broadcast_retry">Try again</string>
     <string name="broadcast_open_page">Open broadcaster page</string>
     <string name="update_failed">Could not download the update. Check your connection and try again.</string>

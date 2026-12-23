@@ -11,7 +11,15 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** The broadcast could not be resolved to something the app's player can open. */
-class BroadcastUnavailable(message: String, cause: Throwable? = null) : Exception(message, cause)
+class BroadcastUnavailable(
+    message: String,
+    cause: Throwable? = null,
+    /**
+     * The broadcaster says this station is not broadcasting at the moment, so the stream is not
+     * missing and a retry cannot help. Measured 23 December 2026 on إذاعة صوت العرب.
+     */
+    val offAir: Boolean = false,
+) : Exception(message, cause)
 
 /**
  * What a resolved broadcast is: the audio to play, and the broadcaster's own picture of it.
@@ -117,6 +125,10 @@ internal class BroadcastResolver(
 
         val playerConfiguration = configuration(configurationUrl)
         if (playerConfiguration == null) reasons += "the player configuration could not be read"
+        // A live video that is not broadcasting answers with an error and no qualities at all. That
+        // is a station that has nothing to send, not a request that went wrong.
+        val offAir = broadcastIsOffAir(playerConfiguration)
+        if (offAir) reasons += "the broadcaster says the station is off air"
         val artwork = playerConfiguration?.let { broadcastArtworkUrl(it) }
         val namedMaster = playerConfiguration?.let { masterManifestUrl(it) }
         if (namedMaster == null) reasons += "the player configuration named no master"
@@ -162,8 +174,24 @@ internal class BroadcastResolver(
             }
         }
 
-        throw BroadcastUnavailable(reasons.joinToString("; "))
+        throw BroadcastUnavailable(reasons.joinToString("; "), offAir = offAir)
     }
+}
+
+/**
+ * Whether the broadcaster's own answer says the station is off air.
+ *
+ * A live video that is not broadcasting reports `live_public_status` as anything other than
+ * `on_air` - "unprogrammed" when the channel has no stream at the moment - and carries no
+ * `qualities` object at all, which is why resolution fails with "named no master". The status is
+ * what tells the two apart: a video that is on air and refused for some other reason still says
+ * `on_air`.
+ */
+internal fun broadcastIsOffAir(configuration: String?): Boolean {
+    val text = configuration ?: return false
+    val root = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return false
+    val status = (root["live_public_status"] as? JsonPrimitive)?.content ?: return false
+    return status != "on_air"
 }
 
 /** The HLS master's URL out of the player's configuration JSON. */

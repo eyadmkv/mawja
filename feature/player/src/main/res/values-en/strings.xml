@@ -12,4 +12,7 @@
     <string name="now_playing_sleep">Sleep timer</string>
     <string name="now_playing_volume">Volume</string>
     <string name="player_failed">Didn’t play. Tap play to retry</string>
+    <string name="player_failure_off_air">%1$s is off air right now</string>
+    <string name="player_failure_unreachable">Couldn’t reach %1$s. Check your connection and try again</string>
+    <string name="player_failure_blocked">%1$s is blocked or not supported on this device</string>
 </resources>

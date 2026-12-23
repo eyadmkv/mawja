@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.model.PlaybackFailureKind
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.component.PlayPauseButton
 import com.eyadmkv.mawja.core.ui.component.StationArtwork
@@ -35,8 +36,11 @@ data class PlayerBarState(
     val buffering: Boolean = false,
     /** The sleep timer's remaining time, when one is running. */
     val sleepRemaining: String? = null,
-    val failed: Boolean = false,
-)
+    /** Why the item did not play, when it did not: the bar and the player screen name the cause. */
+    val failure: PlaybackFailureKind? = null,
+) {
+    val failed: Boolean get() = failure != null
+}
 
 /**
  * The persistent player bar: the same wave as the card, at 14dp, so the wave has one home on every
@@ -102,7 +106,10 @@ fun MawjaPlayerBar(
             )
             if (state.failed) {
                 Text(
-                    text = stringResource(R.string.player_failed),
+                    text = stringResource(
+                        playbackFailureMessage(state.failure ?: PlaybackFailureKind.Unknown),
+                        state.station?.name.orEmpty(),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 1,

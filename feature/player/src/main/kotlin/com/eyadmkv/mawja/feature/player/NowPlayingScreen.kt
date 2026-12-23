@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.mawja.core.model.PlaybackFailureKind
 import com.eyadmkv.mawja.core.model.Station
 import com.eyadmkv.mawja.core.ui.SystemBarIconsFollowSurface
 import com.eyadmkv.mawja.core.ui.R as UiR
@@ -74,7 +75,7 @@ fun NowPlayingScreen(
     sleepRemaining: String?,
     onSleepTimer: () -> Unit,
     artworkModifier: Modifier = Modifier,
-    failed: Boolean = false,
+    failure: PlaybackFailureKind? = null,
     modifier: Modifier = Modifier,
 ) {
     // The player surface takes the artwork's colour when the pipeline clears its contrast guards;
@@ -229,7 +230,11 @@ fun NowPlayingScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val meta = if (failed) stringResource(R.string.player_failed) else stationMeta(station)
+                        val meta = if (failure == null) {
+                            stationMeta(station)
+                        } else {
+                            stringResource(playbackFailureMessage(failure), station.name)
+                        }
                         if (meta.isNotEmpty()) {
                             Text(
                                 text = meta,

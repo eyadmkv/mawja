@@ -24,13 +24,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -93,6 +93,10 @@ sealed interface TranscriptUi {
 /** Which episode of how many, for the arrows that walk the show. */
 data class EpisodePosition(val index: Int, val total: Int)
 
+/** Bounds for the Listen tab's artwork, the one element that flexes. */
+private val ART_MIN = 96.dp
+private val ART_MAX = 360.dp
+
 private enum class PlayerTab { Listen, Details, Transcript }
 
 /**
@@ -152,6 +156,8 @@ fun EpisodePlayerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(palette.surface)
+            // After the background, so the artwork's colour still runs under the status bar.
+            .statusBarsPadding()
             .padding(bottom = bottomBarHeight),
     ) {
         Row(
@@ -194,8 +200,15 @@ fun EpisodePlayerScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val art = episode.imageUrl ?: show.imageUrl
             if (tab == PlayerTab.Listen) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    EpisodeArt(art, show.title, 120.dp)
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // The title is measured first; the artwork takes whatever height is left.
+                    BoxWithConstraints(
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val side = minOf(maxWidth, maxHeight, ART_MAX).coerceAtLeast(ART_MIN)
+                        EpisodeArt(art, show.title, side)
+                    }
                     EpisodeTitle(episode.title, palette, Modifier.padding(horizontal = 24.dp))
                 }
             } else {
@@ -482,7 +495,7 @@ private fun Scrubber(
         // time that grows into the track above it. Each keeps its own half and stays one line.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = localDigits(formatTime(if (dragging && known) (dragged * durationMs).toLong() else positionMs)),
@@ -493,7 +506,6 @@ private fun Scrubber(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = if (known) localDigits("-" + formatTime((durationMs - positionMs).coerceAtLeast(0L))) else "--:--",
                 style = MaterialTheme.typography.labelSmall,

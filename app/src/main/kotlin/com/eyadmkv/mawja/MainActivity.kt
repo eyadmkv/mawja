@@ -119,8 +119,12 @@ import com.eyadmkv.mawja.feature.favorites.HistoryRow
 import com.eyadmkv.mawja.feature.favorites.HistoryScreen
 import com.eyadmkv.mawja.feature.home.HomeScreen
 import com.eyadmkv.mawja.feature.home.HomeViewModel
+import com.eyadmkv.mawja.core.model.PlaybackFailureKind
+import com.eyadmkv.mawja.core.network.BroadcastUnavailable
+import com.eyadmkv.mawja.core.playback.playbackFailureKind
 import com.eyadmkv.mawja.feature.player.MawjaPlayerBar
 import com.eyadmkv.mawja.feature.player.NowPlayingScreen
+import com.eyadmkv.mawja.feature.player.playbackFailureMessage
 import com.eyadmkv.mawja.feature.player.PlayerBarState
 import com.eyadmkv.mawja.feature.player.SleepTimerSheet
 import com.eyadmkv.mawja.feature.podcasts.DownloadsScreen
@@ -451,10 +455,10 @@ private fun MawjaApp(
             customStationCount = graph.stationRepository.customStations().size
         }
     }
-    var nowPlaying by remember { mutableStateOf<Station?>(null) }
+    var nowPlaying by remember { mutableStateOf<PlayingItem?>(null) }
     var playerState by remember { mutableStateOf(PlayerBarState()) }
     // The broadcaster's station whose stream could not be reached, if one just failed.
-    var broadcastFailure by remember { mutableStateOf<Station?>(null) }
+    var broadcastFailure by remember { mutableStateOf<BroadcastFailure?>(null) }
     // Home's scroll writes the collapse every frame. Nothing here reads it: the bar reads it for its
     // own fade-in, and the app only keeps the one fact it needs, who owns the shared artwork.
     val heroCollapse = remember { mutableFloatStateOf(0f) }
@@ -468,6 +472,10 @@ private fun MawjaApp(
 
     val screen = nav.screen
     val hasPlayerBar by remember { derivedStateOf { playerState.station != null } }
+    // What each list lights up: an episode row only when an episode is playing, a station row only
+    // when a station is. The kind travels with the item, so neither can light the other's row.
+    val currentStationId = nowPlaying?.takeIf { it.kind == PlayingKind.Station }?.station?.id
+    val currentEpisodeId = nowPlaying?.takeIf { it.kind == PlayingKind.Episode }?.station?.id
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val tabHome = stringResource(R.string.tab_home)
     val tabExplore = stringResource(R.string.tab_explore)
@@ -504,12 +512,12 @@ private fun MawjaApp(
         val active = controller ?: return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playerState = playerState.copy(playing = isPlaying, failed = playerState.failed && !isPlaying)
+                playerState = playerState.copy(playing = isPlaying, failure = if (isPlaying) null else playerState.failure)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val buffering = playbackState == Player.STATE_BUFFERING
-                playerState = playerState.copy(buffering = buffering, failed = playerState.failed && !buffering)
+                playerState = playerState.copy(buffering = buffering, failure = if (buffering) null else playerState.failure)
             }
 
             // A stream that fails must stop looking like it is playing: the bar and the play
@@ -535,11 +543,16 @@ private fun MawjaApp(
                     // A broadcaster's stream URL is signed and expires, so replaying the same one
                     // can only fail again: the item is dropped, and tapping the station again
                     // resolves a fresh URL instead of retrying a dead one.
-                    playerState = PlayerBarState(station = failed, failed = true)
+                    val kind = playbackFailureKind(error.errorCode)
+                    playerState = PlayerBarState(station = failed, failure = kind)
                     active.stop()
-                    broadcastFailure = failed
+                    broadcastFailure = BroadcastFailure(failed, kind)
                 } else {
-                    playerState = playerState.copy(playing = false, buffering = false, failed = true)
+                    playerState = playerState.copy(
+                        playing = false,
+                        buffering = false,
+                        failure = playbackFailureKind(error.errorCode),
+                    )
                 }
             }
         }
@@ -565,10 +578,15 @@ private fun MawjaApp(
     val start: (Station, Boolean) -> Unit = { station, isStation ->
         // Tapping the station that is already playing, or still buffering, opens it rather than
         // restarting the stream under the user's finger.
-        if (station.id == nowPlaying?.id && playerState.station != null) {
+        if (station.id == nowPlaying?.station?.id && playerState.station != null) {
             nav.go(Screen.NowPlaying)
         } else {
-            nowPlaying = station
+            nowPlaying = PlayingItem(
+                station = station,
+                kind = if (isStation) PlayingKind.Station else PlayingKind.Episode,
+            )
+            // A new item starts clean: the last failure belonged to what was playing before it.
+            broadcastFailure = null
             playerState = PlayerBarState(station = station, playing = true, buffering = true)
             if (isStation) scope.launch { repository.recordStation(station) }
             val videoId = BroadcastStations.videoId(station.id)
@@ -587,20 +605,25 @@ private fun MawjaApp(
                     val attempt = runCatching { graph.broadcast.resolve(videoId) }
                     // The dialog says the station failed; this is what it failed on, so a report of
                     // "it does not play" can be answered without guessing.
-                    attempt.exceptionOrNull()?.let { failure ->
-                        Log.w(BROADCAST_LOG_TAG, "broadcast " + station.id + ": " + failure.message)
+                    val failure = attempt.exceptionOrNull()
+                    failure?.let {
+                        Log.w(BROADCAST_LOG_TAG, "broadcast " + station.id + ": " + it.message)
                     }
                     val stream = attempt.getOrNull()
                     // Resolving takes a moment, and the listener may have picked something else in
                     // it: only the selection that is still current may reach the player or the
                     // dialog, or an older station would start playing under the newer one's name.
-                    if (nowPlaying?.id != station.id) return@launch
+                    if (nowPlaying?.station?.id != station.id) return@launch
                     val player = controller
                     if (stream == null || player == null) {
                         // No stream, or no player to hand it to yet: either way the bar must stop
                         // saying it is buffering and the station must say it did not play.
-                        playerState = PlayerBarState(station = station, failed = true)
-                        broadcastFailure = station
+                        playerState = PlayerBarState(
+                            station = station,
+                            failure = broadcastFailureKind(failure),
+                        )
+                        // The dialog names the cause: off air, nothing answered, or refused.
+                        broadcastFailure = BroadcastFailure(station, broadcastFailureKind(failure))
                     } else {
                         // The station the table keeps carries the broadcaster's page, not the
                         // audio: what the player is handed is the rendition resolved here.
@@ -662,6 +685,17 @@ private fun MawjaApp(
             } else {
                 active.play()
             }
+        }
+    }
+
+    // The one place a tap becomes a player. The destination is derived from the item that is
+    // playing, so the mini player, the Home card and the failure dialog cannot disagree with each
+    // other or with the session.
+    val openPlayer: (PlayingItem?) -> Unit = { item ->
+        when (playerDestination(item)) {
+            PlayerDestination.Radio -> nav.go(Screen.NowPlaying)
+            PlayerDestination.Episode -> nav.go(Screen.EpisodePlayer)
+            PlayerDestination.None -> Unit
         }
     }
 
@@ -738,14 +772,14 @@ private fun MawjaApp(
                             HomeScreen(
                                 state = homeState,
                                 favorites = favorites,
-                                playing = nowPlaying,
+                                playing = nowPlaying?.station,
                                 isPlaying = playerState.playing,
                                 buffering = playerState.buffering,
                                 levels = levels,
                                 onPlay = play,
                                 onToggleFavorite = toggleFavorite,
                                 onTogglePlay = togglePlay,
-                                onOpenNowPlaying = { if (nowPlaying != null) nav.go(Screen.NowPlaying) },
+                                onOpenNowPlaying = { openPlayer(nowPlaying) },
                                 layout = layout,
                                 onSearch = { nav.go(Screen.Search) },
                                 onToggleLayout = toggleLayout,
@@ -855,7 +889,7 @@ private fun MawjaApp(
                                 val showState by showViewModel.state.collectWhileStarted()
                                 ShowScreen(
                                     state = showState,
-                                    playingEpisodeId = nowPlaying?.id,
+                                    playingEpisodeId = currentEpisodeId,
                                     artworkModifier = showArt,
                                     onBack = { nav.go(Screen.Podcasts) },
                                     onToggleSubscription = showViewModel::toggleSubscription,
@@ -919,7 +953,7 @@ private fun MawjaApp(
                                 SearchScreen(
                                     state = searchState,
                                     layout = layout,
-                                    playingId = nowPlaying?.id,
+                                    playingId = currentStationId,
                                     levels = levels,
                                     favorites = favorites,
                                     onQueryChange = searchViewModel::onQueryChange,
@@ -943,7 +977,7 @@ private fun MawjaApp(
                             ExploreScreen(
                                 state = exploreState,
                                 favorites = favorites,
-                                playingId = nowPlaying?.id,
+                                playingId = currentStationId,
                                 onPlay = play,
                                 onToggleFavorite = toggleFavorite,
                                 onGenre = exploreViewModel::selectGenre,
@@ -1017,7 +1051,7 @@ private fun MawjaApp(
                         ) {
                             FavoritesScreen(
                                 stations = favoriteStations,
-                                playingId = nowPlaying?.id,
+                                playingId = currentStationId,
                                 onPlay = play,
                                 onMove = { id, index ->
                                     favoriteStations = moved(favoriteStations, id, index)
@@ -1087,9 +1121,14 @@ private fun MawjaApp(
                         }
 
                         Screen.NowPlaying -> {
-                            val station = nowPlaying
-                            if (station == null) {
+                            // The radio player shows the radio. What is playing decides that, so
+                            // an episode never gets a station screen drawn around it.
+                            val station = nowPlaying?.station
+                            val destination = playerDestination(nowPlaying)
+                            if (station == null || destination == PlayerDestination.None) {
                                 LaunchedEffect(Unit) { nav.go(Screen.Home) }
+                            } else if (destination == PlayerDestination.Episode) {
+                                LaunchedEffect(Unit) { nav.go(Screen.EpisodePlayer) }
                             } else {
                                 WaveformBus.levels.Observed { levels ->
                                     NowPlayingScreen(
@@ -1103,7 +1142,7 @@ private fun MawjaApp(
                                         onToggleFavorite = { toggleFavorite(station, station.id !in favorites) },
                                         onShare = { share(station) },
                                         sleepRemaining = sleep.label,
-                                        failed = playerState.failed,
+                                        failure = playerState.failure,
                                         onSleepTimer = { sleep.sheetVisible = true },
                                         artworkModifier = sharedArt,
                                         modifier = Modifier
@@ -1141,12 +1180,7 @@ private fun MawjaApp(
                                 heroCollapse = heroCollapse,
                                 artworkModifier = barArt,
                                 onToggle = togglePlay,
-                                onOpen = {
-                                    when {
-                                        session.episode != null -> nav.go(Screen.EpisodePlayer)
-                                        nowPlaying != null -> nav.go(Screen.NowPlaying)
-                                    }
-                                },
+                                onOpen = { openPlayer(nowPlaying) },
                                 // The bar carries the system inset itself, so the player bar only needs
                                 // that padding when the bar is not there.
                                 modifier = Modifier
@@ -1168,31 +1202,57 @@ private fun MawjaApp(
         }
     }
 
-    // A broadcaster's station can fail to resolve; the station itself stays in the list, so this
-    // offers the two things that can actually help: try again, or open the broadcaster's own page.
-    broadcastFailure?.let { failed ->
+    // A failure belongs to the item that failed and to the screen that owns it. A station that could
+    // not be reached must not put a dialog over an episode the user is reading, and a failure for
+    // something that is no longer playing is not shown at all. The destination rule is the same one
+    // the bar and the route use, so the surface cannot land anywhere but on the radio player.
+    val ownedFailure = broadcastFailure?.takeIf { failed ->
+        screen == Screen.NowPlaying &&
+            playerDestination(nowPlaying) == PlayerDestination.Radio &&
+            nowPlaying?.station?.id == failed.station.id
+    }
+    ownedFailure?.let { failed ->
         AlertDialog(
             onDismissRequest = { broadcastFailure = null },
-            title = { Text(stringResource(R.string.broadcast_unavailable_title)) },
-            text = { Text(stringResource(R.string.broadcast_unavailable_body, failed.name)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (failed.kind == PlaybackFailureKind.OffAir) R.string.broadcast_off_air_title
+                        else R.string.broadcast_unavailable_title,
+                    ),
+                )
+            },
+            text = {
+                Text(
+                    // The same line the bar and the radio player show, so one failure is never
+                    // described two ways: off air, unreachable, or blocked.
+                    stringResource(playbackFailureMessage(failed.kind), failed.station.name),
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
                         broadcastFailure = null
-                        togglePlay()
-                    },
-                ) {
-                    Text(stringResource(R.string.broadcast_retry))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        broadcastFailure = null
-                        openPage(context, failed.streamUrl)
+                        openPage(context, failed.station.streamUrl)
                     },
                 ) {
                     Text(stringResource(R.string.broadcast_open_page))
+                }
+            },
+            // Retrying a station that is off air can only fail the same way, so that button is
+            // only there when the station itself is the thing that failed.
+            dismissButton = if (failed.kind == PlaybackFailureKind.OffAir) {
+                null
+            } else {
+                {
+                    TextButton(
+                        onClick = {
+                            broadcastFailure = null
+                            togglePlay()
+                        },
+                    ) {
+                        Text(stringResource(R.string.broadcast_retry))
+                    }
                 }
             },
         )

@@ -22,7 +22,7 @@
     <string name="widget_idle_title">موجة</string>
     <string name="widget_idle_body">لا شيء يعمل الآن</string>
     <string name="broadcast_unavailable_title">تعذّر تشغيل البث</string>
-    <string name="broadcast_unavailable_body">لم يستجب بث %1$s. جرّب مرة أخرى، أو افتح صفحة الهيئة في المتصفح.</string>
+    <string name="broadcast_off_air_title">المحطة متوقفة عن البث</string>
     <string name="broadcast_retry">أعد المحاولة</string>
     <string name="broadcast_open_page">افتح صفحة الهيئة</string>
     <string name="update_failed">تعذّر تنزيل التحديث. تحقّق من الاتصال ثم جرّب مرة أخرى.</string>

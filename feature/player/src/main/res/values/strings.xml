@@ -12,4 +12,7 @@
     <string name="now_playing_sleep">مؤقت النوم</string>
     <string name="now_playing_volume">مستوى الصوت</string>
     <string name="player_failed">تعذر التشغيل. اضغط للمحاولة مجددًا</string>
+    <string name="player_failure_off_air">%1$s متوقفة عن البث الآن</string>
+    <string name="player_failure_unreachable">تعذّر الوصول إلى بث %1$s. تحقّق من الاتصال ثم أعد المحاولة</string>
+    <string name="player_failure_blocked">بث %1$s محجوب أو غير مدعوم على هذا الجهاز</string>
 </resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is permitted app-wide, on purpose.
+
+  A radio directory is not a web service: the stream URLs are the broadcasters' own, the app does not
+  choose them, and a fifth of the Egyptian list (14 of 71 rows measured 23 December 2026) answers
+  only over plain http. Android refuses cleartext for those by default, which is why stations that
+  were on air did not play at all.
+
+  This is broad because the hosts cannot be known in advance: a station that appears in the
+  directory tomorrow may stream from an address nobody has seen. The narrower version, if the list
+  is ever worth pinning, is a `<domain-config cleartextTrafficPermitted="true">` naming the hosts
+  that actually need it - radiojar.com, zeno.fm, fastcast4u.com, mp3quran.net, mobtada.com and the
+  bare addresses in the Egyptian list - with `<base-config cleartextTrafficPermitted="false">` left
+  as it is here. Nothing else in the app needs this: the directory, the podcast feeds, Dailymotion
+  and the update check are all https.
+
+  It is a config file rather than android:usesCleartextTraffic="true" so that narrowing it later is
+  an edit to this file alone, with no manifest change and no chance of the attribute and the config
+  disagreeing.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
